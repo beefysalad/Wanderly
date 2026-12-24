@@ -1,4 +1,4 @@
-import { AppToaster } from "./components/shared/AppToaster";
+import { Toaster } from "@/src/components/ui/sonner";
 import { isDev } from "@/src/lib/app-info";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -69,7 +69,7 @@ export default async function RootLayout({
           <AuthProvider>
             <QueryProvider>
               <AuthLayout>{children}</AuthLayout>
-              <AppToaster />
+              <Toaster />
             </QueryProvider>
           </AuthProvider>
         </MaintenanceProvider>

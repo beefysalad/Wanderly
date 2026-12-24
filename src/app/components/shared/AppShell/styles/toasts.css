@@ -1,4 +1,4 @@
-/* Sonner's own cards in the app's font, above the tab bar on phones. Only while a signed-in or guest page is open. */
+/* Keeps toasts above the tab bar on phones, in the app's font. Only while a signed-in or guest page is open. */
 body:has(.app) [data-sonner-toaster] {
   --mobile-offset-bottom: 98px !important;
   font-family: var(--font-geist-sans), system-ui, sans-serif;
