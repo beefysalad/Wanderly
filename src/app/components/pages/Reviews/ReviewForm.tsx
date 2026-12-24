@@ -1,10 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { isAxiosError } from "axios";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { createReviewSchema, type CreateReviewBody } from "@/src/app/api/reviews/schemas";
 import { useCreateReview } from "@/src/hooks/useReviews";
-import { reviewsSchema, type TReviewsSchema } from "./reviewsZod";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 
 const LABEL = "font-mono text-[10px] uppercase tracking-[.16em] text-[#94a3b8]";
 const FIELD =
@@ -16,25 +18,24 @@ export function ReviewForm() {
   const [sent, setSent] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const form = useForm<TReviewsSchema>({
-    resolver: zodResolver(reviewsSchema),
+  const form = useForm<CreateReviewBody>({
+    resolver: zodResolver(createReviewSchema),
     defaultValues: { rating: 0, name: "", comment: "", email: "" },
   });
   const rating = form.watch("rating");
   const errors = form.formState.errors;
 
-  const onSubmit = async (values: TReviewsSchema) => {
+  const onSubmit = async (values: CreateReviewBody) => {
     setServerError(null);
     try {
       await createReview.mutateAsync({ rating: values.rating, comment: values.comment, name: values.name || undefined });
       form.reset();
       setSent(true);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
+    } catch (err) {
       setServerError(
-        err?.response?.status === 429
+        isAxiosError(err) && err.response?.status === 429
           ? "You've submitted too many reviews. Please try again later."
-          : err?.response?.data?.error || "Failed to submit review. Please try again.",
+          : apiErrorMessage(err, "Failed to submit review. Please try again."),
       );
     }
   };

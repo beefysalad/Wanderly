@@ -3,9 +3,10 @@ import { ForbiddenError, NotFoundError, ValidationError } from "@/src/lib/errors
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { NotificationType } from "@prisma/client";
 import { syncUserToDatabaseService } from "../sync/syncService";
-import { generateUniqueGroupCode } from "@/src/lib/utils/groupCode";
+import { isUniqueConstraintError } from "@/src/lib/prisma-errors";
 import { notifyGroupMembers } from "../notifications/notifyMembers";
 import { DEMO_GROUP_CODE } from "./demoTrip";
+import { generateGroupCode } from "./groupCode";
 import {
   addGroupMember,
   createGroupRow,
@@ -18,6 +19,7 @@ import {
   listGroupMembershipsForUser,
   removeGroupMember,
   updateGroupRow,
+  type CreateGroupRow,
 } from "./repository";
 import type { CreateGroupBody, UpdateGroupBody } from "./schemas";
 
@@ -25,13 +27,24 @@ async function getOrCreateUser(token: DecodedIdToken) {
   return syncUserToDatabaseService(token);
 }
 
+const MAX_CODE_ATTEMPTS = 5;
+
+/** Inserts the group, picking a new code whenever another group already has the one drawn. */
+async function createGroupWithFreeCode(data: Omit<CreateGroupRow, "code">) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await createGroupRow({ ...data, code: generateGroupCode() });
+    } catch (error) {
+      if (!isUniqueConstraintError(error) || attempt === MAX_CODE_ATTEMPTS) throw error;
+    }
+  }
+}
+
 export async function createGroupService(token: DecodedIdToken, input: CreateGroupBody) {
   const user = await getOrCreateUser(token);
-  const code = await generateUniqueGroupCode();
 
-  const group = await createGroupRow({
+  const group = await createGroupWithFreeCode({
     name: input.name,
-    code,
     colorScheme: input.colorScheme,
     emoji: input.emoji,
     createdById: user.id,

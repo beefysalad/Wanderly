@@ -1,93 +1,42 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { toast } from "sonner";
-import { copyToClipboard } from "@/src/lib/utils/clipboard";
+import { useMemo } from "react";
 import { useCurrentUser } from "@/src/hooks/useCurrentUser";
-import { useDeleteGroup, useGroup, useLeaveGroup } from "@/src/hooks/useGroups";
-import { useNavigationLoading } from "@/src/hooks/useNavigationLoading";
+import { useGroup } from "@/src/hooks/useGroups";
 import { useNotifications } from "@/src/hooks/useNotifications";
 import { useSocketGroupUpdates } from "@/src/hooks/useSocketGroupUpdates";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { StateCard } from "../../shared/AppShell/StateCard";
 import LoadingState from "../../shared/LoadingState";
-import ConfirmDeleteModal from "../../shared/Modal/ConfirmDeleteModal";
-import EditGroupModal from "../../shared/Modal/EditGroupModal";
 import NavigationLoader from "../../shared/NavigationLoader";
 import { blockingQuery } from "../../shared/StateMessage/loadError";
 import { upcomingTrips, allTrips } from "../../shared/tripDates";
 import { GroupActivity } from "./GroupActivity";
 import { GroupHero } from "./GroupHero";
 import { GroupMenu } from "./GroupMenu";
+import { GroupModals } from "./GroupModals";
 import { GroupTrips } from "./GroupTrips";
+import { useGroupActions } from "./useGroupActions";
 
 interface IGroupComponent {
   param: string;
 }
 
 const GroupComponent = ({ param }: IGroupComponent) => {
-  const [showEditModal, setShowEditModal] = useState(false);
-  const [showLeaveModal, setShowLeaveModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-
   const router = useRouter();
   const groupQuery = useGroup(param);
   const { data: groupData, isLoading } = groupQuery;
   const { data: notificationsData } = useNotifications({ limit: 80 });
   const group = groupData?.group || null;
-  const leaveGroup = useLeaveGroup();
-  const deleteGroup = useDeleteGroup();
+  const actions = useGroupActions(group);
   const { user } = useCurrentUser();
-  const { isNavigating, withNavigation } = useNavigationLoading();
   const today = useMemo(() => new Date(), []);
 
   // Enable real-time updates for this group via Socket.IO
   useSocketGroupUpdates(param);
 
   const isOwner = !!(group && user?.email && group.createdByEmail === user.email);
-
-  const copyCode = async () => {
-    if (!group) return;
-    if (await copyToClipboard(group.code)) toast.success("Group code copied to clipboard!");
-    else toast.error("Failed to copy group code");
-  };
-
-  const copyInviteLink = async () => {
-    if (!group) return;
-    const link = `${window.location.origin}/invite/${group.code}`;
-    if (await copyToClipboard(link)) {
-      toast.success("Invite link copied!", { description: "Send it to your friend to join the group." });
-    } else {
-      toast.error("Failed to copy invite link");
-    }
-  };
-
-  const handleLeaveGroup = async () => {
-    if (!group) return;
-    try {
-      await withNavigation(async () => {
-        await leaveGroup.mutateAsync(group.id);
-        setShowLeaveModal(false);
-        router.push("/groups");
-      });
-    } catch (err) {
-      console.error("Failed to leave group:", err);
-    }
-  };
-
-  const handleDeleteGroup = async () => {
-    if (!group) return;
-    try {
-      await withNavigation(async () => {
-        await deleteGroup.mutateAsync(group.id);
-        setShowDeleteModal(false);
-        router.push("/groups");
-      });
-    } catch (err) {
-      console.error("Failed to delete group:", err);
-    }
-  };
 
   const back = { href: "/groups", crumb: "Groups" };
 
@@ -129,14 +78,14 @@ const GroupComponent = ({ param }: IGroupComponent) => {
           group={group}
           upcomingCount={upcoming}
           membersHref={`/group/${group.id}/members`}
-          onCopyCode={copyCode}
-          onInvite={copyInviteLink}
+          onCopyCode={actions.copyCode}
+          onInvite={actions.copyInviteLink}
           menu={
             <GroupMenu
               isOwner={isOwner}
-              onSettings={() => setShowEditModal(true)}
-              onDelete={() => setShowDeleteModal(true)}
-              onLeave={() => setShowLeaveModal(true)}
+              onSettings={() => actions.openModal("edit")}
+              onDelete={() => actions.openModal("delete")}
+              onLeave={() => actions.openModal("leave")}
             />
           }
         />
@@ -152,33 +101,9 @@ const GroupComponent = ({ param }: IGroupComponent) => {
         </div>
       </div>
 
-      {showEditModal ? <EditGroupModal group={group} onClose={() => setShowEditModal(false)} /> : null}
+      <GroupModals group={group} actions={actions} />
 
-      {showLeaveModal ? (
-        <ConfirmDeleteModal
-          title='Leave Group'
-          message={`Are you sure you want to leave "${group.name}"? You will lose access to all trips and expenses in this group.`}
-          onConfirm={handleLeaveGroup}
-          onCancel={() => setShowLeaveModal(false)}
-          isDeleting={leaveGroup.isPending}
-          confirmText='Leave Group'
-          cancelText='Cancel'
-        />
-      ) : null}
-
-      {showDeleteModal ? (
-        <ConfirmDeleteModal
-          title='Delete Group'
-          message={`Are you sure you want to delete "${group.name}"? This will permanently delete the group, all trips, activities, and expenses. This action cannot be undone.`}
-          onConfirm={handleDeleteGroup}
-          onCancel={() => setShowDeleteModal(false)}
-          isDeleting={deleteGroup.isPending}
-          confirmText='Delete Group'
-          cancelText='Cancel'
-        />
-      ) : null}
-
-      {isNavigating ? <NavigationLoader message='Loading' /> : null}
+      {actions.isNavigating ? <NavigationLoader message='Loading' /> : null}
     </AppShell>
   );
 };

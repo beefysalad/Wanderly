@@ -1,4 +1,3 @@
-import { getAuth } from "firebase/auth";
 import packageJson from "@/package.json";
 
 const APP_VERSION = packageJson.version;
@@ -14,13 +13,4 @@ export function isDev() {
 
 export function getAppVersion() {
   return `v${APP_VERSION}`;
-}
-
-export function getToken() {
-  const auth = getAuth();
-  const user = auth.currentUser;
-  if (!user) {
-    throw new Error("User not authenticated");
-  }
-  return user.getIdToken();
 }

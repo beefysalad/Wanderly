@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { isAxiosError } from "axios";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { Loader2, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -51,9 +51,7 @@ export function EditTripForm({ groupId, trip }: EditTripFormProps) {
       toast.success("Trip updated");
       router.push(`/group/${groupId}/trip/${trip.id}`);
     } catch (err) {
-      setError(
-        (isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || "Failed to update trip. Please try again.",
-      );
+      setError(apiErrorMessage(err, "Failed to update trip. Please try again."));
     }
   };
 

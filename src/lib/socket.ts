@@ -1,5 +1,5 @@
 import { io, Socket } from "socket.io-client";
-import { getToken } from "./helper";
+import { getToken } from "./auth/get-token";
 import { getGuestSession } from "./guest-session";
 
 let socket: Socket | null = null;

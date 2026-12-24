@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { VIBES, getVibeInfo } from "@/src/lib/utils/groupColors";
 import { useCreateGroup } from "@/src/hooks/useGroups";
 import { createGroupSchema, type TCreateGroupSchema } from "@/src/app/group/create/createGroupZod";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { FIELD_ERROR, FIELD_LABEL, INPUT, SUBMIT_BUTTON } from "../../shared/formStyles";
 import { GroupPreview } from "./GroupPreview";
@@ -45,7 +46,7 @@ export default function CreateGroupPage() {
       });
       if (result.group) router.push(`/group/${result.group.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create group");
+      setError(apiErrorMessage(err, "Failed to create group"));
     }
   };
 

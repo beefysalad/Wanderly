@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { logger } from "@/src/lib/logger";
 import ActivityDetail from "./index";
 import { Activity, Expense, Trip } from "@/src/shared/types";
 import { useRouter } from "next/navigation";
@@ -9,6 +10,7 @@ import { useExpenses } from "@/src/hooks/useExpenses";
 import { useDeleteActivity, useUpdateActivity } from "@/src/hooks/useActivities";
 import { useQueryClient } from "@tanstack/react-query";
 import ConfirmDeleteModal from "../../shared/Modal/ConfirmDeleteModal";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { StateCard } from "../../shared/AppShell/StateCard";
 import LoadingState from "../../shared/LoadingState";
@@ -81,7 +83,7 @@ const ActivityDetailContainer = ({
     deleteActivity.mutate(activityId, {
       onSuccess: () => router.push(`/group/${groupId}/trip/${tripId}?tab=daily`),
       onError: (err) => {
-        alert(err.message || "Failed to delete activity. Please try again.");
+        alert(apiErrorMessage(err, "Failed to delete activity. Please try again."));
         setShowDeleteModal(false);
       },
     });
@@ -97,7 +99,7 @@ const ActivityDetailContainer = ({
       await updateActivity.mutateAsync({ activityId, updates: { done: !previousState } });
     } catch (err) {
       setDone(previousState);
-      console.error(err);
+      logger.error("Failed to update activity", err);
     }
   };
 

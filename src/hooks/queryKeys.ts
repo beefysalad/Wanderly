@@ -36,5 +36,7 @@ export const queryKeys = {
     page: (page: number, limit: number, rating?: number | null) =>
       ["reviews", page, limit, rating ?? null] as const,
   },
+  /** The published "What's new" content (`GET /config/whats-new`). */
+  whatsNew: ["whats-new"] as const,
   userCount: ["user-count"] as const,
 };

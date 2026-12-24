@@ -43,9 +43,9 @@ vi.mock("../notifications/notifyMembers", () => ({
   notifyGroupMembers: (...a: unknown[]) => mockNotifyGroupMembers(...a),
 }));
 
-const mockGenerateUniqueGroupCode = vi.fn();
-vi.mock("@/src/lib/utils/groupCode", () => ({
-  generateUniqueGroupCode: (...a: unknown[]) => mockGenerateUniqueGroupCode(...a),
+const mockGenerateGroupCode = vi.fn();
+vi.mock("./groupCode", () => ({
+  generateGroupCode: (...a: unknown[]) => mockGenerateGroupCode(...a),
 }));
 
 vi.mock("@/src/lib/socket-events", () => ({
@@ -76,7 +76,7 @@ beforeEach(() => {
 
 describe("createGroupService", () => {
   it("generates a code, creates the group with the creator as admin, and returns it", async () => {
-    mockGenerateUniqueGroupCode.mockResolvedValue("ABC123");
+    mockGenerateGroupCode.mockReturnValue("ABC123");
     mockCreateGroupRow.mockResolvedValue({ id: "group-1", code: "ABC123" });
 
     const result = await createGroupService(token, {
@@ -93,6 +93,26 @@ describe("createGroupService", () => {
       createdById: "user-1",
     });
     expect(result).toEqual({ id: "group-1", code: "ABC123" });
+  });
+
+  const input = { name: "Trip Squad", colorScheme: "blue", emoji: null };
+
+  it("draws a new code when another group already has the first one", async () => {
+    mockGenerateGroupCode.mockReturnValueOnce("TAKEN2").mockReturnValueOnce("FREE22");
+    mockCreateGroupRow.mockRejectedValueOnce({ code: "P2002" }).mockResolvedValueOnce({ id: "group-1" });
+
+    await expect(createGroupService(token, input)).resolves.toEqual({ id: "group-1" });
+    expect(mockCreateGroupRow.mock.calls.map(([row]) => row.code)).toEqual(["TAKEN2", "FREE22"]);
+  });
+
+  it("gives up after five taken codes, and doesn't retry other errors", async () => {
+    mockCreateGroupRow.mockReset().mockRejectedValue({ code: "P2002" });
+    await expect(createGroupService(token, input)).rejects.toEqual({ code: "P2002" });
+    expect(mockCreateGroupRow).toHaveBeenCalledTimes(5);
+
+    mockCreateGroupRow.mockReset().mockRejectedValue(new Error("db down"));
+    await expect(createGroupService(token, input)).rejects.toThrow("db down");
+    expect(mockCreateGroupRow).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -42,7 +42,7 @@ describe("buildProfileUpdates", () => {
         imageUrl: "a.png",
         selectedVibes: ["Foodie", "City"],
       }),
-    ).toEqual({ name: "Al", imageUrl: "a.png", travelStyle: "Foodie, City" });
+    ).toEqual({ name: "Al", photoURL: "a.png", travelStyle: "Foodie, City" });
   });
 
   it("includes the bio only when the answers change it", () => {

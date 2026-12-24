@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { isAxiosError } from "axios";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { useCreateActivity, useUpdateActivity } from "@/src/hooks/useActivities";
 import type { Activity, Trip } from "@/src/shared/types";
 import { activitySchema, type TActivitySchema } from "./activitySchema";
@@ -130,7 +130,7 @@ export function useActivityForm({ mode, tripId, groupId, trip, activity, preSele
       await new Promise((resolve) => setTimeout(resolve, 300));
       onSuccess();
     } catch (err) {
-      const message = (isAxiosError<{ error?: string }>(err) && err.response?.data?.error) || `Failed to ${mode === "edit" ? "update" : "save"} activity`;
+      const message = apiErrorMessage(err, `Failed to ${mode === "edit" ? "update" : "save"} activity`);
       setError(message);
       setIsNavigating(false);
     }

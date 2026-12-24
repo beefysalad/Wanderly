@@ -74,4 +74,15 @@ describe("handleApiError", () => {
     const body = await response.json();
     expect(body.error).toBe("Internal server error");
   });
+
+  it.each([
+    ["P2002", 409, "This already exists"],
+    ["P2025", 404, "Not found"],
+  ])("maps Prisma's %s to %i without leaking the message", async (code, status, message) => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const response = handleApiError(Object.assign(new Error("on table User"), { code }));
+
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ error: message });
+  });
 });

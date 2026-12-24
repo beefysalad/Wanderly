@@ -1,3 +1,5 @@
+import type { UpdateProfileBody } from "@/src/app/api/profile/schemas";
+
 const CREW_BIO_TEXT: Record<string, string> = {
   Solo: "Solo Traveler 🎒",
   Couple: "Travels as a Couple 💑",
@@ -38,10 +40,10 @@ export interface OnboardingAnswers {
 
 /** The profile fields to PATCH: only what the user filled in, and the bio only if it changed. */
 export function buildProfileUpdates(currentBio: string, answers: OnboardingAnswers) {
-  const updates: Record<string, string> = {};
+  const updates: UpdateProfileBody = {};
 
   if (answers.displayName) updates.name = answers.displayName;
-  if (answers.imageUrl) updates.imageUrl = answers.imageUrl;
+  if (answers.imageUrl) updates.photoURL = answers.imageUrl;
   if (answers.selectedVibes.length > 0) updates.travelStyle = answers.selectedVibes.join(", ");
 
   const bioUpdate = buildBioUpdate(currentBio, answers.bucketList, answers.selectedCrew);

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/src/lib/utils";
 import { useJoinGroup } from "@/src/hooks/useGroups";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import NavigationLoader from "../../shared/NavigationLoader";
 import { SUBMIT_BUTTON } from "../../shared/formStyles";
@@ -34,9 +35,8 @@ export default function JoinGroupPage() {
         await new Promise((resolve) => setTimeout(resolve, 300));
         router.push(`/group/${result.group.id}`);
       }
-    } catch (err: unknown) {
-      const anyErr = err as { response?: { data?: { error?: string } }; message?: string };
-      setError(anyErr?.response?.data?.error || anyErr?.message || "Failed to join group");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Failed to join group"));
       setIsNavigating(false);
     }
   };

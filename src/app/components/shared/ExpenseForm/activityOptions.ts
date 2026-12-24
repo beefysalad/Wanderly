@@ -1,5 +1,5 @@
 import type { Activity } from "@/src/shared/types";
-import { formatTime12Hour } from "@/src/lib/utils";
+import { formatTime12Hour } from "@/src/lib/utils/time";
 
 export function sortActivities(activities: Activity[]): Activity[] {
   return [...activities].sort((a, b) => {
