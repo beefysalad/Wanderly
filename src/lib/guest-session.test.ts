@@ -90,6 +90,23 @@ describe("refreshGuestToken", () => {
     expect(getGuestSession()?.guestToken).toBe("fresh-token");
   });
 
+  it("doesn't bring back a session that was switched or cleared during the refresh", async () => {
+    setGuestSession("ABC123", "Gary", "g1");
+    mockPost.mockImplementationOnce(async () => {
+      setGuestSession("XYZ789", "Gary", "g2", "token-2");
+      return { data: { guestToken: "fresh-token" } };
+    });
+    expect(await refreshGuestToken()).toBeNull();
+    expect(getGuestSession()).toMatchObject({ groupId: "g2", guestToken: "token-2" });
+
+    mockPost.mockImplementationOnce(async () => {
+      clearGuestSession();
+      return { data: { guestToken: "fresh-token" } };
+    });
+    expect(await refreshGuestToken()).toBeNull();
+    expect(getGuestSession()).toBeNull();
+  });
+
   it("returns null when the server responds without a token", async () => {
     setGuestSession("ABC123", "Gary", "g1");
     mockPost.mockResolvedValue({ data: {} });

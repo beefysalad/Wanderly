@@ -116,6 +116,8 @@ export interface OptionalAuthContext extends AuthContext {
   isGuest: boolean;
   /** Set only for guests: the group their verified token was issued for. */
   guestGroupId?: string;
+  /** Set only for guests: when their token expires, in epoch seconds. */
+  guestExpiresAt?: number;
 }
 
 /**
@@ -176,6 +178,7 @@ export function withOptionalAuth<
         uid: "guest",
         isGuest: true,
         guestGroupId: verified.groupId,
+        guestExpiresAt: verified.expiresAt,
         decodedToken: {} as DecodedIdToken,
       });
     }

@@ -1,29 +1,17 @@
-interface HeaderEnv {
-  socketUrl?: string;
-}
-
-function socketSources(socketUrl?: string): string[] {
-  if (!socketUrl) return [];
-  try {
-    const { protocol, host } = new URL(socketUrl);
-    const ws = protocol === "https:" ? "wss:" : "ws:";
-    return [`${protocol}//${host}`, `${ws}//${host}`];
-  } catch {
-    return [];
-  }
-}
+// Ably connects over WebSocket or plain HTTP, and to a second domain when the first is unreachable.
+const ABLY_SOURCES = ["ably.net", "ably-realtime.com"].flatMap((domain) => [`https://*.${domain}`, `wss://*.${domain}`]);
 
 /**
  * Content-Security-Policy in REPORT-ONLY mode: violations show up in the browser console but
  * nothing is blocked. Switch the header name to Content-Security-Policy once it is quiet.
  */
-function contentSecurityPolicy(env: HeaderEnv): string {
+function contentSecurityPolicy(): string {
   const connect = [
     "'self'",
     "https://*.googleapis.com",
     "https://*.firebaseio.com",
     "wss://*.firebaseio.com",
-    ...socketSources(env.socketUrl),
+    ...ABLY_SOURCES,
   ];
 
   return [
@@ -41,15 +29,13 @@ function contentSecurityPolicy(env: HeaderEnv): string {
   ].join("; ");
 }
 
-export function securityHeaders(
-  env: HeaderEnv = { socketUrl: process.env.NEXT_PUBLIC_SOCKET_URL },
-): { key: string; value: string }[] {
+export function securityHeaders(): { key: string; value: string }[] {
   return [
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "X-Frame-Options", value: "DENY" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
     { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
-    { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy(env) },
+    { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy() },
   ];
 }

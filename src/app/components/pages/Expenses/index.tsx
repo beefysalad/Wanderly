@@ -33,10 +33,6 @@ const ExpensesComponent = ({ groupId, tripId, guest = false }: ExpensesComponent
   const { user } = useCurrentUser();
   const [view, setView] = useState<ExpensesView>("all");
 
-  // Real-time updates for this group are subscribed once by the page container
-  // (Trip/GuestTrip) that renders this tab. See useSocketGroupUpdates for why a
-  // second subscription here would double every toast and churn the socket room.
-
   const groupQuery = guest ? guestGroupQuery : memberGroupQuery;
   const group = (guest ? guestGroupQuery.data : memberGroupQuery.data?.group) || null;
   const expenses = expensesQuery.data?.expenses || [];

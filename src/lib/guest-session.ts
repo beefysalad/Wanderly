@@ -78,6 +78,8 @@ export async function refreshGuestToken(): Promise<string | null> {
   try {
     const { data } = await axios.post("/api/groups/validate-code", { code: session.groupCode });
     if (!data?.guestToken) return null;
+    // They may have opened another group, or cleared the session, in the meantime.
+    if (getGuestSession()?.groupCode !== session.groupCode) return null;
     localStorage.setItem(
       GUEST_SESSION_KEY,
       JSON.stringify({ ...session, guestToken: data.guestToken }),

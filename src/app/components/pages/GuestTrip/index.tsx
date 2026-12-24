@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useGroupAsGuest } from "@/src/hooks/useGroups";
-import { useSocketGroupUpdates } from "@/src/hooks/useSocketGroupUpdates";
+import { useGroupUpdates } from "@/src/hooks/useGroupUpdates";
 import type { Trip } from "@/src/shared/types";
 import { GuestShell } from "../../shared/AppShell/GuestShell";
 import LoadingState from "../../shared/LoadingState";
@@ -23,8 +23,7 @@ const GuestTripComponent = ({ groupId, tripId }: { tripId: string; groupId: stri
   const { activeTab, direction, changeTab } = useTripTab(GUEST_TABS);
   const [dayIndex, setDayIndex] = useState(0);
 
-  // Enable real-time updates for this group via Socket.IO
-  useSocketGroupUpdates(groupId);
+  useGroupUpdates(groupId);
 
   const back = { href: `/guest/group/${groupId}`, crumb: trip?.name ?? "Trip" };
   const failed = blockingQuery(groupQuery);

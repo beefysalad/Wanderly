@@ -2,7 +2,6 @@ import { isDev } from "@/src/lib/app-info";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { QueryProvider } from "./components/shared/query-provider";
-import { SocketProvider } from "@/src/components/socket-provider";
 import { Toaster } from "sonner";
 import "./globals.css";
 import AuthLayout from "./components/shared/auth-layout";
@@ -69,10 +68,8 @@ export default async function RootLayout({
         >
           <AuthProvider>
             <QueryProvider>
-              <SocketProvider>
-                <AuthLayout>{children}</AuthLayout>
-                <Toaster position='bottom-right' richColors closeButton />
-              </SocketProvider>
+              <AuthLayout>{children}</AuthLayout>
+              <Toaster position='bottom-right' richColors closeButton />
             </QueryProvider>
           </AuthProvider>
         </MaintenanceProvider>

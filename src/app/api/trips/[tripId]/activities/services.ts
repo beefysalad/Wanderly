@@ -1,13 +1,9 @@
 import { logger } from "@/src/lib/logger";
 import { NotFoundError, ValidationError } from "@/src/lib/errors";
-import {
-  emitActivityCreated,
-  emitActivityDeleted,
-  emitActivityUpdated,
-} from "@/src/lib/socket-events";
 import { NotificationType } from "@prisma/client";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { notifyGroupMembers } from "../../../notifications/notifyMembers";
+import { publishToGroup } from "../../../realtime/publish";
 import { verifyTripAccessWithProfile } from "../../access";
 import {
   createActivityRow,
@@ -67,6 +63,7 @@ export async function createActivityService(
     pickupLocation: data.pickupLocation || null,
     dropoffLocation: data.dropoffLocation || null,
   });
+  publishToGroup({ type: "activity:created", groupId: trip.groupId, tripId, itemId: activity.id, actorId: user.id });
 
   await notifyGroupMembers(trip.groupId, user.id, {
     type: NotificationType.activity_added,
@@ -74,12 +71,6 @@ export async function createActivityService(
     message: `${user.name || user.email} added activity '${data.title}' to ${trip.name}`,
     relatedTripId: tripId,
     relatedActivityId: activity.id,
-  });
-
-  emitActivityCreated(trip.groupId, activity, {
-    createdBy: user.email || user.name || undefined,
-  }).catch((err) => {
-    logger.error("Failed to emit activity created event", { error: err });
   });
 
   logger.info("Activity created", { activityId: activity.id, tripId });
@@ -124,6 +115,7 @@ export async function updateActivityService(
     ...(data.pickupLocation !== undefined && { pickupLocation: data.pickupLocation || null }),
     ...(data.dropoffLocation !== undefined && { dropoffLocation: data.dropoffLocation || null }),
   });
+  publishToGroup({ type: "activity:updated", groupId: trip.groupId, tripId, itemId: activity.id, actorId: user.id });
 
   // Only title/date changes are considered significant enough to notify; every change is
   // still broadcast so other clients stay in sync (split/date/time/notes edits included).
@@ -137,12 +129,6 @@ export async function updateActivityService(
     });
   }
 
-  emitActivityUpdated(trip.groupId, activity, {
-    updatedBy: user.email || user.name || undefined,
-  }).catch((err) => {
-    logger.error("Failed to emit activity updated event", { error: err });
-  });
-
   logger.info("Activity updated", { activityId: activity.id, tripId });
   return activity;
 }
@@ -155,21 +141,15 @@ export async function deleteActivityService(
   const { trip, user } = await verifyTripAccessWithProfile(token, tripId);
   const existing = await findActivityInTrip(activityId, tripId);
 
-  // Notify BEFORE deleting; no relatedActivityId since the row is about to go.
+  await deleteActivityRow(activityId);
+  publishToGroup({ type: "activity:deleted", groupId: trip.groupId, tripId, itemId: activityId, actorId: user.id });
+
+  // After the delete, so a failed one announces nothing. No relatedActivityId: the row is gone.
   await notifyGroupMembers(trip.groupId, user.id, {
     type: NotificationType.activity_deleted,
     title: "Activity Deleted",
     message: `${user.name || user.email} deleted activity '${existing.title}' from ${trip.name}`,
     relatedTripId: tripId,
-  });
-
-  await deleteActivityRow(activityId);
-
-  emitActivityDeleted(trip.groupId, activityId, {
-    deletedBy: user.name || user.email,
-    activityTitle: existing.title,
-  }).catch((err) => {
-    logger.error("Failed to emit activity deleted event", { error: err });
   });
 
   logger.info("Activity deleted", { activityId, tripId });

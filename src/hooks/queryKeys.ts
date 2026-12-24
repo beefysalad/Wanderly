@@ -1,10 +1,11 @@
 /**
- * Every TanStack Query key in the app. Queries, mutations, socket handlers and optimistic cache
+ * Every TanStack Query key in the app. Queries, mutations, live updates and optimistic cache
  * patches all build their keys here, so an invalidation always names what the query cached.
  *
  * Keys are hierarchical and TanStack matches invalidations by prefix: `groups.all` covers every
- * group key, and `groups.detail(id)` also covers `groups.guest(id)`, so a socket event for a group
- * refreshes a guest's view of it too. `expenses.all` / `paymentLogs.all` cover every trip.
+ * group key, and `groups.detail(id)` also covers `groups.guest(id)`, so a live update for a group
+ * refreshes a guest's view of it too. `expenses.all`, `paymentLogs.all` and `budgets.all`
+ * cover every trip.
  */
 export const queryKeys = {
   groups: {
@@ -21,6 +22,7 @@ export const queryKeys = {
     trip: (tripId: string | null) => ["paymentLogs", tripId] as const,
   },
   budgets: {
+    all: ["budgets"] as const,
     trip: (tripId: string | null) => ["budgets", tripId] as const,
   },
   /** The signed-in user's database record (`GET /profile`). */
