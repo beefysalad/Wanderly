@@ -1,39 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ValidationError } from "@/src/lib/errors";
 
-const mockUpload = vi.fn();
-vi.mock("./cloudinary", () => ({ uploadImageBuffer: (...a: unknown[]) => mockUpload(...a) }));
+const mockStore = vi.fn();
+vi.mock("@/src/lib/store-image", () => ({ storeImage: (...a: unknown[]) => mockStore(...a) }));
 vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
 const { uploadImageService } = await import("./services");
 
-const image = (bytes = 10, type = "image/png") =>
-  new File([new Uint8Array(bytes)], "qr.png", { type });
+const file = new File([new Uint8Array(10)], "a.png", { type: "image/png" });
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  mockUpload.mockResolvedValue({ secure_url: "https://cdn/x.png", public_id: "pid" });
-});
+beforeEach(() => mockStore.mockReset().mockResolvedValue("https://img.test/x"));
 
 describe("uploadImageService", () => {
-  it("rejects non-image files without uploading", async () => {
-    await expect(uploadImageService(image(10, "application/pdf"), "users/avatars")).rejects.toThrow(
-      ValidationError,
-    );
-    expect(mockUpload).not.toHaveBeenCalled();
-  });
-
-  it("rejects files over 5MB", async () => {
-    await expect(uploadImageService(image(5 * 1024 * 1024 + 1), "users/avatars")).rejects.toThrow(
-      "File size must be less than 5MB",
-    );
-    expect(mockUpload).not.toHaveBeenCalled();
-  });
-
-  it("uploads to the requested folder and returns the url and public id", async () => {
-    const result = await uploadImageService(image(), "users/avatars", "u1");
-
-    expect(mockUpload).toHaveBeenCalledWith(expect.any(Buffer), "users/avatars");
-    expect(result).toEqual({ url: "https://cdn/x.png", publicId: "pid" });
+  it.each([
+    ["users/avatars", "avatar"],
+    ["expenses/qr-codes", "qr"],
+  ] as const)("stores a file for %s and returns only its address", async (folder, kind) => {
+    await expect(uploadImageService(file, folder, "u1")).resolves.toEqual({ url: "https://img.test/x" });
+    expect(mockStore).toHaveBeenCalledWith(file, kind);
   });
 });

@@ -1,21 +1,16 @@
-import { ValidationError } from "@/src/lib/errors";
+import type { ImageKind } from "@/src/lib/image-processing";
 import { logger } from "@/src/lib/logger";
-import { uploadImageBuffer } from "./cloudinary";
-import { MAX_IMAGE_BYTES } from "./schemas";
+import { storeImage } from "@/src/lib/store-image";
+import type { UploadFolder } from "./schemas";
 
-export async function uploadImageService(file: File, folder: string, userId?: string) {
-  if (!file.type.startsWith("image/")) {
-    throw new ValidationError("File must be an image");
-  }
+const KINDS: Record<UploadFolder, ImageKind> = {
+  "users/avatars": "avatar",
+  "expenses/qr-codes": "qr",
+};
 
-  if (file.size > MAX_IMAGE_BYTES) {
-    throw new ValidationError("File size must be less than 5MB");
-  }
+export async function uploadImageService(file: File, folder: UploadFolder, userId?: string) {
+  const url = await storeImage(file, KINDS[folder]);
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const result = await uploadImageBuffer(buffer, folder);
-
-  logger.info("Image uploaded to Cloudinary", { publicId: result.public_id, userId });
-
-  return { url: result.secure_url, publicId: result.public_id };
+  logger.info("Image uploaded", { folder, userId });
+  return { url };
 }

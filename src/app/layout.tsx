@@ -1,8 +1,8 @@
+import { Toaster } from "./components/shared/Toaster";
 import { isDev } from "@/src/lib/app-info";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { QueryProvider } from "./components/shared/query-provider";
-import { Toaster } from "sonner";
 import "./globals.css";
 import AuthLayout from "./components/shared/auth-layout";
 import { AuthProvider } from "@/src/components/auth-provider";
@@ -69,7 +69,7 @@ export default async function RootLayout({
           <AuthProvider>
             <QueryProvider>
               <AuthLayout>{children}</AuthLayout>
-              <Toaster position='bottom-right' richColors closeButton />
+              <Toaster />
             </QueryProvider>
           </AuthProvider>
         </MaintenanceProvider>

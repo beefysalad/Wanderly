@@ -25,7 +25,7 @@ export function TripHero({ trip, group, isMine = false, onChangeStatus }: TripHe
   const today = useMemo(() => new Date(), []);
 
   return (
-    <Hero scheme={group.colorScheme} morphId={`trip-${trip.id}`}>
+    <Hero scheme={group.colorScheme} cover={group.coverImage} morphId={`trip-${trip.id}`}>
       {onChangeStatus ? (
         <button
           id='trip-status'

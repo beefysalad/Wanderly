@@ -15,7 +15,7 @@ export function UserAvatar({ name, colorKey, imageUrl, size }: UserAvatarProps) 
   return (
     <span className={cn("av", size)} title={name} style={cssVars({ c: paletteFor(colorKey || name) })}>
       {imageUrl ? (
-        // A plain <img>: avatars can come from Cloudinary or Google, and the CSP already allows both.
+        // A plain <img>: avatars come from our image storage or Google (older ones from Cloudinary), and the CSP allows them.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={imageUrl} alt='' />
       ) : (

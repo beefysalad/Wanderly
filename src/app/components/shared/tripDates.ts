@@ -90,30 +90,57 @@ export function monthLabel(year: number, month: number): string {
   return `${MONTHS_LONG[month]} ${year}`;
 }
 
+export interface TripBand {
+  trip: TripWithGroup;
+  /** Whether this day is the trip's first or last. */
+  starts: boolean;
+  ends: boolean;
+  /** It overlaps a trip of the same colour, so it needs a lighter one to be told apart. */
+  lighter: boolean;
+}
+
 export interface CalendarCell {
   date: Date;
   isToday: boolean;
-  /** The first trip covering this day, and whether the day is its first or last. */
-  trip?: TripWithGroup;
-  starts: boolean;
-  ends: boolean;
+  /** The trips on this day, top to bottom. */
+  bands: TripBand[];
 }
 
-/** The days of a month with the trip that covers each; `null` pads up to the first weekday (Sunday first). */
+const overlap = (a: Trip, b: Trip) => startOf(a) <= endOf(b) && startOf(b) <= endOf(a);
+
+/** Gives each trip the first free lane, so overlapping trips keep their order from one day to the next. */
+function inLanes(trips: TripWithGroup[]) {
+  const placed: { trip: TripWithGroup; lane: number; lighter: boolean }[] = [];
+  for (const trip of [...trips].sort((a, b) => startOf(a).getTime() - startOf(b).getTime())) {
+    const shared = placed.filter((other) => overlap(other.trip, trip));
+    let lane = 0;
+    while (shared.some((other) => other.lane === lane)) lane++;
+    const lighter = shared.some((other) => !other.lighter && other.trip.group.colorScheme === trip.group.colorScheme);
+    placed.push({ trip, lane, lighter });
+  }
+  return placed.sort((a, b) => a.lane - b.lane);
+}
+
+/** The days of a month with the trips on each; `null` pads up to the first weekday (Sunday first). */
 export function monthCells(year: number, month: number, trips: TripWithGroup[], today: Date): (CalendarCell | null)[] {
   const blanks = new Date(year, month, 1).getDay();
   const days = new Date(year, month + 1, 0).getDate();
+  const placed = inLanes(trips);
   return [
     ...Array.from({ length: blanks }, () => null),
     ...Array.from({ length: days }, (_, index) => {
       const date = new Date(year, month, index + 1);
-      const trip = trips.find((candidate) => date >= startOf(candidate) && date <= endOf(candidate));
       return {
         date,
         isToday: dayDiff(today, date) === 0,
-        trip,
-        starts: !!trip && dayDiff(startOf(trip), date) === 0,
-        ends: !!trip && dayDiff(date, endOf(trip)) === 0,
+        bands: placed
+          .filter(({ trip }) => date >= startOf(trip) && date <= endOf(trip))
+          .map(({ trip, lighter }) => ({
+            trip,
+            starts: dayDiff(startOf(trip), date) === 0,
+            ends: dayDiff(date, endOf(trip)) === 0,
+            lighter,
+          })),
       };
     }),
   ];

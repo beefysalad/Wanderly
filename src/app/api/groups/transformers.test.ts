@@ -54,6 +54,19 @@ const groupRow = {
   trips: [tripRow],
 };
 
+describe("a group's cover", () => {
+  it.each([
+    ["transformGroup", transformGroup],
+    ["transformGroupListItem", transformGroupListItem],
+  ])("is passed on by %s, and left out when there is none", (_, transform) => {
+    const row = { ...groupRow, trips: [] };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(transform({ ...row, coverImage: "https://img.test/c" } as any).coverImage).toBe("https://img.test/c");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(transform({ ...row, coverImage: null } as any).coverImage).toBeUndefined();
+  });
+});
+
 describe("transformGroup", () => {
   it("builds member name/id/metadata maps keyed by email", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

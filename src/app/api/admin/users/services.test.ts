@@ -8,6 +8,12 @@ vi.mock("./firebase", () => ({
   deleteFirebaseUser: (...a: unknown[]) => mockDeleteFirebase(...a),
 }));
 
+const mockDeleteUnused = vi.fn();
+vi.mock("../../upload/image/unused", () => ({ deleteUnusedImages: (...a: unknown[]) => mockDeleteUnused(...a) }));
+
+const mockListGroupImages = vi.fn();
+vi.mock("../../groups/repository", () => ({ listGroupImages: (...a: unknown[]) => mockListGroupImages(...a) }));
+
 const mockList = vi.fn();
 const mockCount = vi.fn();
 const mockCountSince = vi.fn();
@@ -34,6 +40,7 @@ const dbUser = (id: string, firebaseId: string) => ({
 beforeEach(() => {
   vi.resetAllMocks();
   mockDeleteUser.mockResolvedValue(undefined);
+  mockListGroupImages.mockResolvedValue([]);
   mockCount.mockResolvedValue(2);
   mockCountSince.mockResolvedValue(1);
 });
@@ -156,6 +163,20 @@ describe("deleteUserService", () => {
     );
   });
 
+  it("deletes the user's photo and the images of groups that go with them", async () => {
+    mockFindForDeletion.mockResolvedValue({
+      ...deletable({ createdGroups: [{ id: "g1", members: [member("u1", 1)] }] }),
+      imageUrl: "https://img.test/me",
+    });
+    mockListGroupImages.mockResolvedValue(["https://img.test/cover"]);
+
+    await deleteUserService("u1");
+
+    expect(mockListGroupImages).toHaveBeenCalledWith(["g1"]);
+    expect(mockListGroupImages.mock.invocationCallOrder[0]).toBeLessThan(mockDeleteUser.mock.invocationCallOrder[0]);
+    expect(mockDeleteUnused).toHaveBeenCalledWith(["https://img.test/me", "https://img.test/cover"]);
+  });
+
   it("deletes from the database before touching Firebase", async () => {
     mockFindForDeletion.mockResolvedValue(deletable());
     const order: string[] = [];
@@ -175,6 +196,7 @@ describe("deleteUserService", () => {
 
     await expect(deleteUserService("u1")).rejects.toThrow("fk");
     expect(mockDeleteFirebase).not.toHaveBeenCalled();
+    expect(mockDeleteUnused).not.toHaveBeenCalled();
   });
 
   it("succeeds silently when the Firebase account is already gone or there is none", async () => {

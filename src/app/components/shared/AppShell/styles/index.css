@@ -17,4 +17,3 @@
 @import "./motion.css" layer(components);
 @import "./performance.css" layer(components);
 @import "./transitions.css";
-@import "./toasts.css";

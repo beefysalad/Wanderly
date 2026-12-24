@@ -23,7 +23,12 @@ export function NextTripHero({ trip, firstName, today }: { trip: TripWithGroup; 
       aria-label={`Open ${trip.name}`}
       onClick={() => setTapped(key)}
     >
-      <Hero scheme={trip.group.colorScheme} morphId={tapped ? target : undefined} className='tall'>
+      <Hero
+        scheme={trip.group.colorScheme}
+        cover={trip.group.coverImage}
+        morphId={tapped ? target : undefined}
+        className='tall'
+      >
         <p className='hi'>Hi {firstName}. Next up:</p>
         <h1 className='big'>
           <RisingWords text={trip.name} />

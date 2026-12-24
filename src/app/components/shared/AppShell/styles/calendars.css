@@ -87,6 +87,47 @@
     background: var(--navy)
 }
 
+/* The home calendar: the day's trips are stacked behind its number, each a link of its own. */
+:where(.app) .days b {
+    font-weight: inherit;
+    pointer-events: none
+}
+
+:where(.app) .days .trips {
+    position: relative;
+    isolation: isolate;
+    grid-template: 1fr/1fr;
+    grid-auto-rows: 1fr;
+    place-content: stretch;
+    justify-items: stretch;
+    color: var(--ink);
+    font-weight: 700
+}
+
+:where(.app) .days .trips.now {
+    color: var(--amber)
+}
+
+:where(.app) .days .trips b {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center
+}
+
+:where(.app) .days .trips .on {
+    z-index: -2
+}
+
+:where(.app) .days .trips .lighter {
+    background: color-mix(in srgb,var(--c) 60%,#fff)
+}
+
+:where(.app) .days .trips.now::before {
+    background: var(--navy);
+    pointer-events: none
+}
+
 :where(.app) .tcal {
     display: grid;
     gap: 26px;

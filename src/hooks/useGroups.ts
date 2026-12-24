@@ -194,3 +194,46 @@ export function useUpdateGroup() {
     },
   });
 }
+
+/** Refreshes the lists and the group's own page after its cover changes. */
+function useCoverChanged() {
+  const queryClient = useQueryClient();
+  return (groupId: string) => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.groups.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.groups.detail(groupId) });
+  };
+}
+
+/**
+ * Mutation hook to set a group's cover photo (any member)
+ */
+export function useSetGroupCover() {
+  const coverChanged = useCoverChanged();
+
+  return useMutation<GroupResponse, Error, { groupId: string; file: File }>({
+    mutationFn: async ({ groupId, file }) => {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await api.put<GroupResponse>(`/groups/${groupId}/cover`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      return response.data;
+    },
+    onSuccess: (_, { groupId }) => coverChanged(groupId),
+  });
+}
+
+/**
+ * Mutation hook to remove a group's cover photo (any member)
+ */
+export function useRemoveGroupCover() {
+  const coverChanged = useCoverChanged();
+
+  return useMutation<GroupResponse, Error, string>({
+    mutationFn: async (groupId) => {
+      const response = await api.delete<GroupResponse>(`/groups/${groupId}/cover`);
+      return response.data;
+    },
+    onSuccess: (_, groupId) => coverChanged(groupId),
+  });
+}

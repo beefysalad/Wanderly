@@ -4,6 +4,8 @@ export interface Group {
   code: string;
   colorScheme?: string;
   emoji?: string;
+  /** The cover photo, shown in place of the vibe's landscape. */
+  coverImage?: string;
   trips?: Trip[];
   createdAt: string;
   createdBy?: string;
