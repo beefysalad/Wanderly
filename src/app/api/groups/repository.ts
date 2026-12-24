@@ -145,6 +145,7 @@ export interface UpdateGroupRow {
   name?: string;
   colorScheme?: string;
   emoji?: string | null;
+  coverImage?: string | null;
 }
 
 export function updateGroupRow(groupId: string, data: UpdateGroupRow) {
