@@ -20,7 +20,8 @@ export function TermsOfUse() {
       <h2>Groups and codes</h2>
       <p>
         Anyone with a group&apos;s code can view its trips, expenses and payment details, even without an account. Share
-        it with care. Group owners can remove members, and can delete trips or the whole group for everyone.
+        it with care. The person who created a trip can delete it, and a group&apos;s owner can delete the whole group.
+        Either one is then gone for everyone.
       </p>
 
       <h2>Expenses and payments</h2>
