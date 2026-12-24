@@ -55,7 +55,7 @@
     "react-hook-form": "^7.88.0",
     "recharts": "^3.7.0",
     "sonner": "^2.0.8",
-    "tailwind-merge": "^3.4.0",
+    "tailwind-merge": "^3.7.0",
     "zod": "^4.1.12"
   },
   "devDependencies": {
