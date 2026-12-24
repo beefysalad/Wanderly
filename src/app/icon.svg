@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Wanderly">
+  <path fill="#020617" d="M0 0H512V512H0Z"/>
+  <g transform="translate(64 67) scale(6)">
+    <circle fill="#fbbf24" cx="32" cy="15" r="10"/>
+    <path fill="#f97316" d="M0 14Q15 14 23 37L32 29 41 37Q49 14 64 14L45 58 32 47 19 58Z"/>
+  </g>
+</svg>

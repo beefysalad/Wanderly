@@ -10,7 +10,7 @@ export function WizardTopBar({ step }: { step: Step }) {
   return (
     <div className='relative z-[1] flex items-center justify-between gap-4 border-b border-white/[.06] px-[clamp(18px,4vw,40px)] py-[18px]'>
       <div className='flex items-center gap-[10px]'>
-        <Image src='/wanderly.png' alt='' width={28} height={28} className='size-7 object-contain' />
+        <Image src='/wanderly.svg' alt='' width={28} height={28} className='size-7 object-contain' />
         <span className='text-[17px] font-extrabold tracking-[-.02em]'>Wanderly</span>
       </div>
       <div className='flex items-center gap-[10px]'>

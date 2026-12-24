@@ -2,22 +2,24 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
-import { ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { auth } from "@/src/lib/firebase";
 import { logger } from "@/src/lib/logger";
+import { cn } from "@/src/lib/utils";
 import { errorCode } from "@/src/lib/utils/errorCode";
-import { AuthItem, FIELD_LABEL, FieldError, FormError, GoogleButton, INPUT, OrDivider, PasswordField, SUBMIT_BUTTON } from "./AuthParts";
+import { stagger } from "../Site/stagger";
 import { signInSchema, type TSignInSchema } from "./authSchema";
+import { PasswordField } from "./PasswordField";
+import { useGoogleSignIn } from "./useGoogleSignIn";
 
 interface ISignInFormProps {
   onAuthSuccess: () => void;
   /** Where "Start free" leads (keeps any ?redirect= the visitor arrived with). */
   signUpHref: string;
-  /** Position of the heading in the page's entrance sequence; the form's items follow it. */
-  firstIndex: number;
+  /** Both forms stay mounted so they can slide past each other; the inactive one is hidden. */
+  active: boolean;
 }
 
 const SIGN_IN_ERRORS: Record<string, string> = {
@@ -27,7 +29,7 @@ const SIGN_IN_ERRORS: Record<string, string> = {
   "auth/too-many-requests": "Too many attempts. Please try again later.",
 };
 
-export default function SignInForm({ onAuthSuccess, signUpHref, firstIndex }: ISignInFormProps) {
+export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignInFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -37,6 +39,7 @@ export default function SignInForm({ onAuthSuccess, signUpHref, firstIndex }: IS
     defaultValues: { email: "", password: "" },
   });
   const errors = form.formState.errors;
+  const google = useGoogleSignIn(onAuthSuccess, setError);
 
   const onSubmit = async (values: TSignInSchema) => {
     setLoading(true);
@@ -71,87 +74,46 @@ export default function SignInForm({ onAuthSuccess, signUpHref, firstIndex }: IS
   };
 
   return (
-    <div className='w-full max-w-[420px]'>
-      <AuthItem index={firstIndex}>
-        <h1 className='mb-2 text-[clamp(30px,3.6vw,42px)] font-extrabold leading-[1.05] tracking-[-.03em]'>
-          Welcome back.
-        </h1>
-      </AuthItem>
-      <AuthItem index={firstIndex + 1}>
-        <p className='mb-[30px] text-[15px] text-[#94a3b8]'>The trip&apos;s still there. Nobody moved anything important.</p>
-      </AuthItem>
-
-      <AuthItem index={firstIndex + 2}>
-        <GoogleButton onSuccess={onAuthSuccess} onError={setError} />
-      </AuthItem>
-      <AuthItem index={firstIndex + 3}>
-        <OrDivider />
-      </AuthItem>
-
-      <form onSubmit={form.handleSubmit(onSubmit)} noValidate className='flex flex-col gap-[14px]'>
-        {error ? <FormError>{error}</FormError> : null}
-        {notice ? (
-          <div role='status' className='rounded-xl border border-[rgba(52,211,153,.25)] bg-[rgba(52,211,153,.08)] px-4 py-3 text-sm text-[#34d399]'>
-            {notice}
-          </div>
-        ) : null}
-
-        <AuthItem index={firstIndex + 4}>
-          <label className='flex flex-col gap-[7px]'>
-            <span className={FIELD_LABEL}>Email</span>
-            <input {...form.register("email")} type='email' autoComplete='email' placeholder='you@example.com' className={INPUT} />
-            <FieldError message={errors.email?.message} />
-          </label>
-        </AuthItem>
-
-        <AuthItem index={firstIndex + 5}>
-          <PasswordField
-            label='Password'
-            placeholder='••••••••'
-            autoComplete='current-password'
-            registration={form.register("password")}
-            error={errors.password?.message}
-            action={
-              <button
-                type='button'
-                onClick={onForgotPassword}
-                className='cursor-pointer font-sans text-xs normal-case tracking-normal text-[#fbbf24] hover:text-[#fcd34d]'
-              >
-                Forgot?
-              </button>
-            }
-          />
-        </AuthItem>
-
-        <AuthItem index={firstIndex + 6}>
-          <button type='submit' disabled={loading} className={SUBMIT_BUTTON}>
-            {loading ? (
-              <>
-                <Loader2 className='size-[17px] animate-spin' /> Signing in…
-              </>
-            ) : (
-              <>
-                Login <ArrowRight className='size-[17px]' />
-              </>
-            )}
+    <form onSubmit={form.handleSubmit(onSubmit)} noValidate className={cn(!active && "off")}>
+      <h1 style={stagger(0)}>Welcome back.</h1>
+      <p style={stagger(1)}>Your trips are right where you left them.</p>
+      <button type='button' className='btn line' onClick={google.signIn} disabled={google.loading} style={stagger(2)}>
+        Continue with Google
+      </button>
+      <label style={stagger(3)}>
+        Email
+        <input
+          {...form.register("email")}
+          type='email'
+          autoComplete='email'
+          placeholder='you@example.com'
+          aria-invalid={!!errors.email}
+        />
+        {errors.email ? <span className='err'>{errors.email.message}</span> : null}
+      </label>
+      <PasswordField
+        registration={form.register("password")}
+        autoComplete='current-password'
+        error={errors.password?.message}
+        style={stagger(4)}
+        action={
+          <button type='button' className='lnk' onClick={onForgotPassword}>
+            Forgot?
           </button>
-        </AuthItem>
-      </form>
-
-      <AuthItem
-        index={firstIndex + 7}
-        className='mt-7 flex flex-wrap justify-between gap-3 border-t border-white/[.07] pt-[22px] text-sm text-[#94a3b8]'
-      >
+        }
+      />
+      <button type='submit' className='btn sun' disabled={loading} style={stagger(5)}>
+        {loading ? "Signing in…" : "Login"}
+      </button>
+      <p className={cn("note", error && "err")} role={error ? "alert" : "status"} style={stagger(6)}>
+        {error ?? notice}
+      </p>
+      <p className='alt' style={stagger(7)}>
         <span>
-          New here?{" "}
-          <Link href={signUpHref} className='font-semibold text-[#fbbf24] hover:text-[#fcd34d]'>
-            Start free
-          </Link>
+          New here? <Link href={signUpHref}>Start free</Link>
         </span>
-        <Link href='/guest/join' className='text-[#94a3b8]'>
-          Join with a code
-        </Link>
-      </AuthItem>
-    </div>
+        <Link href='/guest/join'>Join with a code</Link>
+      </p>
+    </form>
   );
 }
