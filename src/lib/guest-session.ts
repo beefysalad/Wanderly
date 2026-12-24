@@ -1,4 +1,5 @@
 import axios from "axios";
+import { logger } from "./logger";
 
 const GUEST_SESSION_KEY = "wanderly_guest_session";
 
@@ -44,7 +45,7 @@ export function getGuestSession(): GuestSession | null {
     const session = JSON.parse(stored) as GuestSession;
     return session;
   } catch (error) {
-    console.error("Failed to parse guest session:", error);
+    logger.error("Failed to parse guest session", error);
     return null;
   }
 }

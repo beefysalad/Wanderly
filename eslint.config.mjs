@@ -23,6 +23,23 @@ const eslintConfig = [
       "coverage/**",
     ],
   },
+  {
+    // Log through src/lib/logger.ts.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: { "no-console": "error" },
+  },
+  {
+    files: [
+      "src/lib/logger.ts",
+      // Prints its report to the terminal (scripts/cleanup-legacy-seeded-data.ts).
+      "src/app/api/admin/db/legacyCleanupService.ts",
+      // Socket code is parked until its future is decided.
+      "src/lib/socket.ts",
+      "src/hooks/useSocketGroupUpdates.ts",
+      "src/components/socket-provider.tsx",
+    ],
+    rules: { "no-console": "off" },
+  },
 ];
 
 export default eslintConfig;

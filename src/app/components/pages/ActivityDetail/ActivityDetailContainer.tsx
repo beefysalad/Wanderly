@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { logger } from "@/src/lib/logger";
 import ActivityDetail from "./index";
 import { Activity, Expense, Trip } from "@/src/shared/types";
 import { useRouter } from "next/navigation";
@@ -98,7 +99,7 @@ const ActivityDetailContainer = ({
       await updateActivity.mutateAsync({ activityId, updates: { done: !previousState } });
     } catch (err) {
       setDone(previousState);
-      console.error(err);
+      logger.error("Failed to update activity", err);
     }
   };
 

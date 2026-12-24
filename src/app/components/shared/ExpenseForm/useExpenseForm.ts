@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { logger } from "@/src/lib/logger";
 import { useCreateExpense, useUpdateExpense } from "@/src/hooks/useExpenses";
 import type { Expense } from "@/src/shared/types";
 import { expenseSchema, type TExpenseSchema } from "./expenseSchema";
@@ -119,7 +120,7 @@ export function useExpenseForm({
       }
       onSuccess();
     } catch (error) {
-      console.error("Failed to save expense:", error);
+      logger.error("Failed to save expense", error);
     }
   };
 
