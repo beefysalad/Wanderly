@@ -119,7 +119,15 @@ export default function SignUpForm({ onAuthSuccess, loginHref, active }: ISignUp
         <Link href='/guest/join'>Just have a code?</Link>
       </p>
       <p className='fine' style={stagger(11)}>
-        By signing up you agree to the terms and the privacy policy. We email you about your trips, and nothing else.
+        By signing up you agree to the{" "}
+        <Link href='/terms' target='_blank'>
+          terms
+        </Link>{" "}
+        and the{" "}
+        <Link href='/privacy' target='_blank'>
+          privacy policy
+        </Link>
+        . We only email you about your account.
       </p>
     </form>
   );

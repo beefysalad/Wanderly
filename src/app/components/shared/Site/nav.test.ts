@@ -5,6 +5,7 @@ describe("sweepsTo", () => {
   it("plays between public pages, with or without a query or anchor", () => {
     expect(sweepsTo("/", "/about")).toBe(true);
     expect(sweepsTo("/features", "/#code")).toBe(true);
+    expect(sweepsTo("/privacy", "/terms")).toBe(true);
     expect(sweepsTo("/", "/register?redirect=%2Finvite%2Fabc")).toBe(true);
   });
 

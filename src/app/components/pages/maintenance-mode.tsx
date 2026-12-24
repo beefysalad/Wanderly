@@ -1,5 +1,6 @@
 "use client";
 
+import { CONTACT_EMAIL } from "@/src/lib/app-info";
 import { motion } from "framer-motion";
 import { Hammer, Clock, AlertTriangle } from "lucide-react";
 
@@ -62,8 +63,8 @@ export function MaintenanceMode({
         <div className='pt-8 border-t border-slate-800/50'>
           <p className='text-slate-500 text-sm'>
             Need urgent help? Contact me via email{" "}
-            <a href='mailto:mandal.johnpatrickryan@gmail.com'>
-              mandal.johnpatrickryan@gmail.com
+            <a href={`mailto:${CONTACT_EMAIL}`}>
+              {CONTACT_EMAIL}
             </a>
             .
           </p>
