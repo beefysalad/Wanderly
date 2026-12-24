@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useMemo } from "react";
 import { useGroups } from "@/src/hooks/useGroups";
+import { useNow } from "@/src/hooks/useNow";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { newestFirst } from "../../shared/AppShell/groupOrder";
 import { GroupCard } from "../../shared/Cards/GroupCard";
@@ -17,7 +18,7 @@ const GroupsComponent = () => {
   const groupsQuery = useGroups();
   const { data, isLoading } = groupsQuery;
   const failed = blockingQuery(groupsQuery);
-  const today = useMemo(() => new Date(), []);
+  const today = useNow();
   const groups = useMemo(() => newestFirst(data?.groups ?? []), [data]);
   const empty = !isLoading && !failed && groups.length === 0;
 

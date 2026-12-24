@@ -1,0 +1,133 @@
+/* The trip's overview tab: who's in and what's left (Deciding, Locked in). */
+:where(.app) .hero.low {
+    height: clamp(290px,44cqh,420px)
+}
+
+:where(.app) .decide {
+    display: grid
+}
+
+:where(.app) .decide>.sec:first-child {
+    margin-top: 0
+}
+
+:where(.app) .seg {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 8px;
+    margin-bottom: 14px
+}
+
+:where(.app) .seg button {
+    min-height: 56px;
+    border-radius: 20px;
+    background: var(--deep);
+    font-weight: 600;
+    text-align: center;
+    transition: background .3s,color .3s,transform .5s var(--ease)
+}
+
+:where(.app) .seg button:active {
+    transform: scale(.96)
+}
+
+:where(.app) .seg [aria-pressed=true] {
+    background: #475569
+}
+
+:where(.app) .seg [data-answer=going][aria-pressed=true] {
+    background: #34d399;
+    color: #022c1d
+}
+
+:where(.app) .seg [data-answer=maybe][aria-pressed=true] {
+    background: var(--amber);
+    color: var(--ink)
+}
+
+:where(.app) .who {
+    background: var(--deep);
+    border-radius: 22px;
+    padding: 4px 16px
+}
+
+:where(.app) .who>div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 0
+}
+
+:where(.app) .who>div+div {
+    border-top: 1px solid #f8fafc14
+}
+
+:where(.app) .who>div>span:first-child {
+    flex: 1;
+    font-weight: 600
+}
+
+:where(.app) .who small {
+    display: block;
+    color: var(--mute);
+    font-size: 14px;
+    font-weight: 400
+}
+
+:where(.app) .who .av {
+    --s: 30px;
+    box-shadow: 0 0 0 2.5px var(--deep)
+}
+
+:where(.app) .ready {
+    border-radius: 28px;
+    background: var(--paper);
+    color: var(--navy);
+    padding: 20px
+}
+
+:where(.app) .ready ul {
+    list-style: none;
+    margin: 0;
+    padding: 0
+}
+
+:where(.app) .ready li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    font-weight: 500
+}
+
+:where(.app) .ready li span {
+    flex: none
+}
+
+:where(.app) .ready em {
+    margin-left: auto;
+    font-style: normal;
+    color: #475569;
+    font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+
+:where(.app) .ready li .ic {
+    color: #047857
+}
+
+:where(.app) .ready .open .ic {
+    color: #c2410c
+}
+
+:where(.app) .ready .btn {
+    margin-top: 14px;
+    width: 100%
+}
+
+:where(.app) .sec+.lnk {
+    margin-top: 18px
+}

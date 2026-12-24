@@ -6,6 +6,7 @@
 @import "./cards.css" layer(components);
 @import "./calendars.css" layer(components);
 @import "./trip.css" layer(components);
+@import "./stages.css" layer(components);
 @import "./money.css" layer(components);
 @import "./detail.css" layer(components);
 @import "./forms.css" layer(components);

@@ -2,16 +2,15 @@ import type { Group, Trip } from "@/src/shared/types";
 import { ConfirmSheet } from "../../../shared/Kit/ConfirmSheet";
 import { shortRange } from "../../../shared/tripDates";
 import { answerGroups } from "../../../shared/tripPeople";
+import { listNames } from "../overview/names";
 import type { TripActions } from "../useTripActions";
-
-const AND = new Intl.ListFormat("en", { type: "conjunction" });
 
 /** Who hasn't said whether they're coming, as "Carlo and you". */
 function waitingNames(trip: Trip, group: Group, currentUserId?: string): string {
   const { waiting } = answerGroups(trip, group);
   const isMe = (email: string) => !!currentUserId && group.memberIds?.[email] === currentUserId;
   const others = waiting.filter(({ key }) => !isMe(key)).map(({ name }) => name);
-  return AND.format(others.length < waiting.length ? [...others, "you"] : others);
+  return listNames(others.length < waiting.length ? [...others, "you"] : others);
 }
 
 interface StageSheetsProps {

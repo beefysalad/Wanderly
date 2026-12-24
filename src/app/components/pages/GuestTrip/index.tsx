@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { useGroupAsGuest } from "@/src/hooks/useGroups";
 import { useGroupUpdates } from "@/src/hooks/useGroupUpdates";
 import type { Trip } from "@/src/shared/types";
@@ -12,16 +11,14 @@ import { blockingQuery } from "../../shared/StateMessage/loadError";
 import { TripHero } from "../Trip/components/TripHero";
 import { TripPanel } from "../Trip/components/TripPanel";
 import { TripTabs } from "../Trip/components/TripTabs";
-import { TRIP_TABS } from "../Trip/tripTabs";
-import { useTripTab } from "../Trip/useTripTab";
+import { useTripView } from "../Trip/useTripView";
 
 const GuestTripComponent = ({ groupId, tripId }: { tripId: string; groupId: string }) => {
   const router = useRouter();
   const groupQuery = useGroupAsGuest(groupId);
   const { data: group, isLoading } = groupQuery;
   const trip = group?.trips?.find((t: Trip) => t.id === tripId) || null;
-  const { activeTab, direction, changeTab } = useTripTab();
-  const [dayIndex, setDayIndex] = useState(0);
+  const view = useTripView(trip);
 
   useGroupUpdates(groupId);
 
@@ -51,21 +48,10 @@ const GuestTripComponent = ({ groupId, tripId }: { tripId: string; groupId: stri
     <GuestShell
       group={group}
       back={back}
-      hero={<TripHero trip={trip} group={group} />}
-      below={<TripTabs tabs={TRIP_TABS} activeTab={activeTab} onChange={changeTab} />}
+      hero={<TripHero trip={trip} group={group} view={view} />}
+      below={<TripTabs tabs={view.tabs} activeTab={view.activeTab} onChange={view.changeTab} />}
     >
-      <TripPanel
-        group={group}
-        trip={trip}
-        activeTab={activeTab}
-        direction={direction}
-        dayIndex={dayIndex}
-        onPickDay={(day) => {
-          setDayIndex(day);
-          changeTab("daily");
-        }}
-        guest
-      />
+      <TripPanel group={group} trip={trip} view={view} />
     </GuestShell>
   );
 };

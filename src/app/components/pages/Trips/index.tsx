@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useGroups } from "@/src/hooks/useGroups";
+import { useNow } from "@/src/hooks/useNow";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { TripTicket } from "../../shared/Cards/TripTicket";
 import { BtnLink } from "../../shared/Kit/Button";
@@ -16,7 +17,7 @@ const TripsComponent = () => {
   const groupsQuery = useGroups();
   const { data, isLoading } = groupsQuery;
   const failed = blockingQuery(groupsQuery);
-  const today = useMemo(() => new Date(), []);
+  const today = useNow();
 
   const { trips, upcoming, undated, past } = useMemo(() => {
     const trips = allTrips(data?.groups ?? []);

@@ -4,7 +4,7 @@ import { BottomSheet } from "../../../shared/Kit/BottomSheet";
 import { ConfirmSheet } from "../../../shared/Kit/ConfirmSheet";
 import { SheetItem } from "../../../shared/Kit/SheetItem";
 import { hasDates } from "../../../shared/tripDates";
-import { tripStage } from "../../../shared/tripStage";
+import type { TripStage } from "../../../shared/tripStage";
 import { ItineraryImageSheet } from "../poster/ItineraryImageSheet";
 import type { ItineraryImage } from "../poster/useItineraryImage";
 import type { TripActions } from "../useTripActions";
@@ -14,6 +14,7 @@ import { TripCoverSheet } from "./TripCoverSheet";
 interface TripSheetsProps {
   trip: Trip;
   group: Group;
+  stage: TripStage;
   currentUserId?: string;
   editHref: string;
   /** The trip's creator, or the group owner once the creator's account is deleted. */
@@ -23,9 +24,8 @@ interface TripSheetsProps {
 }
 
 /** The trip's actions, and the questions before the ones that matter. At most one sheet is open. */
-export function TripSheets({ trip, group, currentUserId, editHref, canDelete, actions, image }: TripSheetsProps) {
+export function TripSheets({ trip, group, stage, currentUserId, editHref, canDelete, actions, image }: TripSheetsProps) {
   const { sheet, openSheet, closeSheet, isExporting, exportCalendar } = actions;
-  const stage = tripStage(trip, new Date());
 
   return (
     <>

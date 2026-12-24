@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useCurrentUser } from "@/src/hooks/useCurrentUser";
 import { useGroups } from "@/src/hooks/useGroups";
 import { useCurrentUserDB } from "@/src/hooks/useProfile";
+import { useNow } from "@/src/hooks/useNow";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { newestFirst } from "../../shared/AppShell/groupOrder";
 import LoadingState from "../../shared/LoadingState";
@@ -28,8 +29,7 @@ const DashboardComponent = () => {
   const { data: dbUser } = useCurrentUserDB();
   const whatsNew = useDashboardEffects(user);
 
-  // "Today" is fixed for the visit so the calendar and countdowns agree with each other.
-  const today = useMemo(() => new Date(), []);
+  const today = useNow();
   const groups = useMemo(() => newestFirst(groupsData?.groups ?? []), [groupsData]);
   const trips = useMemo(() => allTrips(groups), [groups]);
   const upcoming = useMemo(() => upcomingTrips(trips, today), [trips, today]);
