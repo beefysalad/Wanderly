@@ -123,7 +123,7 @@ export default function SignUpForm({ onAuthSuccess, loginHref, active }: ISignUp
         <Link href='/privacy' target='_blank'>
           privacy policy
         </Link>
-        . We only email you about your account.
+        . We email you about your account, and rarely with news you can unsubscribe from.
       </p>
     </form>
   );
