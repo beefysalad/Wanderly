@@ -32,7 +32,7 @@ beforeEach(() => {
   firebase.userAuth = { getUser: mockGetUser };
   mockGetUser.mockResolvedValue({
     email: "a@x.com",
-    emailVerified: false,
+    emailVerified: true,
     displayName: "Al",
     photoURL: null,
     disabled: false,
@@ -70,8 +70,17 @@ describe("syncUserToDatabaseService", () => {
     expect(result).toEqual({ id: "u2" });
   });
 
+  it("refuses an unverified account that has no row, since sign-up would have made one", async () => {
+    mockFind.mockResolvedValue(null);
+    mockGetUser.mockResolvedValue({ email: "bot@x.com", emailVerified: false, disabled: false });
+
+    await expect(syncUserToDatabaseService(token)).rejects.toMatchObject({ status: 403 });
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
   it("refuses to attach a new Firebase account to an existing user through an unverified email", async () => {
     mockFind.mockResolvedValue(null);
+    mockGetUser.mockResolvedValue({ email: "a@x.com", emailVerified: false, disabled: false });
     mockFindByEmail.mockResolvedValue({ id: "victim", firebaseId: "someone-else" });
 
     await expect(syncUserToDatabaseService(token)).rejects.toMatchObject({ status: 403 });

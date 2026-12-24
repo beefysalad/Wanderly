@@ -8,11 +8,14 @@ import { createReviewSchema, type CreateReviewBody } from "@/src/app/api/reviews
 import { useCreateReview } from "@/src/hooks/useReviews";
 import { cn } from "@/src/lib/utils";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
+import { Turnstile } from "../../shared/Turnstile";
+import { useTurnstile } from "../../shared/Turnstile/useTurnstile";
 
 /** Posts a real review. */
 export function ReviewForm({ onPosted }: { onPosted: () => void }) {
   const createReview = useCreateReview();
   const [message, setMessage] = useState("");
+  const { token, renew, widget } = useTurnstile();
 
   const form = useForm<CreateReviewBody>({
     resolver: zodResolver(createReviewSchema),
@@ -22,9 +25,15 @@ export function ReviewForm({ onPosted }: { onPosted: () => void }) {
   const errors = form.formState.errors;
 
   const onSubmit = async (values: CreateReviewBody) => {
+    if (!token) return;
     setMessage("");
     try {
-      await createReview.mutateAsync({ rating: values.rating, comment: values.comment, name: values.name || undefined });
+      await createReview.mutateAsync({
+        rating: values.rating,
+        comment: values.comment,
+        name: values.name || undefined,
+        turnstileToken: token,
+      });
       form.reset();
       setMessage("Thanks, it's posted.");
       onPosted();
@@ -34,6 +43,8 @@ export function ReviewForm({ onPosted }: { onPosted: () => void }) {
           ? "You've submitted too many reviews. Please try again later."
           : apiErrorMessage(err, "Failed to submit review. Please try again."),
       );
+    } finally {
+      renew();
     }
   };
 
@@ -66,7 +77,8 @@ export function ReviewForm({ onPosted }: { onPosted: () => void }) {
         <textarea {...form.register("comment")} placeholder="What worked, what didn't." />
         {errors.comment ? <span className='err'>{errors.comment.message}</span> : null}
       </label>
-      <button type='submit' className='btn' disabled={createReview.isPending}>
+      <Turnstile action='review' {...widget} />
+      <button type='submit' className='btn' disabled={createReview.isPending || !token}>
         {createReview.isPending ? "Posting…" : "Post review"}
       </button>
       <p aria-live='polite'>{message}</p>

@@ -194,6 +194,38 @@ html:has(.chrome.menu) {
     display: inline-block;
   }
 
+  /* Cloudflare's bot check. Its frame is 65px high (140px in the small version), covers the text and has
+     a square outline, which the box crops by a pixel on every side. */
+  & .human {
+    background: var(--deep);
+    height: 63px;
+    border-radius: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  & .human:has([data-compact]) {
+    width: 148px;
+    height: 138px;
+  }
+
+  & .human p {
+    color: var(--soft);
+    text-align: center;
+    place-items: center;
+    padding: 0 16px;
+    font-size: 14px;
+    line-height: 1.4;
+    display: grid;
+    position: absolute;
+    inset: 0;
+  }
+
+  & .human div {
+    margin: -1px;
+    position: relative;
+  }
+
   & .btn:disabled {
     opacity: .6;
     cursor: not-allowed;

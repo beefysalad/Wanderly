@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { registerSchema } from "@/src/app/api/auth/register/schemas";
 
 export const signInSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -7,11 +8,8 @@ export const signInSchema = z.object({
 
 export type TSignInSchema = z.infer<typeof signInSchema>;
 
-export const signUpSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-});
+/** The register request without its bot check token, which the widget supplies. */
+export const signUpSchema = registerSchema.omit({ turnstileToken: true });
 
 export type TSignUpSchema = z.infer<typeof signUpSchema>;
 
