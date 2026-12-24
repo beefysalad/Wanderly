@@ -47,7 +47,7 @@ export function buildEmail({ subject, preview, heading, paragraphs, button, note
 <tr><td style="padding:0 4px 20px">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr>
 <td><img src="${SITE_URL}/icon-192.png" width="40" height="40" alt="" style="display:block;border:0;border-radius:10px"></td>
-<td style="padding-left:12px;${FONT};font-size:22px;font-weight:700;letter-spacing:-0.5px;color:#f8fafc">Wanderly</td>
+<td style="padding-left:12px;${FONT};font-size:22px;font-weight:700;line-height:1.1;letter-spacing:-0.5px;color:#f8fafc">Wanderly<br><span style="font-size:13px;font-weight:400;letter-spacing:0;color:#94a3b8">by Patrick</span></td>
 </tr></table>
 </td></tr>
 <tr><td bgcolor="#f97316" style="padding:44px 28px 26px;border-radius:26px 26px 0 0">

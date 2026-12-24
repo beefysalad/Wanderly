@@ -1,9 +1,11 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { safeRedirectPath } from "@/src/lib/utils/redirect";
 import { cn } from "@/src/lib/utils";
+import ForgotPasswordForm from "../../shared/AuthForm/ForgotPasswordForm";
+import ResetPasswordForm from "../../shared/AuthForm/ResetPasswordForm";
 import SignInForm from "../../shared/AuthForm/SignInForm";
 import SignUpForm from "../../shared/AuthForm/SignUpForm";
 import { SeaScene } from "../../shared/Site/art/SeaScene";
@@ -13,10 +15,18 @@ import { prefersStill } from "../../shared/Site/engine/scrollEngine";
 // Focus waits for the slide, or the browser would jump the moving pane into view.
 const SLIDE_MS = 900;
 
-/** Login and register on one screen: the picture and the forms trade places when switching between them. */
+const MESSAGES: Record<string, string> = {
+  "/register": "The next trip starts with you.",
+  "/forgot-password": "It happens on every trip. Someone forgets something.",
+  "/reset-password": "New password, same plans.",
+};
+
+/** Everything about getting in, on one screen: the picture and the forms trade places for sign-up. */
 const AuthScreen = () => {
   const router = useRouter();
-  const registering = usePathname() === "/register";
+  const pathname = usePathname();
+  const registering = pathname === "/register";
+  const [typedEmail, setTypedEmail] = useState("");
   const redirectUrl = safeRedirectPath(useSearchParams().get("redirect"));
   const query = redirectUrl !== "/dashboard" ? `?redirect=${encodeURIComponent(redirectUrl)}` : "";
   const screen = useRef<HTMLDivElement>(null);
@@ -31,11 +41,11 @@ const AuthScreen = () => {
     if (!el) return;
     el.scrollTop = 0;
     const timer = setTimeout(
-      () => el.querySelector<HTMLInputElement>("form:not(.off) input")?.focus({ preventScroll: true }),
+      () => el.querySelector<HTMLInputElement>("form:not(.off) input:not([hidden])")?.focus({ preventScroll: true }),
       prefersStill() ? 0 : SLIDE_MS,
     );
     return () => clearTimeout(timer);
-  }, [registering]);
+  }, [pathname]);
 
   const goHome = () => {
     if (screen.current) closeOverSweep(screen.current, () => router.push("/"));
@@ -51,12 +61,24 @@ const AuthScreen = () => {
         <SeaScene time='dusk' className='night' />
         <div className='shade' />
         <div className='msg'>
-          <h2>{registering ? "The next trip starts with you." : "The trip kept moving while you were away."}</h2>
+          <h2>{MESSAGES[pathname] ?? "The trip kept moving while you were away."}</h2>
         </div>
       </div>
       <div className='pane forms'>
-        <SignInForm active={!registering} onAuthSuccess={enterApp} signUpHref={`/register${query}`} />
+        <SignInForm
+          active={pathname === "/login"}
+          onAuthSuccess={enterApp}
+          signUpHref={`/register${query}`}
+          forgotHref={`/forgot-password${query}`}
+          onForgot={setTypedEmail}
+        />
         <SignUpForm active={registering} onAuthSuccess={enterApp} loginHref={`/login${query}`} />
+        <ForgotPasswordForm
+          active={pathname === "/forgot-password"}
+          startEmail={typedEmail}
+          loginHref={`/login${query}`}
+        />
+        {pathname === "/reset-password" ? <ResetPasswordForm onAuthSuccess={enterApp} /> : null}
       </div>
     </main>
   );

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { appUrl } from "@/src/lib/email/appUrl";
 import { passwordResetEmail } from "@/src/lib/email/messages";
 import { emailLater, isEmailConfigured, sendEmail } from "@/src/lib/email/send";
 import { AppError } from "@/src/lib/errors";
@@ -6,6 +7,13 @@ import { userAuth } from "@/src/lib/firebase-admin";
 import { logger } from "@/src/lib/logger";
 import { limit } from "@/src/lib/rate-limit";
 import { errorCode } from "@/src/lib/utils/errorCode";
+
+/** Firebase's link opens its own plain page; ours takes the same code, after the # so it stays out of server logs. */
+function ownResetLink(firebaseLink: string): string {
+  const code = new URL(firebaseLink).searchParams.get("oobCode");
+  if (!code) throw new Error("Firebase's reset link had no code");
+  return `${appUrl()}/reset-password#${code}`;
+}
 
 /**
  * Emails a reset link if the address has an account. Everything that depends on the address happens
@@ -33,6 +41,6 @@ export function forgotPasswordService(email: string) {
       throw error;
     }
     const link = await auth.generatePasswordResetLink(email);
-    await sendEmail(email, passwordResetEmail(link));
+    await sendEmail(email, passwordResetEmail(ownResetLink(link)));
   });
 }

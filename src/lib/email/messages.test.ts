@@ -37,3 +37,9 @@ describe("welcomeEmail", () => {
     },
   );
 });
+
+describe("every email", () => {
+  it("says who makes Wanderly under the logo", () => {
+    expect(welcomeEmail("Maya").html).toMatch(/Wanderly<br>\s*<span[^>]*>by Patrick<\/span>/);
+  });
+});

@@ -25,17 +25,18 @@ const { forgotPasswordService } = await import("./services");
 beforeEach(() => {
   vi.resetAllMocks();
   work = undefined;
+  vi.stubEnv("VERCEL_ENV", "production");
   mockConfigured.mockReturnValue(true);
   mockLimit.mockResolvedValue({ allowed: true });
   mockGetUser.mockResolvedValue({ uid: "f1" });
-  mockLink.mockResolvedValue("https://reset.example/abc");
+  mockLink.mockResolvedValue("https://x.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=a-b_c&apiKey=k");
 });
 
 describe("forgotPasswordService", () => {
-  it("emails a reset link", async () => {
+  it("emails a link to our own reset page, with the code where servers never see it", async () => {
     forgotPasswordService("maya@x.com");
     await work;
-    expect(mockSend).toHaveBeenCalledWith("maya@x.com", expect.objectContaining({ text: expect.stringContaining("https://reset.example/abc") }));
+    expect(mockSend).toHaveBeenCalledWith("maya@x.com", expect.objectContaining({ text: expect.stringContaining("https://wanderly.quest/reset-password#a-b_c") }));
   });
 
   // Asking for the link instead answers a vague "auth/internal-error" when there is no account.
@@ -44,6 +45,13 @@ describe("forgotPasswordService", () => {
     forgotPasswordService("nobody@x.com");
     await expect(work).resolves.toBeUndefined();
     expect(mockLink).not.toHaveBeenCalled();
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("fails loudly when Firebase's link has no code", async () => {
+    mockLink.mockResolvedValue("https://x.firebaseapp.com/__/auth/action");
+    forgotPasswordService("maya@x.com");
+    await expect(work).rejects.toThrow("no code");
     expect(mockSend).not.toHaveBeenCalled();
   });
 

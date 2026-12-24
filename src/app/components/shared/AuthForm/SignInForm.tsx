@@ -1,16 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { isAxiosError } from "axios";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useForgotPassword } from "@/src/hooks/useForgotPassword";
 import { auth } from "@/src/lib/firebase";
 import { logger } from "@/src/lib/logger";
 import { cn } from "@/src/lib/utils";
-import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { errorCode } from "@/src/lib/utils/errorCode";
 import { stagger } from "../Site/stagger";
 import { signInSchema, type TSignInSchema } from "./authSchema";
@@ -22,6 +19,9 @@ interface ISignInFormProps {
   onAuthSuccess: () => void;
   /** Where "Start free" leads (keeps any ?redirect= the visitor arrived with). */
   signUpHref: string;
+  forgotHref: string;
+  /** Hands over the typed email, so nobody types it twice. */
+  onForgot: (email: string) => void;
   /** Both forms stay mounted so they can slide past each other; the inactive one is hidden. */
   active: boolean;
 }
@@ -33,9 +33,8 @@ const SIGN_IN_ERRORS: Record<string, string> = {
   "auth/too-many-requests": "Too many attempts. Please try again later.",
 };
 
-export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignInFormProps) {
+export default function SignInForm({ onAuthSuccess, signUpHref, forgotHref, onForgot, active }: ISignInFormProps) {
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const form = useForm<TSignInSchema>({
@@ -43,13 +42,11 @@ export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignI
     defaultValues: { email: "", password: "" },
   });
   const errors = form.formState.errors;
-  const forgotPassword = useForgotPassword();
   const google = useGoogleSignIn(onAuthSuccess, setError);
 
   const onSubmit = async (values: TSignInSchema) => {
     setLoading(true);
     setError(null);
-    setNotice(null);
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password);
       onAuthSuccess();
@@ -59,27 +56,6 @@ export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignI
     } finally {
       setLoading(false);
     }
-  };
-
-  const onForgotPassword = async () => {
-    setError(null);
-    setNotice(null);
-    const email = form.getValues("email").trim();
-    if (!signInSchema.shape.email.safeParse(email).success) {
-      setError("Enter your email above first, then choose Forgot.");
-      return;
-    }
-    try {
-      await forgotPassword.mutateAsync(email);
-    } catch (err) {
-      if (isAxiosError(err)) {
-        setError(apiErrorMessage(err, "Too many requests. Please try again later."));
-        return;
-      }
-      // Deliberately not surfaced: the message below is the same whether or not the account exists.
-      logger.error("Password reset failed", err);
-    }
-    setNotice("If an account exists for that email, a reset link is on its way.");
   };
 
   return (
@@ -104,16 +80,16 @@ export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignI
         error={errors.password?.message}
         style={stagger(4)}
         action={
-          <button type='button' className='lnk' onClick={onForgotPassword} disabled={forgotPassword.isPending}>
+          <Link className='lnk' href={forgotHref} onClick={() => onForgot(form.getValues("email").trim())}>
             Forgot?
-          </button>
+          </Link>
         }
       />
       <button type='submit' className='btn sun' disabled={loading} style={stagger(5)}>
         {loading ? "Signing in…" : "Login"}
       </button>
-      <p className={cn("note", error && "err")} role={error ? "alert" : "status"} style={stagger(6)}>
-        {error ?? notice}
+      <p className='note err' role='alert' style={stagger(6)}>
+        {error}
       </p>
       <p className='alt' style={stagger(7)}>
         <span>

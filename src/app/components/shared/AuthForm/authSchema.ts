@@ -13,6 +13,14 @@ export const signUpSchema = registerSchema.omit({ turnstileToken: true });
 
 export type TSignUpSchema = z.infer<typeof signUpSchema>;
 
+export const forgotPasswordSchema = signInSchema.pick({ email: true });
+
+export type TForgotPasswordSchema = z.infer<typeof forgotPasswordSchema>;
+
+export const newPasswordSchema = registerSchema.pick({ password: true });
+
+export type TNewPasswordSchema = z.infer<typeof newPasswordSchema>;
+
 /** 0–3: length, letters + numbers, then extra length or a symbol. Drives the strength meter. */
 export function passwordStrength(password: string): number {
   let score = 0;
