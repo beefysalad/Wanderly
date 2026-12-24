@@ -37,7 +37,6 @@
   }
 
   & .ph .art > div {
-    will-change: transform;
     position: absolute;
     inset: -2px;
   }

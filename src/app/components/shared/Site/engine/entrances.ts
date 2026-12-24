@@ -9,7 +9,7 @@ function countUp(element: HTMLElement) {
   const step = (now: number) => {
     const progress = clamp((now - startedAt) / COUNT_MS);
     element.textContent = prefix + Math.round(target * (1 - (1 - progress) ** 4)).toLocaleString("en-US");
-    if (progress < 1) requestAnimationFrame(step);
+    if (progress < 1 && element.isConnected) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
@@ -38,4 +38,14 @@ export function watchEntrances(root: HTMLElement) {
     stopEntrances();
     stopCounts();
   };
+}
+
+/** Marks sections on or near the screen with data-live: only those animate and get their own GPU layers. */
+export function watchLiveSections(root: HTMLElement) {
+  const observer = new IntersectionObserver(
+    (entries) => entries.forEach((entry) => entry.target.toggleAttribute("data-live", entry.isIntersecting)),
+    { rootMargin: "25% 0px" },
+  );
+  root.querySelectorAll("section").forEach((section) => observer.observe(section));
+  return () => observer.disconnect();
 }

@@ -52,7 +52,7 @@ html:has(.chrome.menu) {
 
 @keyframes drift {
   to {
-    transform: translateX(-50px);
+    transform: translateX(-40px);
   }
 }
 
@@ -505,6 +505,7 @@ html:has(.chrome.menu) {
 
   & .drift {
     animation: 9s ease-in-out infinite alternate drift;
+    animation-play-state: paused;
   }
 
   & .drift.b {
@@ -516,5 +517,6 @@ html:has(.chrome.menu) {
     transform-origin: 50% 100%;
     transform-box: fill-box;
     animation: 5s ease-in-out infinite alternate bob;
+    animation-play-state: paused;
   }
 }

@@ -18,7 +18,6 @@
   }
 
   & .scene > div, & .pic > div {
-    will-change: transform;
     position: absolute;
     inset: -2px;
   }
@@ -26,6 +25,9 @@
   & .scene svg, & .pic svg {
     width: 100%;
     height: 100%;
+    position: absolute;
+    inset: 0;
+    overflow: visible;
   }
 
   & .shade {
@@ -204,7 +206,6 @@
   }
 
   & .track {
-    will-change: transform;
     height: 100%;
     display: flex;
   }
@@ -345,7 +346,6 @@
   & .card {
     top: calc(92px + var(--i)*18px);
     transform-origin: 50% 0;
-    will-change: transform;
     border-radius: clamp(28px, 3vw, 48px);
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
     align-items: center;
@@ -470,7 +470,6 @@
   & .ticket {
     background: var(--orange);
     color: var(--ink);
-    will-change: transform;
     border-radius: 36px;
     grid-template-columns: minmax(0, 1fr) minmax(200px, 300px);
     display: grid;
@@ -548,7 +547,6 @@
 
   & .disc {
     background: var(--amber);
-    will-change: clip-path;
     position: absolute;
     inset: 0;
   }

@@ -1,3 +1,4 @@
+import { isLite } from "../../shared/Site/engine/deviceFit";
 import { pageTop, type Painter } from "../../shared/Site/engine/scrollEngine";
 import { easeInOut, passing, segment, through, type Box } from "../../shared/Site/engine/scrollMath";
 
@@ -8,8 +9,8 @@ const SWIPE_DAYS = 760;
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
 const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
 const boxOf = (el: HTMLElement): Box => ({ top: pageTop(el), height: el.offsetHeight });
-/** Blurring a full screen on every frame is too heavy for phones. */
-const blur = (px: number, width: number) => (px > 0 && width > PHONE_LAYOUT ? `blur(${px}px)` : "none");
+/** Blurring a full screen on every frame is too heavy for phones and slow computers. */
+const blur = (px: number, width: number) => (px > 0 && width > PHONE_LAYOUT && !isLite() ? `blur(${px}px)` : "none");
 
 /** The bay shrinks into a phone while its layers drift apart and the headline makes way. */
 function heroZoom(still: boolean): Painter {
@@ -24,6 +25,7 @@ function heroZoom(still: boolean): Painter {
   let frame = { width: 0, height: 0, drop: 0 };
 
   return {
+    area: () => box,
     measure({ width, height }) {
       box = boxOf(section);
       const small = width <= PHONE_LAYOUT;
@@ -77,6 +79,7 @@ function sidewaysDays(): Painter {
   const pictures = all("#days .pic>div");
   let box: Box = { top: 0, height: 0 };
   return {
+    area: () => box,
     measure() {
       box = boxOf(section);
     },
@@ -91,10 +94,14 @@ function sidewaysDays(): Painter {
 
 /** Each cost card shrinks and leans back as the next one slides over it. */
 function stackingCards(): Painter {
+  const section = byId("costs");
   const cards = all("#costs .card");
+  let box: Box = { top: 0, height: 0 };
   let tops: number[] = [];
   return {
+    area: () => box,
     measure() {
+      box = boxOf(section);
       // A stuck card reports where it is stuck, so unstick them while measuring.
       cards.forEach((card) => (card.style.position = "relative"));
       tops = cards.map(pageTop);
@@ -117,6 +124,7 @@ function tiltingTicket(): Painter {
   const tiles = all("#ticket .tiles input");
   let box: Box = { top: 0, height: 0 };
   return {
+    area: () => box,
     measure() {
       box = boxOf(section);
     },
@@ -140,6 +148,7 @@ function risingSun(): Painter {
   const fill = byId("fill");
   let box: Box = { top: 0, height: 0 };
   return {
+    area: () => box,
     measure() {
       box = boxOf(section);
     },
@@ -161,6 +170,7 @@ function closingSea(): Painter {
   const layers = [...byId("dusk").children] as HTMLElement[];
   let box: Box = { top: 0, height: 0 };
   return {
+    area: () => box,
     measure() {
       box = boxOf(section);
     },

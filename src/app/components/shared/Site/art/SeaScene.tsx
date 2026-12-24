@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { cn } from "@/src/lib/utils";
-import { Bird, Boat, Palm, Wave } from "./shapes";
+import { Bird, Boat, Palm, Sheet, Wave } from "./shapes";
 
 const TIMES = {
   sunset: {
@@ -36,9 +36,7 @@ const GLINTS = Array.from({ length: 7 }, (_, n) => ({
 function Layer({ children }: { children: ReactNode }) {
   return (
     <div>
-      <svg viewBox='0 0 1600 1000' preserveAspectRatio='xMidYMid slice' aria-hidden='true'>
-        {children}
-      </svg>
+      <Sheet align='xMidYMid slice'>{children}</Sheet>
     </div>
   );
 }
@@ -97,15 +95,21 @@ export function SeaScene({ time, id, className, parallax }: SeaSceneProps) {
         <Palm x={130} y={610} scale={1.15} fill={near} />
         <Palm x={220} y={612} scale={0.85} fill={near} />
       </Layer>
-      <Layer>
-        <Wave y={690} height={16} fill={sea[1]} drift='a' />
-        <Boat x={1090} y={730} scale={1} fill={near} sail={sail} />
-      </Layer>
-      <Layer>
-        <Wave y={790} height={26} fill={sea[2]} drift='b' />
-        <Wave y={875} height={30} fill={sea[3]} drift='a' />
-        <Wave y={950} height={26} fill={sea[4]} drift='b' />
-      </Layer>
+      <div>
+        <Sheet align='xMidYMid slice' drift='a'>
+          <Wave y={690} height={16} fill={sea[1]} />
+          <Boat x={1090} y={730} scale={1} fill={near} sail={sail} />
+        </Sheet>
+      </div>
+      <div>
+        <Sheet align='xMidYMid slice' drift='b'>
+          <Wave y={790} height={26} fill={sea[2]} />
+        </Sheet>
+        <Sheet align='xMidYMid slice' drift='a'>
+          <Wave y={875} height={30} fill={sea[3]} />
+          <Wave y={950} height={26} fill={sea[4]} />
+        </Sheet>
+      </div>
     </div>
   );
 }

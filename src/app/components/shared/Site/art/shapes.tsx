@@ -1,3 +1,29 @@
+import type { ReactNode } from "react";
+
+/** Two speeds, so neighbouring waves slide past each other. */
+export type Drift = "a" | "b";
+
+interface SheetProps {
+  children: ReactNode;
+  /** Slides the whole sheet: moving parts inside an SVG would make the browser redraw it every frame. */
+  drift?: Drift;
+  align?: "xMidYMid slice" | "xMidYMax slice";
+}
+
+/** One transparent sheet of a picture. Sheets stack, all sharing the same 1600 by 1000 drawing area. */
+export function Sheet({ children, drift, align = "xMidYMax slice" }: SheetProps) {
+  return (
+    <svg
+      className={drift ? `drift ${drift}` : undefined}
+      viewBox='0 0 1600 1000'
+      preserveAspectRatio={align}
+      aria-hidden='true'
+    >
+      {children}
+    </svg>
+  );
+}
+
 interface PlacedProps {
   x: number;
   y: number;
@@ -5,16 +31,10 @@ interface PlacedProps {
   fill: string;
 }
 
-/** A band of sea from its crest down past the bottom of the picture. "a" and "b" drift at different speeds. */
-export function Wave({ y, height, fill, drift }: { y: number; height: number; fill: string; drift?: "a" | "b" }) {
+/** A band of sea from its crest down past the bottom of the picture. */
+export function Wave({ y, height, fill }: { y: number; height: number; fill: string }) {
   const crests = Array.from({ length: 10 }, () => `q50 ${-height} 100 0t100 0`).join("");
-  return (
-    <path
-      className={drift ? `drift ${drift}` : undefined}
-      d={`M-100 ${y}${crests}V1100H-100Z`}
-      fill={fill}
-    />
-  );
+  return <path d={`M-100 ${y}${crests}V1100H-100Z`} fill={fill} />;
 }
 
 export function Palm({ x, y, scale, fill }: PlacedProps) {

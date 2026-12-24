@@ -42,7 +42,7 @@ const AuthScreen = () => {
   };
 
   return (
-    <main id='auth' ref={screen} className={cn(registering && "reg")}>
+    <main id='auth' data-live ref={screen} className={cn(registering && "reg")}>
       <button type='button' id='back' onClick={goHome}>
         Back to home
       </button>

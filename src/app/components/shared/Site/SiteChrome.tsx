@@ -24,9 +24,8 @@ export function SiteChrome() {
     () =>
       addPainters([
         {
-          paint(y, { height }) {
-            const distance = Math.max(document.body.scrollHeight - height, 1);
-            if (bar.current) bar.current.style.transform = `scaleX(${clamp(y / distance)})`;
+          paint(y, { scrollable }) {
+            if (bar.current) bar.current.style.transform = `scaleX(${clamp(y / scrollable)})`;
             setScrolled(y > SHRINK_AFTER);
           },
         },

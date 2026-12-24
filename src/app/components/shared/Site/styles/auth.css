@@ -263,4 +263,14 @@
   & .str[data-score="3"] i {
     background: #34d399;
   }
+
+  /* The scene that has faded out stops being drawn. */
+  & .view .scene {
+    transition: opacity 1.1s, visibility 0s;
+  }
+
+  &:has(.reg) .view .night, &:not(:has(.reg)) .view .scene:not(.night) {
+    visibility: hidden;
+    transition: opacity 1.1s, visibility 0s 1.1s;
+  }
 }
