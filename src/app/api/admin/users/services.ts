@@ -1,5 +1,7 @@
 import { NotFoundError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
+import { deleteUnusedImages } from "../../upload/image/unused";
+import { listGroupImages } from "../../groups/repository";
 import { deleteFirebaseUser, getFirebaseUserInfo } from "./firebase";
 import {
   countUsers,
@@ -73,6 +75,7 @@ export async function deleteUserService(userId: string) {
     }
   }
 
+  const images = [user.imageUrl, ...(await listGroupImages(groupIdsToDelete))];
   await deleteUserKeepingSharedData({
     userId,
     // Same fallback the group member list uses for users without a name.
@@ -80,6 +83,7 @@ export async function deleteUserService(userId: string) {
     groupTransfers,
     groupIdsToDelete,
   });
+  await deleteUnusedImages(images);
   logger.info("Admin: Deleted user from DB", {
     userId,
     groupsHandedOver: groupTransfers.length,

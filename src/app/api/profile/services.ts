@@ -4,7 +4,8 @@ import { userAuth } from "@/src/lib/firebase-admin";
 import { NotFoundError, UnauthorizedError, ValidationError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
 import { syncUserToDatabaseService } from "../sync/syncService";
-import { updateUserMetadataByFirebaseId } from "./repository";
+import { deleteUnusedImages } from "../upload/image/unused";
+import { findUserImage, updateUserMetadataByFirebaseId } from "./repository";
 import type { UpdatePasswordBody, UpdateProfileBody } from "./schemas";
 
 export type UpdateProfileInput = UpdateProfileBody;
@@ -31,6 +32,7 @@ export async function updateProfileService(
     ...(photoURL !== undefined && { photoURL }),
   };
   const changesFirebase = Object.keys(firebaseUpdate).length > 0;
+  const oldPhoto = photoURL === undefined ? null : await findUserImage(uid);
 
   if (changesFirebase) {
     if (!userAuth) {
@@ -44,6 +46,8 @@ export async function updateProfileService(
   if (Object.keys(metadata).length > 0) {
     user = await updateUserMetadataByFirebaseId(uid, metadata);
   }
+
+  if (oldPhoto && oldPhoto !== photoURL) await deleteUnusedImages([oldPhoto]);
 
   logger.info("Profile updated", {
     uid,

@@ -43,6 +43,15 @@ export function updateTripRow(tripId: string, data: UpdateTripRow) {
   });
 }
 
+/** The QR codes on a trip's expenses, which are deleted with it. */
+export async function listTripImages(tripId: string): Promise<string[]> {
+  const expenses = await prisma.expense.findMany({
+    where: { tripId, qrImage: { not: null } },
+    select: { qrImage: true },
+  });
+  return expenses.flatMap(({ qrImage }) => qrImage ?? []);
+}
+
 export function deleteTripRow(tripId: string) {
   return prisma.trip.delete({ where: { id: tripId } });
 }

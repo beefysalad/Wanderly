@@ -5,8 +5,9 @@ import { NotificationType, type TripStatus } from "@prisma/client";
 import { syncUserToDatabaseService } from "../../../sync/syncService";
 import { notifyGroupMembers } from "../../../notifications/notifyMembers";
 import { publishToGroup } from "../../../realtime/publish";
+import { deleteUnusedImages } from "@/src/app/api/upload/image/unused";
 import { findGroupMembership, findGroupOwnership } from "../../repository";
-import { createTripRow, deleteTripRow, findTripById, updateTripRow } from "./repository";
+import { createTripRow, deleteTripRow, findTripById, listTripImages, updateTripRow } from "./repository";
 import type { CreateTripBody, UpdateTripBody } from "./schemas";
 
 async function getOrCreateUser(token: DecodedIdToken) {
@@ -116,7 +117,10 @@ export async function deleteTripService(
     throw new ForbiddenError("Only the trip creator can delete this trip");
   }
 
+  // Read first: the expenses are deleted with the trip.
+  const images = await listTripImages(tripId);
   await deleteTripRow(tripId);
+  await deleteUnusedImages(images);
   publishToGroup({ type: "trip:deleted", groupId, tripId, actorId: user.id });
 
   // After the delete, so a failed one announces nothing. No relatedTripId: the row is gone.

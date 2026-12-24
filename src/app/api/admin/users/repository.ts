@@ -23,6 +23,7 @@ export function findUserForDeletion(userId: string) {
       firebaseId: true,
       name: true,
       email: true,
+      imageUrl: true,
       createdGroups: {
         select: { id: true, members: { select: { userId: true, joinedAt: true } } },
       },

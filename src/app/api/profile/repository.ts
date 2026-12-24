@@ -8,6 +8,12 @@ export interface ProfileMetadataUpdate {
   referralSource?: string | null;
 }
 
+/** The photo a user has now, or null. */
+export async function findUserImage(firebaseId: string): Promise<string | null> {
+  const user = await prisma.user.findUnique({ where: { firebaseId }, select: { imageUrl: true } });
+  return user?.imageUrl ?? null;
+}
+
 export function updateUserMetadataByFirebaseId(
   firebaseId: string,
   data: ProfileMetadataUpdate,

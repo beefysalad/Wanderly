@@ -18,8 +18,13 @@ vi.mock("../sync/syncService", () => ({
     mockSyncUserToDatabaseService(...args),
 }));
 
+const mockDeleteUnused = vi.fn();
+vi.mock("../upload/image/unused", () => ({ deleteUnusedImages: (...a: unknown[]) => mockDeleteUnused(...a) }));
+
+const mockFindUserImage = vi.fn();
 const mockUpdateUserMetadataByFirebaseId = vi.fn();
 vi.mock("./repository", () => ({
+  findUserImage: (...args: unknown[]) => mockFindUserImage(...args),
   updateUserMetadataByFirebaseId: (...args: unknown[]) =>
     mockUpdateUserMetadataByFirebaseId(...args),
 }));
@@ -72,6 +77,27 @@ describe("updateProfileService", () => {
     expect(mockUpdateUser).toHaveBeenCalledWith("user-1", { displayName: "New Name", photoURL });
     expect(mockSyncUserToDatabaseService).toHaveBeenCalledWith(decodedToken, true);
     expect(mockUpdateUserMetadataByFirebaseId).not.toHaveBeenCalled();
+  });
+
+  it("deletes the old photo once the new one is saved", async () => {
+    mockFindUserImage.mockResolvedValue("https://img.test/old");
+    mockSyncUserToDatabaseService.mockImplementation(async () => {
+      expect(mockFindUserImage).toHaveBeenCalledWith("user-1");
+      expect(mockDeleteUnused).not.toHaveBeenCalled();
+      return { id: "user-1" };
+    });
+
+    await updateProfileService(decodedToken, { photoURL: "" });
+
+    expect(mockDeleteUnused).toHaveBeenCalledExactlyOnceWith(["https://img.test/old"]);
+  });
+
+  it("deletes no photo when the photo isn't part of the update, or saving fails", async () => {
+    await updateProfileService(decodedToken, { name: "New Name" });
+    mockUpdateUser.mockRejectedValueOnce(new Error("firebase down"));
+    await expect(updateProfileService(decodedToken, { photoURL: "" })).rejects.toThrow("firebase down");
+
+    expect(mockDeleteUnused).not.toHaveBeenCalled();
   });
 
   it("saves database-only fields without touching Firebase", async () => {

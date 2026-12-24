@@ -47,6 +47,7 @@ export function findExpenseSummary(expenseId: string) {
       paidById: true,
       createdById: true,
       description: true,
+      qrImage: true,
       amount: true,
     },
   });

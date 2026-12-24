@@ -30,6 +30,9 @@ vi.mock("../activities/repository", () => ({
   findActivityById: (...a: unknown[]) => mockFindActivityById(...a),
 }));
 
+const mockDeleteUnused = vi.fn();
+vi.mock("@/src/app/api/upload/image/unused", () => ({ deleteUnusedImages: (...a: unknown[]) => mockDeleteUnused(...a) }));
+
 const mockList = vi.fn();
 const mockFindById = vi.fn();
 const mockFindSummary = vi.fn();
@@ -215,6 +218,17 @@ describe("updateExpenseService", () => {
     expect(mockUpdateRow).not.toHaveBeenCalled();
   });
 
+  it("deletes the old QR code only when the update changes it", async () => {
+    mockFindSummary.mockResolvedValue({ ...before, qrImage: "https://img.test/old" });
+
+    await updateExpenseService(token, "t1", "e1", { category: "food" });
+    await updateExpenseService(token, "t1", "e1", { qrImage: "https://img.test/old" });
+    expect(mockDeleteUnused).not.toHaveBeenCalled();
+
+    await updateExpenseService(token, "t1", "e1", { qrImage: null });
+    expect(mockDeleteUnused).toHaveBeenCalledExactlyOnceWith(["https://img.test/old"]);
+  });
+
   it("can switch the payment method to cash (stored as null) and unlink the activity", async () => {
     await updateExpenseService(token, "t1", "e1", { paymentMethod: "cash", activityId: "" });
 
@@ -288,6 +302,7 @@ describe("deleteExpenseService", () => {
       description: "Dinner",
       amount: 100,
       createdById: "u1",
+      qrImage: "https://img.test/qr",
     });
     const order: string[] = [];
     mockNotifyMembers.mockImplementation(async () => void order.push("notify"));
@@ -297,6 +312,7 @@ describe("deleteExpenseService", () => {
     await deleteExpenseService(token, "t1", "e1");
 
     expect(order).toEqual(["delete", "publish", "notify"]);
+    expect(mockDeleteUnused).toHaveBeenCalledWith(["https://img.test/qr"]);
     expect(mockNotifyMembers.mock.calls[0][2]).not.toHaveProperty("relatedExpenseId");
     expect(mockPublish).toHaveBeenCalledWith({
       type: "expense:deleted",
@@ -312,6 +328,7 @@ describe("deleteExpenseService", () => {
     mockDeleteRow.mockRejectedValueOnce(new Error("db down"));
 
     await expect(deleteExpenseService(token, "t1", "e1")).rejects.toThrow("db down");
+    expect(mockDeleteUnused).not.toHaveBeenCalled();
     expect(mockPublish).not.toHaveBeenCalled();
     expect(mockNotifyMembers).not.toHaveBeenCalled();
   });
