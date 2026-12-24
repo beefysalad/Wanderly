@@ -32,6 +32,8 @@ describe("putImage", () => {
     expect(request.headers.get("content-type")).toBe("image/webp");
     expect(request.headers.get("cache-control")).toBe("public, max-age=86400");
     expect(request.headers.get("authorization")).toContain("AWS4-HMAC-SHA256");
+    // R2 answers 411 without it, and Next's own fetch drops the length it would get by itself.
+    expect(request.headers.get("content-length")).toBe("3");
     expect(await request.text()).toBe("abc");
   });
 

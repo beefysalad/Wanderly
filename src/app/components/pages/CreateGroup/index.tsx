@@ -41,7 +41,7 @@ export default function CreateGroupPage() {
               <legend>Choose the vibe</legend>
               <VibePicker value={colorScheme} onChange={(scheme) => form.setValue("colorScheme", scheme)} />
             </fieldset>
-            <div className='fl' style={cssVars({ i: 2 })}>
+            <div className='coverpick' style={cssVars({ i: 2 })}>
               <CoverField
                 label={photo.file ? "Choose another photo" : "Add a cover photo (optional)"}
                 preparing={photo.preparing}

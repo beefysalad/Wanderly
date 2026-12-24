@@ -37,7 +37,12 @@ export async function putImage(key: string, body: Buffer, contentType: string): 
   const response = await client.fetch(`${url}/${key}`, {
     method: "PUT",
     body: new Uint8Array(body),
-    headers: { "Content-Type": contentType, "Cache-Control": CACHE_CONTROL },
+    headers: {
+      "Content-Type": contentType,
+      // R2 needs it, and Next's own fetch rebuilds the request in a way that loses the length.
+      "Content-Length": String(body.byteLength),
+      "Cache-Control": CACHE_CONTROL,
+    },
   });
   if (!response.ok) throw new Error(`R2 upload failed with status ${response.status}`);
 }

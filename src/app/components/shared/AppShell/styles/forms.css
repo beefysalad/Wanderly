@@ -214,14 +214,25 @@
 }
 
 :where(.app) .qr {
+    position: relative;
     display: grid;
     place-items: center;
+    align-content: center;
     gap: 8px;
     min-height: 120px;
     border-radius: 22px;
     border: 2px dashed #475569;
     color: var(--soft);
     font-weight: 500
+}
+
+:where(.app) .coverpick {
+    display: grid;
+    gap: 12px
+}
+
+:where(.app) .coverpick>.btn {
+    justify-self: start
 }
 
 :where(.app) .types {
