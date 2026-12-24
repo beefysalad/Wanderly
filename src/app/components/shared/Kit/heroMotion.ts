@@ -11,10 +11,10 @@ export function useHeroMotion(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const hero = ref.current;
     if (!hero) return;
-    const layers = [...hero.querySelectorAll<HTMLElement>("[data-layer]")];
+    // Looked up each time: a cover photo can arrive, change or fail to load while the page is open.
+    const layers = () => [...hero.querySelectorAll<HTMLElement>("[data-layer]")];
     const text = hero.querySelector<HTMLElement>(".htxt");
     const mega = hero.querySelector<HTMLElement>(".mega");
-    const moving = [...layers, text, mega].filter((element) => element !== null);
     let height = 1;
 
     const painter: Painter = {
@@ -25,7 +25,7 @@ export function useHeroMotion(ref: RefObject<HTMLElement | null>) {
       paint: (scroll) => {
         const y = Math.max(0, scroll);
         hero.toggleAttribute("data-live", y < height);
-        layers.forEach((layer, index) => {
+        layers().forEach((layer, index) => {
           layer.style.transform = `translate3d(0,${y * LAYER_DRIFT[index]}px,0)`;
         });
         if (text) {
@@ -41,7 +41,8 @@ export function useHeroMotion(ref: RefObject<HTMLElement | null>) {
       stop?.();
       stop = null;
       if (prefersStill()) {
-        moving.forEach((element) => {
+        [...layers(), text, mega].forEach((element) => {
+          if (!element) return;
           element.style.transform = "";
           element.style.opacity = "";
         });

@@ -105,3 +105,34 @@
 :where(.app) .sheet .lead {
     margin-bottom: 16px
 }
+
+:where(.app) .coverview {
+    position: relative;
+    height: 220px;
+    overflow: hidden;
+    border-radius: 24px;
+    margin-bottom: 14px;
+    isolation: isolate
+}
+
+:where(.app) .sheet .coverview .pic {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    margin: 0;
+    border-radius: 0
+}
+
+:where(.app) .coverview strong {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 16px;
+    font: 600 30px/1 var(--disp);
+    letter-spacing: -.04em;
+    overflow-wrap: anywhere
+}
+
+:where(.app) .coverview~.row {
+    margin-top: 16px
+}

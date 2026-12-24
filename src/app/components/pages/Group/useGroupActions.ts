@@ -1,13 +1,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useDeleteGroup, useLeaveGroup } from "@/src/hooks/useGroups";
+import { useDeleteGroup, useLeaveGroup, useRemoveGroupCover } from "@/src/hooks/useGroups";
 import { logger } from "@/src/lib/logger";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { copyToClipboard } from "@/src/lib/utils/clipboard";
 import type { Group } from "@/src/shared/types";
 
-type GroupModal = "menu" | "edit" | "leave" | "delete";
+type GroupModal = "menu" | "cover" | "remove-cover" | "edit" | "leave" | "delete";
 
 /** Everything the group page can do to its group, and which sheet is open. */
 export function useGroupActions(group: Group | null) {
@@ -15,6 +15,7 @@ export function useGroupActions(group: Group | null) {
   const [modal, setModal] = useState<GroupModal | null>(null);
   const leaveGroup = useLeaveGroup();
   const deleteGroup = useDeleteGroup();
+  const removeGroupCover = useRemoveGroupCover();
 
   const closeModal = () => setModal(null);
 
@@ -31,6 +32,17 @@ export function useGroupActions(group: Group | null) {
       toast.success("Invite link copied!", { description: "Send it to your friend to join the group." });
     } else {
       toast.error("Failed to copy invite link");
+    }
+  };
+
+  const removeCover = async () => {
+    if (!group) return;
+    try {
+      await removeGroupCover.mutateAsync(group.id);
+      closeModal();
+    } catch (error) {
+      logger.error("Failed to remove the group's cover", error);
+      toast.error(apiErrorMessage(error, "Failed to remove the cover photo"));
     }
   };
 
@@ -53,8 +65,10 @@ export function useGroupActions(group: Group | null) {
     closeModal,
     copyCode,
     copyInviteLink,
+    removeCover,
     leave: () => exitGroup(leaveGroup.mutateAsync, "Failed to leave group"),
     remove: () => exitGroup(deleteGroup.mutateAsync, "Failed to delete group"),
+    isRemovingCover: removeGroupCover.isPending,
     isLeaving: leaveGroup.isPending,
     isDeleting: deleteGroup.isPending,
   };

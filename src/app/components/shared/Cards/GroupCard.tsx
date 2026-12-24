@@ -1,6 +1,6 @@
 import type { Group } from "@/src/shared/types";
 import { getVibeInfo } from "@/src/lib/utils/groupColors";
-import { VibePicture } from "../Kit/art/VibePicture";
+import { GroupPicture } from "../Kit/art/GroupPicture";
 import { cssVars } from "../Kit/cssVars";
 import { MorphLink } from "../Kit/MorphPicture";
 import { AvatarStack } from "../UserAvatar";
@@ -23,7 +23,7 @@ export function GroupCard({ group, today, index, from }: GroupCardProps) {
       href={`/group/${group.id}`}
       to={`group-${group.id}`}
       from={from}
-      picture={<VibePicture scheme={group.colorScheme} />}
+      picture={<GroupPicture group={group} />}
       style={cssVars({ i: index })}
     >
       <span className='shade' />

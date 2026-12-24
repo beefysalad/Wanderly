@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useMemo } from "react";
 import { useGroups } from "@/src/hooks/useGroups";
 import { useUnreadCount } from "@/src/hooks/useNotifications";
-import { VibePicture } from "../Kit/art/VibePicture";
+import { GroupPicture } from "../Kit/art/GroupPicture";
 import { SunbirdMark } from "../Site/SiteLogo";
 import { AccountMenu } from "./AccountMenu";
 import { newestFirst } from "./groupOrder";
@@ -57,7 +57,7 @@ export function Sidebar({ onAdd }: { onAdd: () => void }) {
         {groups.map((group) => (
           <Link key={group.id} href={`/group/${group.id}`} aria-current={openGroupId === group.id ? "page" : undefined}>
             <span className='sw2'>
-              <VibePicture scheme={group.colorScheme} />
+              <GroupPicture group={group} />
             </span>
             <span className='gn'>{group.name}</span>
           </Link>

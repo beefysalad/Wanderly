@@ -1,4 +1,4 @@
-import { VibePicture } from "../Kit/art/VibePicture";
+import { GroupPicture } from "../Kit/art/GroupPicture";
 import { cssVars } from "../Kit/cssVars";
 import { MorphLink } from "../Kit/MorphPicture";
 import { shortRange, tripWhen, type TripWithGroup } from "../tripDates";
@@ -19,7 +19,7 @@ export function TripRow({ trip, today, index, from }: TripRowProps) {
       href={`/group/${trip.groupId}/trip/${trip.id}`}
       to={`trip-${trip.id}`}
       from={from}
-      picture={<VibePicture scheme={trip.group.colorScheme} />}
+      picture={<GroupPicture group={trip.group} />}
       style={cssVars({ i: index })}
     >
       <span>
