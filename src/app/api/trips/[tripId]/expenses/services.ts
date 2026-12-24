@@ -1,4 +1,4 @@
-import { ForbiddenError, NotFoundError, ValidationError } from "@/src/lib/errors";
+import { NotFoundError, ValidationError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
 import {
   emitExpenseCreated,

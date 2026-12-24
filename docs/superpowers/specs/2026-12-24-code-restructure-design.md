@@ -42,8 +42,7 @@ One PR based on `dev`, with a separate commit for each numbered item, in this or
 
 ### 1. Backend: group codes and errors
 
-- Split `src/lib/utils/groupCode.ts`: the query moves to `groups/repository.ts`, and the generator moves next to the groups service.
-- Creating a group retries with a new code if another request takes the same code first. The generator never returns the demo trip's code.
+- `src/lib/utils/groupCode.ts` moves next to the groups service and stops querying the database. The unique constraint on the code decides: creating a group draws a new code and retries when the first is taken. The generator never returns the demo trip's code.
 - `handleApiError` maps Prisma `P2002` to 409 and `P2025` to 404, instead of 500.
 - `with-auth.ts` returns `{ error }` like every other route, instead of `{ message }`.
 - `reviews/route.ts` uses `withRateLimit`, and its body schema moves to `reviews/schemas.ts`. The form imports it from there. Successful responses no longer carry the `X-RateLimit-*` headers, which the app doesn't read.

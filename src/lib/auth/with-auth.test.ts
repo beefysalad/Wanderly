@@ -150,7 +150,7 @@ describe("withAuth token verification", () => {
     const response = await withAuth(handler)(makeRequest({ Authorization: "Bearer t" }));
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ message: "Token has been revoked" });
+    expect(await response.json()).toEqual({ error: "Token has been revoked" });
     expect(handler).not.toHaveBeenCalled();
   });
 
@@ -162,7 +162,7 @@ describe("withAuth token verification", () => {
     const response = await withAuth(vi.fn())(makeRequest({ Authorization: "Bearer t" }));
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ message: "Invalid or expired token" });
+    expect(await response.json()).toEqual({ error: "Invalid or expired token" });
   });
 });
 

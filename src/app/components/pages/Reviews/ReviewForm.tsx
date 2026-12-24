@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { createReviewSchema, type CreateReviewBody } from "@/src/app/api/reviews/schemas";
 import { useCreateReview } from "@/src/hooks/useReviews";
-import { reviewsSchema, type TReviewsSchema } from "./reviewsZod";
 
 const LABEL = "font-mono text-[10px] uppercase tracking-[.16em] text-[#94a3b8]";
 const FIELD =
@@ -16,14 +16,14 @@ export function ReviewForm() {
   const [sent, setSent] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const form = useForm<TReviewsSchema>({
-    resolver: zodResolver(reviewsSchema),
+  const form = useForm<CreateReviewBody>({
+    resolver: zodResolver(createReviewSchema),
     defaultValues: { rating: 0, name: "", comment: "", email: "" },
   });
   const rating = form.watch("rating");
   const errors = form.formState.errors;
 
-  const onSubmit = async (values: TReviewsSchema) => {
+  const onSubmit = async (values: CreateReviewBody) => {
     setServerError(null);
     try {
       await createReview.mutateAsync({ rating: values.rating, comment: values.comment, name: values.name || undefined });
