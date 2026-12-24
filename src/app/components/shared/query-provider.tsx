@@ -24,13 +24,14 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
       })
   );
 
-  // Clear cache when user logs out
+  // Clear the cache when a signed-in user leaves. Not on the first "nobody is signed in" report: that
+  // would drop requests already under way and leave signed-out visitors on a loading state for good.
   useEffect(() => {
+    let previousUid: string | null = null;
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (!user) {
-        // User logged out - clear all cached data
-        queryClient.clear();
-      }
+      const uid = user?.uid ?? null;
+      if (previousUid && uid !== previousUid) queryClient.clear();
+      previousUid = uid;
     });
 
     return () => unsubscribe();

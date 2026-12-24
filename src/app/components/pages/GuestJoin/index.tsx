@@ -23,7 +23,7 @@ const GuestJoin = () => {
 
       <AuthItem index={0} start={0.18} className='relative z-[1] mb-[clamp(28px,4vw,42px)]'>
         <Link href='/' className='flex items-center gap-[10px] text-inherit'>
-          <Image src='/wanderly.png' alt='Wanderly' width={34} height={34} className='size-[34px] object-contain' />
+          <Image src='/wanderly.svg' alt='Wanderly' width={34} height={34} className='size-[34px] object-contain' />
           <span className='text-xl font-extrabold tracking-[-.02em] text-[#f8fafc]'>Wanderly</span>
         </Link>
       </AuthItem>
