@@ -53,7 +53,7 @@ export function useCreateTrip(groupId: string) {
       // Also invalidate to ensure fresh data
       await queryClient.refetchQueries({ queryKey: queryKeys.groups.detail(groupId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.all });
-      // Toast will be shown via Socket.IO event to avoid duplicates
+      // The other members get their toast from the live update
     },
   });
 }
@@ -100,7 +100,7 @@ export function useDeleteTrip(groupId: string, tripId: string) {
       // Invalidate group query to refetch without deleted trip
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.detail(groupId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.all });
-      // Toast will be shown via Socket.IO event to avoid duplicates
+      // The other members get their toast from the live update
     },
   });
 }

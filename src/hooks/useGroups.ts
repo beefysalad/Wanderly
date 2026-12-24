@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/src/lib/axios";
 import type { Group } from "@/src/shared/types";
 import { isGuest } from "@/src/lib/guest-session";
+import { forgetTrips } from "@/src/lib/realtime/refresh";
 import { queryKeys } from "./queryKeys";
 
 interface GroupsResponse {
@@ -70,7 +71,7 @@ export function useGroup(groupId: string | null) {
 const subscribeToNothing = () => () => {};
 
 /**
- * Query hook to fetch a group as a guest (with polling for real-time updates)
+ * Query hook to fetch a group as a guest
  */
 export function useGroupAsGuest(groupId: string | null) {
   // The server can't see the session, so the first render assumes there is one and shows "loading", not "not found".
@@ -84,7 +85,6 @@ export function useGroupAsGuest(groupId: string | null) {
       return response.data;
     },
     enabled: !!groupId && hasSession,
-    // Polling removed - using Socket.IO for real-time updates
   });
 }
 
@@ -148,6 +148,7 @@ export function useLeaveGroup() {
       await api.post(`/groups/${groupId}/leave`);
     },
     onSuccess: (_, groupId) => {
+      forgetTrips(queryClient, groupId);
       // Invalidate groups list and specific group
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.detail(groupId) });
@@ -166,6 +167,7 @@ export function useDeleteGroup() {
       await api.delete(`/groups/${groupId}`);
     },
     onSuccess: (_, groupId) => {
+      forgetTrips(queryClient, groupId);
       // Invalidate groups list and remove specific group from cache
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.all });
       queryClient.removeQueries({ queryKey: queryKeys.groups.detail(groupId) });

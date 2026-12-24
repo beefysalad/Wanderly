@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { useCurrentUser } from "@/src/hooks/useCurrentUser";
 import { useGroup } from "@/src/hooks/useGroups";
 import { useMarkNotificationRead, useNotifications } from "@/src/hooks/useNotifications";
-import { useSocketGroupUpdates } from "@/src/hooks/useSocketGroupUpdates";
+import { useGroupUpdates } from "@/src/hooks/useGroupUpdates";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { StateCard } from "../../shared/AppShell/StateCard";
 import { AlertRow } from "../../shared/Cards/AlertRow";
@@ -28,8 +28,7 @@ const GroupComponent = ({ param }: { param: string }) => {
   const { user } = useCurrentUser();
   const today = useMemo(() => new Date(), []);
 
-  // Enable real-time updates for this group via Socket.IO
-  useSocketGroupUpdates(param);
+  useGroupUpdates(param);
 
   const back = { href: "/groups", crumb: group?.name ?? "Group" };
 

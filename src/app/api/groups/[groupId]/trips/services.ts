@@ -3,14 +3,10 @@ import { ForbiddenError, NotFoundError, ValidationError } from "@/src/lib/errors
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { NotificationType, type TripStatus } from "@prisma/client";
 import { syncUserToDatabaseService } from "../../../sync/syncService";
-import { createNotificationService } from "../../../notifications/services";
-import {
-  findGroupMembership,
-  findGroupOwnership,
-  listGroupMembersForNotify,
-} from "../../repository";
+import { notifyGroupMembers } from "../../../notifications/notifyMembers";
+import { publishToGroup } from "../../../realtime/publish";
+import { findGroupMembership, findGroupOwnership } from "../../repository";
 import { createTripRow, deleteTripRow, findTripById, updateTripRow } from "./repository";
-import { emitTripCreated, emitTripDeleted, emitTripUpdated } from "@/src/lib/socket-events";
 import type { CreateTripBody, UpdateTripBody } from "./schemas";
 
 async function getOrCreateUser(token: DecodedIdToken) {
@@ -63,24 +59,13 @@ export async function createTripService(
     status: data.status as TripStatus,
   });
 
-  const allMembers = await listGroupMembersForNotify(groupId);
-  const notificationPromises = allMembers
-    .filter((member) => member.userId !== user.id)
-    .map((member) =>
-      createNotificationService(member.userId, {
-        type: NotificationType.trip_created,
-        title: "New Trip Created",
-        message: `${user.name || user.email} created trip '${data.tripName}' in ${group.name}`,
-        relatedGroupId: groupId,
-        relatedTripId: trip.id,
-      }).catch((err) => {
-        logger.error("Failed to create notification", { userId: member.userId, error: err });
-      }),
-    );
-  await Promise.all(notificationPromises);
+  publishToGroup({ type: "trip:created", groupId, tripId: trip.id, actorId: user.id });
 
-  emitTripCreated(groupId, trip).catch((err) => {
-    logger.error("Failed to emit trip created event", { error: err });
+  await notifyGroupMembers(groupId, user.id, {
+    type: NotificationType.trip_created,
+    title: "New Trip Created",
+    message: `${user.name || user.email} created trip '${data.tripName}' in ${group.name}`,
+    relatedTripId: trip.id,
   });
 
   logger.info("Trip created", { tripId: trip.id, groupId });
@@ -93,7 +78,7 @@ export async function updateTripService(
   tripId: string,
   updates: UpdateTripBody,
 ) {
-  await verifyGroupMembership(token, groupId);
+  const { user } = await verifyGroupMembership(token, groupId);
   const existing = await verifyTripInGroup(groupId, tripId);
 
   // The schema only compares the two dates when both are sent; a lone date must also fit
@@ -112,9 +97,7 @@ export async function updateTripService(
     ...(updates.status !== undefined && { status: updates.status as TripStatus }),
   });
 
-  emitTripUpdated(groupId, trip).catch((err) => {
-    logger.error("Failed to emit trip updated event", { error: err });
-  });
+  publishToGroup({ type: "trip:updated", groupId, tripId, actorId: user.id });
 
   logger.info("Trip updated", { tripId, groupId });
   return trip;
@@ -133,30 +116,14 @@ export async function deleteTripService(
     throw new ForbiddenError("Only the trip creator can delete this trip");
   }
 
-  const allMembers = await listGroupMembersForNotify(groupId);
-
-  // Notify remaining members BEFORE deletion, per the original code's ordering.
-  const notificationPromises = allMembers
-    .filter((member) => member.userId !== user.id)
-    .map((member) =>
-      createNotificationService(member.userId, {
-        type: NotificationType.trip_deleted,
-        title: "Trip Deleted",
-        message: `${user.name || user.email} deleted trip '${trip.name}' from ${group.name}`,
-        relatedGroupId: groupId,
-      }).catch((err) => {
-        logger.error("Failed to create notification", { userId: member.userId, error: err });
-      }),
-    );
-  await Promise.all(notificationPromises);
-
   await deleteTripRow(tripId);
+  publishToGroup({ type: "trip:deleted", groupId, tripId, actorId: user.id });
 
-  emitTripDeleted(groupId, tripId, {
-    deletedBy: user.name || user.email,
-    tripName: trip.name,
-  }).catch((err) => {
-    logger.error("Failed to emit trip deleted event", { error: err });
+  // After the delete, so a failed one announces nothing. No relatedTripId: the row is gone.
+  await notifyGroupMembers(groupId, user.id, {
+    type: NotificationType.trip_deleted,
+    title: "Trip Deleted",
+    message: `${user.name || user.email} deleted trip '${trip.name}' from ${group.name}`,
   });
 
   logger.info("Trip deleted", { tripId, groupId });

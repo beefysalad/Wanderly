@@ -78,7 +78,9 @@ export function PrivacyPolicy() {
           <b>Cloudinary</b> for the images you upload.
         </li>
         <li>
-          <b>Render</b> for live updates between group members.
+          <b>Ably</b> for live updates in your groups, for members and guests. It gets the internal IDs of the group,
+          the item that changed and your account (or, for guests, the random ID kept in your browser), plus connection
+          details such as your IP address. It doesn&apos;t get names, amounts or payment details.
         </li>
         <li>
           <b>Upstash</b> for limiting repeated requests, using your IP address or account ID.
@@ -96,7 +98,7 @@ export function PrivacyPolicy() {
       <h2>Cookies and browser storage</h2>
       <p>
         Your browser stores what keeps you signed in, a group invite you&apos;re in the middle of accepting, and, for
-        guests, the group code and the name you typed. Google Analytics, which is part of Firebase, sets cookies to tell
+        guests, the group code, the name you typed and a random ID used for live updates. Google Analytics, which is part of Firebase, sets cookies to tell
         visits apart. You can block or clear these in your browser, though you may have to sign in again.
       </p>
 

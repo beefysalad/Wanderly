@@ -30,6 +30,9 @@ vi.mock("../../../notifications/services", () => ({
   createNotificationService: (...a: unknown[]) => mockNotify(...a),
 }));
 
+const mockPublish = vi.fn();
+vi.mock("../../../realtime/publish", () => ({ publishToGroup: (...a: unknown[]) => mockPublish(...a) }));
+
 vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
 const { createPaymentLogService, listPaymentLogsForGuestService, listPaymentLogsService } =
@@ -118,6 +121,13 @@ describe("createPaymentLogService", () => {
       "id-b@x.com",
       expect.objectContaining({ message: "Alice paid you ₱50.00 for Dinner", relatedGroupId: "g1" }),
     );
+    expect(mockPublish).toHaveBeenCalledWith({
+      type: "expense:updated",
+      groupId: "g1",
+      tripId: "t1",
+      itemId: "e1",
+      actorId: "u1",
+    });
   });
 
   it("still returns the log when the notification fails", async () => {
@@ -131,5 +141,6 @@ describe("createPaymentLogService", () => {
 
     await expect(createPaymentLogService(token, "t1", body)).rejects.toThrow(ConflictError);
     expect(mockNotify).not.toHaveBeenCalled();
+    expect(mockPublish).not.toHaveBeenCalled();
   });
 });

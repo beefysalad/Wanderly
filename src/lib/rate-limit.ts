@@ -11,6 +11,7 @@ const LIMITERS = {
   "admin-signin": { requests: 10, window: "10 m" },
   health: { requests: 30, window: "1 m" },
   upload: { requests: 20, window: "1 h" },
+  "realtime-token": { requests: 60, window: "1 m" },
   "csp-report": { requests: 20, window: "1 m" },
 } as const;
 

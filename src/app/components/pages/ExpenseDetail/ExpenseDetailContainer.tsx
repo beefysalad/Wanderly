@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useCurrentUser } from "@/src/hooks/useCurrentUser";
 import { useExpenses } from "@/src/hooks/useExpenses";
 import { useGroup } from "@/src/hooks/useGroups";
-import { useSocketGroupUpdates } from "@/src/hooks/useSocketGroupUpdates";
+import { useGroupUpdates } from "@/src/hooks/useGroupUpdates";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { StateCard } from "../../shared/AppShell/StateCard";
 import { BottomSheet } from "../../shared/Kit/BottomSheet";
@@ -35,7 +35,7 @@ const ExpenseDetailContainer = ({ groupId, expenseId }: ExpenseDetailContainerPr
   const groupQuery = useGroup(groupId);
   const expensesQuery = useExpenses(tripId);
   const [sheet, setSheet] = useState<"menu" | "delete" | null>(null);
-  useSocketGroupUpdates(groupId);
+  useGroupUpdates(groupId);
 
   const userEmail = user?.email || "";
   const group = groupQuery.data?.group;

@@ -5,6 +5,7 @@ import { NotificationType } from "@prisma/client";
 import { syncUserToDatabaseService } from "../sync/syncService";
 import { isUniqueConstraintError } from "@/src/lib/prisma-errors";
 import { notifyGroupMembers } from "../notifications/notifyMembers";
+import { publishGroupDeleted, publishToGroup, publishToUsers } from "../realtime/publish";
 import { DEMO_GROUP_CODE } from "./demoTrip";
 import { generateGroupCode } from "./groupCode";
 import {
@@ -16,6 +17,7 @@ import {
   findGroupMembership,
   findGroupOwnership,
   findGroupWithMembership,
+  listGroupMemberIds,
   listGroupMembershipsForUser,
   removeGroupMember,
   updateGroupRow,
@@ -50,10 +52,7 @@ export async function createGroupService(token: DecodedIdToken, input: CreateGro
     createdById: user.id,
   });
 
-  const { emitGroupUpdated } = await import("@/src/lib/socket-events");
-  emitGroupUpdated(group.id, group).catch((err) => {
-    logger.error("Failed to emit group created event", { error: err });
-  });
+  publishToGroup({ type: "group:updated", groupId: group.id, actorId: user.id });
 
   logger.info("Group created", { groupId: group.id });
   return group;
@@ -77,6 +76,7 @@ export async function joinGroupService(token: DecodedIdToken, groupCode: string)
   }
 
   await addGroupMember(group.id, user.id, "member");
+  publishToGroup({ type: "group:updated", groupId: group.id, actorId: user.id });
 
   const updatedGroup = await findGroupById(group.id);
 
@@ -85,13 +85,6 @@ export async function joinGroupService(token: DecodedIdToken, groupCode: string)
     title: "New Member Joined",
     message: `${user.name || user.email} joined ${group.name}`,
   });
-
-  if (updatedGroup) {
-    const { emitGroupUpdated } = await import("@/src/lib/socket-events");
-    emitGroupUpdated(group.id, updatedGroup).catch((err) => {
-      logger.error("Failed to emit group updated event on join", { error: err });
-    });
-  }
 
   logger.info("User joined group", { userId: user.id, groupId: group.id });
 
@@ -137,20 +130,14 @@ export async function leaveGroupService(token: DecodedIdToken, groupId: string) 
   }
 
   await removeGroupMember(groupId, user.id);
+  publishToGroup({ type: "group:updated", groupId, actorId: user.id });
+  publishToUsers([user.id], { type: "group:left", groupId, actorId: user.id });
 
   await notifyGroupMembers(groupId, user.id, {
     type: NotificationType.group_leave,
     title: "Member Left Group",
     message: `${user.name || user.email} left ${ownership.name}`,
   });
-
-  const updatedGroup = await findGroupById(groupId);
-  if (updatedGroup) {
-    const { emitGroupUpdated } = await import("@/src/lib/socket-events");
-    emitGroupUpdated(groupId, updatedGroup).catch((err) => {
-      logger.error("Failed to emit group updated event on leave", { error: err });
-    });
-  }
 
   logger.info("User left group", { userId: user.id, groupId });
 }
@@ -166,12 +153,10 @@ export async function deleteGroupService(token: DecodedIdToken, groupId: string)
     throw new ForbiddenError("Only the group creator can delete the group");
   }
 
+  // Read first: the memberships are deleted with the group.
+  const memberIds = await listGroupMemberIds(groupId);
   await deleteGroupRow(groupId);
-
-  const { emitGroupDeleted } = await import("@/src/lib/socket-events");
-  emitGroupDeleted(groupId).catch((err) => {
-    logger.error("Failed to emit group deleted event", { error: err });
-  });
+  publishGroupDeleted(groupId, memberIds, user.id);
 
   logger.info("Group deleted", { groupId, deletedBy: user.id });
 }
@@ -201,10 +186,7 @@ export async function updateGroupService(
 
   const updatedGroup = await updateGroupRow(groupId, updates);
 
-  const { emitGroupUpdated } = await import("@/src/lib/socket-events");
-  emitGroupUpdated(groupId, updatedGroup).catch((err) => {
-    logger.error("Failed to emit group updated event", { error: err });
-  });
+  publishToGroup({ type: "group:updated", groupId, actorId: user.id });
 
   logger.info("Group updated", { groupId, updatedBy: user.id, updates });
   return updatedGroup;
