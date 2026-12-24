@@ -1,3 +1,5 @@
+import { imageBaseUrl } from "./utils/imageUrl";
+
 // Ably connects over WebSocket or plain HTTP, and to a second domain when the first is unreachable.
 const ABLY_SOURCES = ["ably.net", "ably-realtime.com"].flatMap((domain) => [`https://*.${domain}`, `wss://*.${domain}`]);
 
@@ -6,20 +8,24 @@ const ABLY_SOURCES = ["ably.net", "ably-realtime.com"].flatMap((domain) => [`htt
  * nothing is blocked. Switch the header name to Content-Security-Policy once it is quiet.
  */
 function contentSecurityPolicy(): string {
+  const images = imageBaseUrl();
   const connect = [
     "'self'",
     "https://*.googleapis.com",
     "https://*.firebaseio.com",
     "wss://*.firebaseio.com",
     ...ABLY_SOURCES,
+    // Saving a payment QR code fetches the image.
+    ...(images ? [images] : []),
   ];
+  const pictures = ["https://res.cloudinary.com", "https://lh3.googleusercontent.com", ...(images ? [images] : [])];
 
   return [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com",
+    `img-src 'self' data: blob: ${pictures.join(" ")}`,
     `connect-src ${connect.join(" ")}`,
     "frame-src https://*.firebaseapp.com https://accounts.google.com https://challenges.cloudflare.com",
     "object-src 'none'",
