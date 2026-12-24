@@ -104,7 +104,7 @@ export function PrivacyPolicy() {
 
       <h2>Cookies and browser storage</h2>
       <p>
-        Your browser stores what keeps you signed in, a group invite you&apos;re in the middle of accepting, whether you folded the sidebar, and, for
+        Your browser stores what keeps you signed in, a group invite you&apos;re in the middle of accepting, and, for
         guests, the group code, the name you typed and a random ID used for live updates. Google Analytics, which is part of Firebase, sets cookies to tell
         visits apart. You can block or clear these in your browser, though you may have to sign in again.
       </p>

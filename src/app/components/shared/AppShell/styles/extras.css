@@ -314,7 +314,7 @@
     background: var(--deep);
   }
 
-  :where(.app) .side .new .plus {
+  :where(.app) .side .new span {
     display: grid;
     place-items: center;
     width: 30px;
