@@ -8,10 +8,9 @@ import { useGroups } from "@/src/hooks/useGroups";
 import { useUnreadCount } from "@/src/hooks/useNotifications";
 import { VibePicture } from "../Kit/art/VibePicture";
 import { SunbirdMark } from "../Site/SiteLogo";
-import { UserAvatar } from "../UserAvatar";
+import { AccountMenu } from "./AccountMenu";
 import { newestFirst } from "./groupOrder";
 import { NAV_ITEMS, activeGroupId, activeNavKey, navDirection } from "./nav";
-import { useShellUser } from "./useShellUser";
 
 /** The navigation on laptops: pages, alerts, Add, your groups, and you. */
 export function Sidebar({ onAdd }: { onAdd: () => void }) {
@@ -20,7 +19,6 @@ export function Sidebar({ onAdd }: { onAdd: () => void }) {
   const openGroupId = activeGroupId(pathname);
   const { data } = useGroups();
   const unread = useUnreadCount().data?.count ?? 0;
-  const user = useShellUser();
   const groups = useMemo(() => newestFirst(data?.groups ?? []), [data]);
 
   return (
@@ -65,10 +63,7 @@ export function Sidebar({ onAdd }: { onAdd: () => void }) {
           </Link>
         ))}
       </div>
-      <Link className='me' href='/profile'>
-        <UserAvatar name={user.name} colorKey={user.email} imageUrl={user.imageUrl} />
-        <span className='gn'>{user.name}</span>
-      </Link>
+      <AccountMenu />
     </aside>
   );
 }

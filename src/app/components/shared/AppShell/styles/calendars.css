@@ -64,8 +64,27 @@
 }
 
 :where(.app) .days .now {
-    box-shadow: inset 0 0 0 2px var(--amber);
-    border-radius: 16px
+    position: relative;
+    isolation: isolate;
+    color: var(--amber);
+    font-weight: 700
+}
+
+/* A dot behind the number, so today doesn't break up the band of a trip. */
+:where(.app) .days .now::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--deep);
+    z-index: -1
+}
+
+:where(.app) .days .on.now::before {
+    background: var(--navy)
 }
 
 :where(.app) .tcal {

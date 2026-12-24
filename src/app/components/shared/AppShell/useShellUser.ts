@@ -12,5 +12,5 @@ export function useShellUser() {
   const name: string = dbUser?.name || user?.displayName || email.split("@")[0] || "Traveler";
   const imageUrl: string | null = dbUser?.imageUrl ?? dbUser?.avatar ?? user?.photoURL ?? null;
 
-  return { name, email, imageUrl };
+  return { name, email, imageUrl, isAdmin: !!dbUser?.isAdmin };
 }

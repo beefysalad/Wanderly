@@ -501,3 +501,71 @@
     opacity: 0;
   }
 }
+
+/* Faces keep their room beside a long group name. */
+:where(.app) .gcard .stack {
+  flex: none;
+}
+
+:where(.app) .gt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  :where(.app) .side .me {
+    width: 100%;
+    margin-top: 8px;
+    padding: 0 12px 0 8px;
+    min-height: 54px;
+    text-align: left;
+  }
+
+  :where(.app) .side .me:hover {
+    background: var(--deep);
+  }
+
+  :where(.app) .side .me .gn {
+    flex: 1;
+  }
+
+  :where(.app) .side .me .ic {
+    flex: none;
+    width: 17px;
+    height: 17px;
+    color: var(--mute);
+  }
+
+  /* A new group: the picture on top, then the name and the vibe, in one column. */
+  :where(.app) .maker {
+    display: block;
+    width: min(820px, 100% - var(--gut) * 2);
+    margin: 0 auto;
+  }
+
+  :where(.app) .maker .preview {
+    height: min(34vh, 320px);
+    margin: 14px 0 0;
+  }
+
+  :where(.app) .maker .body {
+    max-width: none;
+    padding: 0;
+  }
+
+  :where(.app) .maker .form form {
+    max-width: none;
+    margin-top: 28px;
+    gap: 24px;
+  }
+
+  :where(.app) .maker .vibes {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+  }
+
+  :where(.app) .maker .vibes .pic {
+    height: 84px;
+    border-radius: 20px;
+  }
+}
