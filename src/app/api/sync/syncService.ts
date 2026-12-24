@@ -1,3 +1,4 @@
+import { sendWelcomeEmail } from "@/src/lib/email/welcome";
 import { userAuth } from "@/src/lib/firebase-admin";
 import { AppError, ForbiddenError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
@@ -76,7 +77,9 @@ async function createOrLinkUser(firebaseId: string, profile: FirebaseProfile, em
       );
     }
     try {
-      return await createUserFromFirebase(firebaseId, profile);
+      const created = await createUserFromFirebase(firebaseId, profile);
+      sendWelcomeEmail(profile);
+      return created;
     } catch (error) {
       // A new user's first page load syncs from several requests at once; one of them wins the insert.
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

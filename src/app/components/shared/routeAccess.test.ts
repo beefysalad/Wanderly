@@ -19,7 +19,7 @@ describe("routeAccess", () => {
     },
   );
 
-  it.each(["/login", "/register"])("treats %s as guest-only", (path) => {
+  it.each(["/login", "/register", "/forgot-password"])("treats %s as guest-only", (path) => {
     expect(routeAccess(path)).toBe("guestOnly");
   });
 
@@ -29,6 +29,12 @@ describe("routeAccess", () => {
       expect(routeAccess(path)).toBe("protected");
     },
   );
+});
+
+describe("the reset link from an email", () => {
+  it("opens whether or not this browser is signed in", () => {
+    expect(routeAccess("/reset-password")).toBe("public");
+  });
 });
 
 describe("guardOutcome", () => {

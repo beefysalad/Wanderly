@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -19,6 +19,9 @@ interface ISignInFormProps {
   onAuthSuccess: () => void;
   /** Where "Start free" leads (keeps any ?redirect= the visitor arrived with). */
   signUpHref: string;
+  forgotHref: string;
+  /** Hands over the typed email, so nobody types it twice. */
+  onForgot: (email: string) => void;
   /** Both forms stay mounted so they can slide past each other; the inactive one is hidden. */
   active: boolean;
 }
@@ -30,9 +33,8 @@ const SIGN_IN_ERRORS: Record<string, string> = {
   "auth/too-many-requests": "Too many attempts. Please try again later.",
 };
 
-export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignInFormProps) {
+export default function SignInForm({ onAuthSuccess, signUpHref, forgotHref, onForgot, active }: ISignInFormProps) {
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const form = useForm<TSignInSchema>({
@@ -45,7 +47,6 @@ export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignI
   const onSubmit = async (values: TSignInSchema) => {
     setLoading(true);
     setError(null);
-    setNotice(null);
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password);
       onAuthSuccess();
@@ -55,23 +56,6 @@ export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignI
     } finally {
       setLoading(false);
     }
-  };
-
-  const onForgotPassword = async () => {
-    setError(null);
-    setNotice(null);
-    const email = form.getValues("email").trim();
-    if (!signInSchema.shape.email.safeParse(email).success) {
-      setError("Enter your email above first, then choose Forgot.");
-      return;
-    }
-    try {
-      await sendPasswordResetEmail(auth, email);
-    } catch (err) {
-      // Deliberately not surfaced: the message below is the same whether or not the account exists.
-      logger.error("Password reset failed", err);
-    }
-    setNotice("If an account exists for that email, a reset link is on its way.");
   };
 
   return (
@@ -96,16 +80,16 @@ export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignI
         error={errors.password?.message}
         style={stagger(4)}
         action={
-          <button type='button' className='lnk' onClick={onForgotPassword}>
+          <Link className='lnk' href={forgotHref} onClick={() => onForgot(form.getValues("email").trim())}>
             Forgot?
-          </button>
+          </Link>
         }
       />
       <button type='submit' className='btn sun' disabled={loading} style={stagger(5)}>
         {loading ? "Signing in…" : "Login"}
       </button>
-      <p className={cn("note", error && "err")} role={error ? "alert" : "status"} style={stagger(6)}>
-        {error ?? notice}
+      <p className='note err' role='alert' style={stagger(6)}>
+        {error}
       </p>
       <p className='alt' style={stagger(7)}>
         <span>

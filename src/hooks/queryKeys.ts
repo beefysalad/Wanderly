@@ -40,5 +40,7 @@ export const queryKeys = {
   },
   /** The published "What's new" content (`GET /config/whats-new`). */
   whatsNew: ["whats-new"] as const,
+  /** Whose account an emailed reset link is for. */
+  passwordReset: (code: string) => ["password-reset", code] as const,
   userCount: ["user-count"] as const,
 };

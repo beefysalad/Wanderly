@@ -5,6 +5,7 @@ import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 
 interface PasswordFieldProps {
+  label?: string;
   registration: UseFormRegisterReturn;
   autoComplete: string;
   placeholder?: string;
@@ -14,14 +15,14 @@ interface PasswordFieldProps {
   style?: CSSProperties;
 }
 
-export function PasswordField({ registration, autoComplete, placeholder, error, action, style }: PasswordFieldProps) {
+export function PasswordField({ label = "Password", registration, autoComplete, placeholder, error, action, style }: PasswordFieldProps) {
   const id = useId();
   const [visible, setVisible] = useState(false);
 
   return (
     <div className='field' style={style}>
       <div className='field-top'>
-        <label htmlFor={id}>Password</label>
+        <label htmlFor={id}>{label}</label>
         {action}
       </div>
       <div className='pw'>

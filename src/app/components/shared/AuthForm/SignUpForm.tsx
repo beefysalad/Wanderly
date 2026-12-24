@@ -13,9 +13,10 @@ import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { stagger } from "../Site/stagger";
 import { Turnstile } from "../Turnstile";
 import { useTurnstile } from "../Turnstile/useTurnstile";
-import { passwordStrength, signUpSchema, type TSignUpSchema } from "./authSchema";
+import { signUpSchema, type TSignUpSchema } from "./authSchema";
 import { GoogleButton } from "./GoogleButton";
 import { PasswordField } from "./PasswordField";
+import { PasswordStrength } from "./PasswordStrength";
 import { useGoogleSignIn } from "./useGoogleSignIn";
 
 interface ISignUpFormProps {
@@ -99,11 +100,7 @@ export default function SignUpForm({ onAuthSuccess, loginHref, active }: ISignUp
         error={errors.password?.message}
         style={stagger(5)}
       />
-      <div className='str' data-score={passwordStrength(password)} aria-hidden='true' style={stagger(6)}>
-        <i />
-        <i />
-        <i />
-      </div>
+      <PasswordStrength password={password} style={stagger(6)} />
       <Turnstile action='signup' active={active} {...widget} style={stagger(7)} />
       <button type='submit' className='btn sun' disabled={loading || !token} style={stagger(8)}>
         {loading ? "Creating account…" : "Create my account"}
