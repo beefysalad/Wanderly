@@ -8,7 +8,7 @@ interface IdentityStepProps {
   imageUrl: string;
   bucketList: string;
   setBucketList: (value: string) => void;
-  uploadError: string;
+  uploadError: string | null;
   isUploading: boolean;
   handleImageUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;

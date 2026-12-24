@@ -25,6 +25,13 @@ interface UpdateGroupRequest {
   emoji?: string | null;
 }
 
+export interface ValidatedGroup {
+  groupId: string;
+  groupName: string;
+  /** Server-signed proof of guest access to this group. */
+  guestToken: string;
+}
+
 interface JoinGroupRequest {
   groupCode: string;
 }
@@ -73,6 +80,19 @@ export function useGroupAsGuest(groupId: string | null) {
     },
     enabled: !!groupId && !!guestSession,
     // Polling removed - using Socket.IO for real-time updates
+  });
+}
+
+/**
+ * Mutation hook to look up a group by code as a guest, without joining it
+ */
+export function useValidateGroupCode() {
+  return useMutation<ValidatedGroup, Error, string>({
+    mutationFn: async (code) => {
+      const { data } = await api.post<Partial<ValidatedGroup>>("/groups/validate-code", { code });
+      if (!data?.groupId || !data.guestToken) throw new Error("Invalid response from server");
+      return { groupId: data.groupId, groupName: data.groupName ?? "this trip", guestToken: data.guestToken };
+    },
   });
 }
 
