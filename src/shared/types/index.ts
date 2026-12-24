@@ -33,6 +33,22 @@ export interface TripAnswer {
   answer: TripAnswerValue;
 }
 
+/** Something to do that members vote on, until it is put on a day. */
+export interface TripIdea {
+  id: string;
+  title: string;
+  /** Who added it. A name, never an email, as guests see it too. */
+  by: string;
+  /** Left out once their account is deleted. */
+  createdById?: string;
+  votes: number;
+  /** You voted for it. */
+  voted: boolean;
+  /** The activity it became. */
+  activity?: { id: string; date: string };
+  createdAt: string;
+}
+
 export interface Trip {
   id: string;
   groupId: string;

@@ -3,7 +3,7 @@ import { loadFailure } from "@/src/app/components/shared/StateMessage/loadError"
 import { queryKeys } from "@/src/hooks/queryKeys";
 import { forgetGroup, forgetTrip } from "./refresh";
 
-const TRIP_SCOPES: unknown[] = [queryKeys.expenses.all[0], queryKeys.paymentLogs.all[0]];
+const TRIP_SCOPES: unknown[] = [queryKeys.expenses.all[0], queryKeys.ideas.all[0], queryKeys.paymentLogs.all[0]];
 
 /**
  * A refetch the server answers with 403 or 404 means the person left the group, or the thing is gone,

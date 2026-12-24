@@ -44,6 +44,29 @@ export function assertWithinTrip(date: Date, trip: { startDate: Date | null; end
   }
 }
 
+/** The live update and the notice for a new activity, however it was made. */
+export async function announceNewActivity(
+  trip: { id: string; groupId: string; name: string },
+  user: { id: string; name: string; email: string },
+  activity: { id: string; title: string },
+) {
+  publishToGroup({
+    type: "activity:created",
+    groupId: trip.groupId,
+    tripId: trip.id,
+    itemId: activity.id,
+    actorId: user.id,
+  });
+
+  await notifyGroupMembers(trip.groupId, user.id, {
+    type: NotificationType.activity_added,
+    title: "New Activity Added",
+    message: `${user.name || user.email} added activity '${activity.title}' to ${trip.name}`,
+    relatedTripId: trip.id,
+    relatedActivityId: activity.id,
+  });
+}
+
 export async function createActivityService(
   token: DecodedIdToken,
   tripId: string,
@@ -70,14 +93,9 @@ export async function createActivityService(
       tx,
     );
   });
-  publishToGroup({ type: "activity:created", groupId: trip.groupId, tripId, itemId: activity.id, actorId: user.id });
-
-  await notifyGroupMembers(trip.groupId, user.id, {
-    type: NotificationType.activity_added,
-    title: "New Activity Added",
-    message: `${user.name || user.email} added activity '${data.title}' to ${trip.name}`,
-    relatedTripId: tripId,
-    relatedActivityId: activity.id,
+  await announceNewActivity({ id: tripId, groupId: trip.groupId, name: trip.name }, user, {
+    id: activity.id,
+    title: data.title,
   });
 
   logger.info("Activity created", { activityId: activity.id, tripId });

@@ -179,6 +179,12 @@ describe("staleKeys", () => {
     expect(show).not.toHaveBeenCalled();
   });
 
+  it("covers a trip's ideas when they, an activity or the members change", () => {
+    expect(staleKeys({ type: "idea:changed", ...ids, itemId: "i1" })).toEqual([queryKeys.ideas.trip("t1")]);
+    expect(staleKeys({ type: "activity:deleted", ...ids, itemId: "a1" })).toContainEqual(queryKeys.ideas.trip("t1"));
+    expect(staleKeys({ type: "group:updated", groupId: "g1" })).toContainEqual(queryKeys.ideas.all);
+  });
+
   it("covers payment logs for every expense change", () => {
     expect(staleKeys({ type: "expense:updated", ...ids, itemId: "e1" })).toContainEqual(
       queryKeys.paymentLogs.trip("t1"),
