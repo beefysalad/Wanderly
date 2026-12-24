@@ -1,5 +1,6 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
+import { logger } from "./logger";
 
 // Initialize Firebase Admin only if not already initialized and environment variables are available
 function initializeFirebaseAdmin() {
@@ -12,7 +13,7 @@ function initializeFirebaseAdmin() {
     process.env.NODE_ENV === "production" &&
     !process.env.FIREBASE_PROJECT_ID
   ) {
-    console.warn("Firebase Admin: Missing environment variables during build");
+    logger.warn("Firebase Admin: Missing environment variables during build");
     return null;
   }
 
@@ -21,7 +22,7 @@ function initializeFirebaseAdmin() {
     !process.env.FIREBASE_CLIENT_EMAIL ||
     !process.env.FIREBASE_PRIVATE_KEY
   ) {
-    console.warn("Firebase Admin: Missing required environment variables");
+    logger.warn("Firebase Admin: Missing required environment variables");
     return null;
   }
 
@@ -37,7 +38,7 @@ function initializeFirebaseAdmin() {
       }),
     });
   } catch (error) {
-    console.error("Firebase Admin initialization failed:", error);
+    logger.error("Firebase Admin initialization failed", error);
     return null;
   }
 }

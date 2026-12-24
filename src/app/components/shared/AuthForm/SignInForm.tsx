@@ -7,6 +7,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { auth } from "@/src/lib/firebase";
+import { logger } from "@/src/lib/logger";
+import { errorCode } from "@/src/lib/utils/errorCode";
 import { AuthItem, FIELD_LABEL, FieldError, FormError, GoogleButton, INPUT, OrDivider, PasswordField, SUBMIT_BUTTON } from "./AuthParts";
 import { signInSchema, type TSignInSchema } from "./authSchema";
 
@@ -43,10 +45,9 @@ export default function SignInForm({ onAuthSuccess, signUpHref, firstIndex }: IS
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password);
       onAuthSuccess();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
-      console.error("Sign in error:", err);
-      setError(SIGN_IN_ERRORS[err.code] ?? "Failed to sign in. Please check your credentials.");
+    } catch (err) {
+      logger.error("Sign in failed", err);
+      setError(SIGN_IN_ERRORS[errorCode(err) ?? ""] ?? "Failed to sign in. Please check your credentials.");
     } finally {
       setLoading(false);
     }
@@ -64,7 +65,7 @@ export default function SignInForm({ onAuthSuccess, signUpHref, firstIndex }: IS
       await sendPasswordResetEmail(auth, email);
     } catch (err) {
       // Deliberately not surfaced: the message below is the same whether or not the account exists.
-      console.error("Password reset error:", err);
+      logger.error("Password reset failed", err);
     }
     setNotice("If an account exists for that email, a reset link is on its way.");
   };

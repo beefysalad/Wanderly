@@ -7,6 +7,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { auth } from "@/src/lib/firebase";
+import { logger } from "@/src/lib/logger";
+import { errorCode } from "@/src/lib/utils/errorCode";
 import { AuthItem, FIELD_LABEL, FieldError, FormError, GoogleButton, INPUT, OrDivider, PasswordField, SUBMIT_BUTTON } from "./AuthParts";
 import { passwordStrength, signUpSchema, type TSignUpSchema } from "./authSchema";
 
@@ -61,10 +63,9 @@ export default function SignUpForm({ onAuthSuccess, loginHref, firstIndex }: ISi
         await updateProfile(credential.user, { displayName: values.name });
       }
       onAuthSuccess();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
-      console.error("Sign up error:", err);
-      setError(SIGN_UP_ERRORS[err.code] ?? "Failed to create account. Please try again.");
+    } catch (err) {
+      logger.error("Sign up failed", err);
+      setError(SIGN_UP_ERRORS[errorCode(err) ?? ""] ?? "Failed to create account. Please try again.");
     } finally {
       setLoading(false);
     }

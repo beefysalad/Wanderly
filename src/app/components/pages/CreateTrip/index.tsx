@@ -9,6 +9,7 @@ import { cn } from "@/src/lib/utils";
 import { getVibeInfo } from "@/src/lib/utils/groupColors";
 import { useGroup } from "@/src/hooks/useGroups";
 import { useCreateTrip } from "@/src/hooks/useTrips";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { CHIP, CHIP_OFF, CHIP_ON, FIELD_LABEL, SUBMIT_BUTTON } from "../../shared/formStyles";
 import { tripDetailsSchema, type TCreateTripSchema, type TTripDetailsSchema } from "./createTripZod";
@@ -52,8 +53,8 @@ export default function CreateTrip({ groupId }: { groupId: string }) {
         await new Promise((resolve) => setTimeout(resolve, 250));
         router.push(`/group/${groupId}/trip/${result.trip.id}`);
       }
-    } catch (err: unknown) {
-      setError(err && typeof err === "object" && "message" in err ? String(err.message) : "Failed to create trip");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Failed to create trip"));
       setIsNavigating(false);
     }
   };

@@ -43,9 +43,9 @@ vi.mock("../notifications/notifyMembers", () => ({
   notifyGroupMembers: (...a: unknown[]) => mockNotifyGroupMembers(...a),
 }));
 
-const mockGenerateUniqueGroupCode = vi.fn();
-vi.mock("@/src/lib/utils/groupCode", () => ({
-  generateUniqueGroupCode: (...a: unknown[]) => mockGenerateUniqueGroupCode(...a),
+const mockGenerateGroupCode = vi.fn();
+vi.mock("./groupCode", () => ({
+  generateGroupCode: (...a: unknown[]) => mockGenerateGroupCode(...a),
 }));
 
 vi.mock("@/src/lib/socket-events", () => ({
@@ -76,7 +76,7 @@ beforeEach(() => {
 
 describe("createGroupService", () => {
   it("generates a code, creates the group with the creator as admin, and returns it", async () => {
-    mockGenerateUniqueGroupCode.mockResolvedValue("ABC123");
+    mockGenerateGroupCode.mockReturnValue("ABC123");
     mockCreateGroupRow.mockResolvedValue({ id: "group-1", code: "ABC123" });
 
     const result = await createGroupService(token, {
@@ -94,9 +94,36 @@ describe("createGroupService", () => {
     });
     expect(result).toEqual({ id: "group-1", code: "ABC123" });
   });
+
+  const input = { name: "Trip Squad", colorScheme: "blue", emoji: null };
+
+  it("draws a new code when another group already has the first one", async () => {
+    mockGenerateGroupCode.mockReturnValueOnce("TAKEN2").mockReturnValueOnce("FREE22");
+    mockCreateGroupRow.mockRejectedValueOnce({ code: "P2002" }).mockResolvedValueOnce({ id: "group-1" });
+
+    await expect(createGroupService(token, input)).resolves.toEqual({ id: "group-1" });
+    expect(mockCreateGroupRow.mock.calls.map(([row]) => row.code)).toEqual(["TAKEN2", "FREE22"]);
+  });
+
+  it("gives up after five taken codes, and doesn't retry other errors", async () => {
+    mockCreateGroupRow.mockReset().mockRejectedValue({ code: "P2002" });
+    await expect(createGroupService(token, input)).rejects.toEqual({ code: "P2002" });
+    expect(mockCreateGroupRow).toHaveBeenCalledTimes(5);
+
+    mockCreateGroupRow.mockReset().mockRejectedValue(new Error("db down"));
+    await expect(createGroupService(token, input)).rejects.toThrow("db down");
+    expect(mockCreateGroupRow).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("joinGroupService", () => {
+  it("refuses to join the read-only demo trip", async () => {
+    await expect(joinGroupService(token, "SAMPLE")).rejects.toMatchObject({ status: 403 });
+    expect(mockSyncUserToDatabaseService).not.toHaveBeenCalled();
+    expect(mockFindGroupCodeLookup).not.toHaveBeenCalled();
+    expect(mockAddGroupMember).not.toHaveBeenCalled();
+  });
+
   it("throws NotFoundError when the code doesn't match a group", async () => {
     mockFindGroupCodeLookup.mockResolvedValue(null);
 
@@ -243,10 +270,32 @@ describe("updateGroupService", () => {
 
 describe("getGroupByIdForGuestService", () => {
   it("throws ForbiddenError when the guest's token is for a different group", async () => {
+    mockFindGroupById.mockResolvedValue({ id: "group-1", code: "ABC123" });
+
     await expect(getGroupByIdForGuestService("other-group", "group-1")).rejects.toThrow(
       ForbiddenError,
     );
-    expect(mockFindGroupById).not.toHaveBeenCalled();
+  });
+
+  it("throws ForbiddenError when there is no guest token and the group is not the demo", async () => {
+    mockFindGroupById.mockResolvedValue({ id: "group-1", code: "ABC123" });
+
+    await expect(getGroupByIdForGuestService(undefined, "group-1")).rejects.toThrow(
+      ForbiddenError,
+    );
+  });
+
+  it("returns the public demo group to any caller, with or without a guest token", async () => {
+    mockFindGroupById.mockResolvedValue({ id: "demo-group", code: "SAMPLE" });
+
+    await expect(getGroupByIdForGuestService(undefined, "demo-group")).resolves.toEqual({
+      id: "demo-group",
+      code: "SAMPLE",
+    });
+    await expect(getGroupByIdForGuestService("other-group", "demo-group")).resolves.toEqual({
+      id: "demo-group",
+      code: "SAMPLE",
+    });
   });
 
   it("throws NotFoundError when the group doesn't exist", async () => {

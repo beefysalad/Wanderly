@@ -3,6 +3,7 @@
 import { Copy, Download, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { logger } from "@/src/lib/logger";
 import { copyToClipboard } from "@/src/lib/utils/clipboard";
 import type { Expense } from "@/src/shared/types";
 import { PILL } from "../../shared/Pills";
@@ -47,7 +48,7 @@ function QrModal({ src, filename, onClose }: { src: string; filename: string; on
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     } catch (error) {
-      console.error("Failed to download image:", error);
+      logger.error("Failed to download image", error);
       toast.error("Couldn't download the QR code");
     }
   };

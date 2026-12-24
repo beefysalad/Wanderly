@@ -31,10 +31,6 @@ const EditBudgetPage = ({
     router.push(`/group/${groupId}/trip/${tripId}?tab=budget`);
   };
 
-  const handleCancel = () => {
-    router.back();
-  };
-
   if (loadingGroup || loadingBudgets) {
     return (
       <AppShell level='detail'>
@@ -52,7 +48,6 @@ const EditBudgetPage = ({
         groupId={groupId}
         activities={trip.activities || []}
         onSuccess={handleSuccess}
-        onCancel={handleCancel}
         initialData={budget}
       />
     </FormPage>
