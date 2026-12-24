@@ -51,8 +51,9 @@ export function PrivacyPolicy() {
       <h2>How we use it</h2>
       <p>
         To run Wanderly: signing you in, showing your trips to your group, working out splits, sending in-app
-        notifications, stopping bots and fixing problems. We email you only about your account: a welcome when you join and
-        a password reset when you ask for one. We don&apos;t sell your information or show ads.
+        notifications, stopping bots and fixing problems. We email you about your account: a welcome when you join and a
+        password reset when you ask for one. Rarely, we also send news about Wanderly. Every news email has an unsubscribe
+        link, and using it doesn&apos;t stop account emails. We don&apos;t sell your information or show ads.
       </p>
 
       <h2>Who can see your trips</h2>
@@ -90,8 +91,8 @@ export function PrivacyPolicy() {
           details such as your IP address. It doesn&apos;t get names, amounts or payment details.
         </li>
         <li>
-          <b>Resend</b> for sending account emails. It gets your email address and what the email says, including your
-          first name.
+          <b>Resend</b> for sending emails. It gets your email address and what the email says, including your first name.
+          For news, it also keeps a list of names and email addresses, and who has unsubscribed.
         </li>
         <li>
           <b>Upstash</b> for limiting repeated requests, using your IP address, account ID or a scrambled form
@@ -119,7 +120,7 @@ export function PrivacyPolicy() {
         <li>We keep your data while you have an account. You can edit or remove most of it in the app.</li>
         <li>
           To delete your account, email <ContactLink /> from the address you signed up with. Your account, profile,
-          memberships and notifications are removed.
+          memberships and notifications are removed, and so is your entry on the news list.
         </li>
         <li>
           Trips and expenses you shared with others stay, so their records still add up, and your name stays on those
