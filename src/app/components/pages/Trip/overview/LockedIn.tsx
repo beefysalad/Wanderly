@@ -19,7 +19,7 @@ export function LockedIn({ trip, group, view, days, me, actions }: OverviewProps
 
   return (
     <>
-      <div className='split2'>
+      <div className='split2 g'>
         <div className='field f-amber' style={cssVars({ i: 0 })}>
           <span>Going</span>
           <b>{going.length}</b>

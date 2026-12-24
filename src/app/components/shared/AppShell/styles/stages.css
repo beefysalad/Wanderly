@@ -350,7 +350,9 @@
 }
 
 :where(.app) .quick+.lnk {
-    margin: 14px auto 0
+    display: flex;
+    justify-content: center;
+    margin-top: 8px
 }
 
 /* Recap. */
@@ -365,10 +367,15 @@
     background: var(--deep)
 }
 
+:where(.app) .recap>.pic {
+    position: absolute;
+    inset: 0
+}
+
 :where(.app) .recap>.shade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(0deg,#020617f2 28%,#02061799 62%,#02061726)
+    background: linear-gradient(0deg,#020617f2 26%,#02061780 56%,#02061700 84%)
 }
 
 :where(.app) .wrapped {

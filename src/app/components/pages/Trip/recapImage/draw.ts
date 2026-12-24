@@ -23,7 +23,7 @@ export interface RecapText {
   lines: RecapLine[];
 }
 
-/** The trip's name in the biggest size that takes two lines, or cut off after two of the smallest. */
+/** The trip's name in the biggest size that takes two lines, or cut off after three of the smallest. */
 function fitName(ctx: CanvasRenderingContext2D, name: string, families: Families) {
   const sizes = [168, 140, 116, 96];
   for (const size of sizes) {
@@ -34,7 +34,7 @@ function fitName(ctx: CanvasRenderingContext2D, name: string, families: Families
     const breaksWord = name.split(/\s+/).some((word) => measure(word) > WIDTH - GUTTER * 2);
     const smallest = size === sizes[sizes.length - 1];
     if ((wrapped.length <= 2 && !breaksWord) || smallest) {
-      return { font, lines: wrapText(measure, name, WIDTH - GUTTER * 2, 2) };
+      return { font, lines: wrapText(measure, name, WIDTH - GUTTER * 2, 3) };
     }
   }
   throw new Error("No size for the trip's name");

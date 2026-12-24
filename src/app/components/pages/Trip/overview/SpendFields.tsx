@@ -39,7 +39,7 @@ export function SpendFields({ trip, group, now, canAdd }: SpendFieldsProps) {
   );
 
   return (
-    <div className='split2'>
+    <div className='split2 g'>
       <div className='field f-deep' style={cssVars({ i: 0 })}>
         <span>Spent today</span>
         <b>

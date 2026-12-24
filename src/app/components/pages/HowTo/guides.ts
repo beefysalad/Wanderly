@@ -35,8 +35,9 @@ export const GUIDES: Guide[] = [
     blurb: "A trip inside a group",
     steps: [
       "Open the group and choose New trip.",
-      "Name the trip and set the start and end dates — the calendar builds itself from those.",
-      "Save it, and every member sees the trip immediately.",
+      "Name the trip. Set the start and end dates if you know them; you can add them later.",
+      "Save it, and every member sees the trip immediately and can say if they're going.",
+      "Collect ideas and vote on them. Once you agree, lock the trip in.",
       "You can run several trips in one group; the expense ledger stays per trip.",
     ],
   },

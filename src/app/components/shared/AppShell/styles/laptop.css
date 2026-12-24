@@ -149,11 +149,15 @@
     }
     :where(.app) .decide {
         grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto 1fr;
         gap: 0 48px;
         align-items: start
     }
-    :where(.app) .decide {
-        grid-template-rows: auto 1fr
+    :where(.app) .recap+.btn {
+        width: auto
+    }
+    :where(.app) .rtxt {
+        padding: 180px 36px 32px
     }
     :where(.app) .decide>:nth-child(2) {
         grid-area: 1/2/3/3;
