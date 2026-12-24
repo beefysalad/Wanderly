@@ -2,13 +2,13 @@ import { useCallback, useState, type ChangeEvent } from "react";
 import type { UploadFolder } from "@/src/app/api/upload/image/schemas";
 import api from "@/src/lib/axios";
 import { logger } from "@/src/lib/logger";
-import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
-import { MAX_IMAGE_BYTES } from "@/src/lib/utils/imageLimits";
+import { MAX_PICKED_BYTES } from "@/src/lib/utils/imageLimits";
+import { photoErrorMessage, shrinkImage } from "@/src/lib/utils/shrinkImage";
 
 /** Why this file can't be uploaded, or null when it can. */
 export function imageFileProblem(file: Pick<File, "type" | "size">): string | null {
   if (!file.type.startsWith("image/")) return "File must be an image";
-  if (file.size > MAX_IMAGE_BYTES) return "Photos must be smaller than 4MB";
+  if (file.size > MAX_PICKED_BYTES) return "Photos must be smaller than 25MB";
   return null;
 }
 
@@ -27,6 +27,8 @@ export function useImageUpload({ folder, onStart, onUploaded }: UseImageUploadOp
   const handleImageUpload = useCallback(
     async (event: ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
+      // Cleared so that picking the same file again, say after a failed upload, counts as a change.
+      event.target.value = "";
       if (!file) return;
 
       const problem = imageFileProblem(file);
@@ -37,7 +39,7 @@ export function useImageUpload({ folder, onStart, onUploaded }: UseImageUploadOp
       onStart?.(file);
       try {
         const formData = new FormData();
-        formData.append("file", file);
+        formData.append("file", await shrinkImage(file));
         formData.append("folder", folder);
         const response = await api.post<{ url: string }>("/upload/image", formData, {
           headers: { "Content-Type": "multipart/form-data" },
@@ -45,7 +47,7 @@ export function useImageUpload({ folder, onStart, onUploaded }: UseImageUploadOp
         onUploaded(response.data.url);
       } catch (error) {
         logger.error("Failed to upload image", error);
-        setUploadError(apiErrorMessage(error, "Failed to upload image. Please try again."));
+        setUploadError(photoErrorMessage(error, "Failed to upload image. Please try again."));
       } finally {
         setUploading(false);
       }

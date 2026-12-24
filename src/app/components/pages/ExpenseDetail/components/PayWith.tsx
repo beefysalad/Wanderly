@@ -28,7 +28,7 @@ export function PayWith({ expense, heading }: { expense: Expense; heading: strin
 
   const download = async () => {
     const name = expense.description.replace(/\s+/g, "-").toLowerCase();
-    if (qrImage && !(await downloadImage(qrImage, `payment-qr-${name}.png`))) {
+    if (qrImage && !(await downloadImage(qrImage, `payment-qr-${name}`))) {
       toast.error("Couldn't download the QR code");
     }
   };
