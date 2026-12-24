@@ -7,8 +7,6 @@ import { logger } from "@/src/lib/logger";
 import { limit } from "@/src/lib/rate-limit";
 import { errorCode } from "@/src/lib/utils/errorCode";
 
-const NO_ACCOUNT = new Set(["auth/user-not-found", "auth/email-not-found"]);
-
 /**
  * Emails a reset link if the address has an account. Everything that depends on the address happens
  * after the response, so neither the answer nor its timing tells whether there is one.
@@ -28,13 +26,13 @@ export function forgotPasswordService(email: string) {
       return;
     }
 
-    let link: string;
     try {
-      link = await auth.generatePasswordResetLink(email);
+      await auth.getUserByEmail(email);
     } catch (error) {
-      if (NO_ACCOUNT.has(errorCode(error) ?? "")) return;
+      if (errorCode(error) === "auth/user-not-found") return;
       throw error;
     }
+    const link = await auth.generatePasswordResetLink(email);
     await sendEmail(email, passwordResetEmail(link));
   });
 }
