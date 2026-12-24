@@ -24,6 +24,7 @@ interface BottomSheetProps {
 function placeBeside(dialog: HTMLElement, anchor: string) {
   const button = document.getElementById(anchor)?.getBoundingClientRect();
   if (!button) return;
+  dialog.style.setProperty("--field", `${button.width}px`);
   const { left, top } = menuPlace(
     button,
     { width: dialog.offsetWidth, height: dialog.offsetHeight },
@@ -48,6 +49,8 @@ export function BottomSheet({ open, onClose, label, busy = false, anchor, childr
       setMounted(true);
       if (!dialog.open) dialog.showModal();
       if (anchor) placeBeside(dialog, anchor);
+      // Focus starts on what the sheet marks: a picker's chosen value, or its main button.
+      dialog.querySelector<HTMLElement>("[data-start]")?.focus();
       return;
     }
     if (!dialog.open) return;

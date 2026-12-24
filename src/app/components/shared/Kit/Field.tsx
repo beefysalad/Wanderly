@@ -32,21 +32,11 @@ export function FieldError({ message }: { message?: string | null }) {
   ) : null;
 }
 
-/** A labelled text, date or time input. */
+/** A labelled text input. Days, times and lists have their own fields in `pickers/`. */
 export function Field({ label, index, error, hint, ...input }: Shell & ComponentProps<"input">) {
   return (
     <FieldShell label={label} index={index} error={error} hint={hint}>
       <input autoComplete='off' aria-invalid={!!error} {...input} />
-    </FieldShell>
-  );
-}
-
-export function SelectField({ label, index, error, hint, children, ...select }: Shell & ComponentProps<"select">) {
-  return (
-    <FieldShell label={label} index={index} error={error} hint={hint}>
-      <select aria-invalid={!!error} {...select}>
-        {children}
-      </select>
     </FieldShell>
   );
 }

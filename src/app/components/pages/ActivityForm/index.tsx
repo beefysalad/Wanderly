@@ -1,10 +1,13 @@
 "use client";
 
+import { Controller } from "react-hook-form";
 import type { Activity, Trip } from "@/src/shared/types";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { FormPage } from "../../shared/AppShell/FormPage";
 import { Btn } from "../../shared/Kit/Button";
-import { Field, FieldError, FormDock, SelectField, TextField } from "../../shared/Kit/Field";
+import { Field, FieldError, FormDock, TextField } from "../../shared/Kit/Field";
+import { OptionField } from "../../shared/Kit/pickers/OptionField";
+import { TimeField } from "../../shared/Kit/pickers/TimeField";
 import { Title } from "../../shared/Kit/Title";
 import type { Back } from "../../shared/Kit/TopBar";
 import { ACTIVITY_TYPES } from "./activityTypes";
@@ -51,7 +54,11 @@ const ActivityForm = ({ mode, tripId, groupId, trip, back, activity, preSelected
   const isEditing = mode === "edit";
   const type = ACTIVITY_TYPES[selectedType ?? "general"];
   const isMove = selectedType === "flight" || selectedType === "transport";
-  const { register } = form;
+  const { control, register } = form;
+  const dayOptions = availableDates.map((date) => ({
+    value: date.toISOString().split("T")[0],
+    label: date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }),
+  }));
   const { errors } = form.formState;
 
   return (
@@ -75,16 +82,28 @@ const ActivityForm = ({ mode, tripId, groupId, trip, back, activity, preSelected
             {...register("location")}
           />
         )}
-        <SelectField label='Which day?' index={2} error={errors.date?.message} {...register("date")}>
-          {availableDates.map((date) => (
-            <option key={date.toISOString()} value={date.toISOString().split("T")[0]}>
-              {date.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
-            </option>
-          ))}
-        </SelectField>
+        <Controller
+          control={control}
+          name='date'
+          render={({ field, fieldState }) => (
+            <OptionField {...field} label='Which day?' index={2} options={dayOptions} error={fieldState.error?.message} />
+          )}
+        />
         <div className='pair'>
-          <Field label='Starts' index={3} type='time' error={errors.startTime?.message} {...register("startTime")} />
-          <Field label='Ends' index={3} type='time' error={errors.endTime?.message} {...register("endTime")} />
+          <Controller
+            control={control}
+            name='startTime'
+            render={({ field, fieldState }) => (
+              <TimeField {...field} label='Starts' index={3} error={fieldState.error?.message} />
+            )}
+          />
+          <Controller
+            control={control}
+            name='endTime'
+            render={({ field, fieldState }) => (
+              <TimeField {...field} label='Ends' index={3} error={fieldState.error?.message} />
+            )}
+          />
         </div>
         {isEditing ? <EditTransportFields form={form} onClear={handleSkipTransportation} /> : null}
         <TextField

@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { Controller } from "react-hook-form";
 import type { Activity, Budget } from "@/src/shared/types";
 import { Btn } from "../../shared/Kit/Button";
 import { ChipField } from "../../shared/Kit/ChipField";
 import { ConfirmSheet } from "../../shared/Kit/ConfirmSheet";
-import { AmountField, Field, FormDock, SelectField } from "../../shared/Kit/Field";
+import { AmountField, Field, FormDock } from "../../shared/Kit/Field";
+import { OptionField } from "../../shared/Kit/pickers/OptionField";
 import { CATEGORY_OPTIONS, categoryKey } from "../Expenses/expenseView";
 import { useBudgetForm } from "./useBudgetForm";
 
@@ -28,7 +30,7 @@ const PRICE_OPTIONS = [
 const BudgetForm = ({ tripId, groupId, activities, onSaved, budget, onDeleted }: BudgetFormProps) => {
   const { form, onSubmit, remove, isDeleting } = useBudgetForm({ tripId, groupId, budget, onSaved, onDeleted });
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const { register, setValue, watch } = form;
+  const { control, register, setValue, watch } = form;
   const { errors, isSubmitting } = form.formState;
 
   return (
@@ -56,14 +58,24 @@ const BudgetForm = ({ tripId, groupId, activities, onSaved, budget, onDeleted }:
         onChange={(price) => setValue("isBooked", price === "booked", { shouldDirty: true })}
       />
       {activities.length > 0 ? (
-        <SelectField label='Link to activity' index={4} {...register("activityId")}>
-          <option value=''>No activity linked</option>
-          {activities.map((activity) => (
-            <option key={activity.id} value={activity.id}>
-              {activity.title} ({new Date(activity.date).toLocaleDateString()})
-            </option>
-          ))}
-        </SelectField>
+        <Controller
+          control={control}
+          name='activityId'
+          render={({ field }) => (
+            <OptionField
+              {...field}
+              label='Link to activity'
+              index={4}
+              options={[
+                { value: "", label: "No activity linked" },
+                ...activities.map(({ id, title, date }) => ({
+                  value: id,
+                  label: `${title} (${new Date(date).toLocaleDateString()})`,
+                })),
+              ]}
+            />
+          )}
+        />
       ) : null}
       <FormDock>
         {budget ? (

@@ -1,8 +1,10 @@
-import type { UseFormReturn } from "react-hook-form";
+import { Controller, type UseFormReturn } from "react-hook-form";
 import type { Activity } from "@/src/shared/types";
 import { CATEGORY_OPTIONS, categoryKey } from "../../../pages/Expenses/expenseView";
 import { ChipField } from "../../Kit/ChipField";
-import { AmountField, Field, SelectField } from "../../Kit/Field";
+import { AmountField, Field } from "../../Kit/Field";
+import { DateField } from "../../Kit/pickers/DateField";
+import { OptionField } from "../../Kit/pickers/OptionField";
 import { formatActivityDisplay } from "../activityOptions";
 import type { TExpenseSchema } from "../expenseSchema";
 
@@ -55,29 +57,48 @@ export function DetailsStep({
               {...form.register("paidBy")}
             />
           ) : (
-            <SelectField label='Paid by' index={3} error={errors.paidBy?.message} {...form.register("paidBy")}>
-              {members.map((member) => (
-                <option key={member} value={member}>
-                  {getDisplayName(member)}
-                </option>
-              ))}
-            </SelectField>
+            <Controller
+              control={form.control}
+              name='paidBy'
+              render={({ field, fieldState }) => (
+                <OptionField
+                  {...field}
+                  label='Paid by'
+                  index={3}
+                  options={members.map((member) => ({ value: member, label: getDisplayName(member) }))}
+                  error={fieldState.error?.message}
+                />
+              )}
+            />
           )}
-          <Field label='When' index={3} type='date' error={errors.date?.message} {...form.register("date")} />
+          <Controller
+            control={form.control}
+            name='date'
+            render={({ field, fieldState }) => (
+              <DateField {...field} label='When' index={3} error={fieldState.error?.message} />
+            )}
+          />
         </div>
         <button type='button' className='lnk' onClick={() => onPaidByGuestChange(!paidByGuest)}>
           {paidByGuest ? "Pick a member instead" : "Someone without an account paid"}
         </button>
       </div>
       {activities.length > 0 ? (
-        <SelectField label='Link to activity' index={4} {...form.register("activityId")}>
-          <option value=''>No activity linked</option>
-          {activities.map((activity) => (
-            <option key={activity.id} value={activity.id}>
-              {formatActivityDisplay(activity)}
-            </option>
-          ))}
-        </SelectField>
+        <Controller
+          control={form.control}
+          name='activityId'
+          render={({ field }) => (
+            <OptionField
+              {...field}
+              label='Link to activity'
+              index={4}
+              options={[
+                { value: "", label: "No activity linked" },
+                ...activities.map((activity) => ({ value: activity.id, label: formatActivityDisplay(activity) })),
+              ]}
+            />
+          )}
+        />
       ) : null}
     </>
   );

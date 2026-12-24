@@ -1,6 +1,7 @@
-import type { UseFormReturn } from "react-hook-form";
+import { Controller, type UseFormReturn } from "react-hook-form";
 import { ChipField, type ChipOption } from "../../../shared/Kit/ChipField";
 import { Field } from "../../../shared/Kit/Field";
+import { TimeField } from "../../../shared/Kit/pickers/TimeField";
 import { TRANSPORTATION_MODES, type TActivitySchema, type TTransportationMode } from "../activitySchema";
 
 const MODE_LABEL: Record<TTransportationMode, string> = {
@@ -81,12 +82,12 @@ export function EditTransportFields({ form, onClear }: EditTransportFieldsProps)
       {mode && mode !== "walking" ? (
         <>
           <RouteFields form={form} isFlight={isFlight} />
-          <Field
-            label={isFlight ? "Departure time" : "Pickup time"}
-            index={2}
-            type='time'
-            error={form.formState.errors.pickupTime?.message}
-            {...form.register("pickupTime")}
+          <Controller
+            control={form.control}
+            name='pickupTime'
+            render={({ field, fieldState }) => (
+              <TimeField {...field} label={isFlight ? "Departure time" : "Pickup time"} index={2} error={fieldState.error?.message} />
+            )}
           />
         </>
       ) : null}

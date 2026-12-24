@@ -16,17 +16,6 @@ export function RisingTitle({ children }: { children: string }) {
   );
 }
 
-/** Paragraph that lights up word by word as it is scrolled past. */
-export function LitText({ children }: { children: string }) {
-  return (
-    <p data-light>
-      {children.split(" ").map((word, index) => (
-        <span key={index}>{word} </span>
-      ))}
-    </p>
-  );
-}
-
 /** Section title revealed from behind an edge. The inner span is what gets clipped, so the title stays observable. */
 export function MaskTitle({ children }: { children: ReactNode }) {
   return (

@@ -4,7 +4,7 @@ import { PageEnd } from "../../shared/Site/PageEnd";
 import { PageHero } from "../../shared/Site/PageHero";
 import { SitePage } from "../../shared/Site/SitePage";
 import { stagger } from "../../shared/Site/stagger";
-import { LitText, MaskTitle } from "../../shared/Site/text";
+import { MaskTitle } from "../../shared/Site/text";
 
 const HELPS = [
   {
@@ -34,13 +34,13 @@ const AboutComponent = () => {
         title='Built to make group trips actually enjoyable.'
         lead='Wanderly replaces scattered chats, stale spreadsheets and payment confusion with one clear place to plan, decide and travel together.'
       />
-      <section className='sec2 big3'>
+      <section className='sec2'>
         <div className='wrap'>
-          <LitText>
-            Group trip planning gets fragmented fast. Info disappears, tasks get duplicated, and money tracking turns
-            into guesswork. So keep it simple: one itinerary, one expense ledger, and one space where every member can
-            contribute without friction.
-          </LitText>
+          <MaskTitle>One itinerary. One ledger. One place.</MaskTitle>
+          <p className='lead gap' data-in='up'>
+            Group plans scatter fast: details disappear, two people book the same thing, and the money turns into
+            guesswork. Here everyone in the group sees the same plan and can add to it.
+          </p>
         </div>
       </section>
       <section className='sec2'>

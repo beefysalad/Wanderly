@@ -1,7 +1,10 @@
 import { Trash2 } from "lucide-react";
 import { WHATS_NEW_ICON_MAP, type WhatsNewFeature } from "@/src/app/config/whats-new";
 import { Btn } from "@/src/app/components/shared/Kit/Button";
-import { Field, SelectField, TextField } from "@/src/app/components/shared/Kit/Field";
+import { Field, TextField } from "@/src/app/components/shared/Kit/Field";
+import { OptionField } from "@/src/app/components/shared/Kit/pickers/OptionField";
+
+const ICON_OPTIONS = Object.keys(WHATS_NEW_ICON_MAP).map((name) => ({ value: name, label: name }));
 
 interface FeatureFieldsProps {
   number: number;
@@ -22,11 +25,7 @@ export function FeatureFields({ number, feature, onChange, onRemove }: FeatureFi
         value={feature.description}
         onChange={(event) => onChange("description", event.target.value)}
       />
-      <SelectField label='Icon' value={feature.icon} onChange={(event) => onChange("icon", event.target.value)}>
-        {Object.keys(WHATS_NEW_ICON_MAP).map((name) => (
-          <option key={name}>{name}</option>
-        ))}
-      </SelectField>
+      <OptionField label='Icon' value={feature.icon} onChange={(icon) => onChange("icon", icon)} options={ICON_OPTIONS} />
       <Btn small tone='line' icon={Trash2} onClick={onRemove}>
         Remove
       </Btn>

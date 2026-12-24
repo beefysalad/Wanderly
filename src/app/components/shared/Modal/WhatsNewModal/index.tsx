@@ -33,7 +33,9 @@ const WhatsNewModal = ({ open, onClose, features }: WhatsNewModalProps) => (
         );
       })}
     </div>
-    <Btn onClick={onClose}>Nice</Btn>
+    <Btn data-start onClick={onClose}>
+      Nice
+    </Btn>
   </BottomSheet>
 );
 
