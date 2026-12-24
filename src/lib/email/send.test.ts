@@ -30,7 +30,7 @@ describe("sendEmail", () => {
     expect(url).toBe("https://api.resend.com/emails");
     expect(init.headers.Authorization).toBe("Bearer re_test");
     expect(JSON.parse(init.body)).toMatchObject({
-      from: "Wanderly <hello@wanderly.quest>",
+      from: "Wanderly <noreply@wanderly.quest>",
       to: ["maya@x.com"],
       ...email,
     });

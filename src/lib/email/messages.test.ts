@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CONTACT_EMAIL } from "@/src/lib/app-info";
 import { passwordResetEmail, welcomeEmail } from "./messages";
 
 describe("passwordResetEmail", () => {
@@ -11,6 +12,10 @@ describe("passwordResetEmail", () => {
 });
 
 describe("welcomeEmail", () => {
+  it("says where to write, since nobody reads replies", () => {
+    expect(welcomeEmail("Maya").text).toContain(CONTACT_EMAIL);
+  });
+
   it.each([
     ["Maya Santos", "Welcome, Maya"],
     ["José", "Welcome, José"],

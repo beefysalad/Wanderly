@@ -1,4 +1,4 @@
-import { SITE_URL } from "@/src/lib/app-info";
+import { CONTACT_EMAIL, SITE_URL } from "@/src/lib/app-info";
 import { buildEmail, type EmailContent } from "./layout";
 
 export function passwordResetEmail(link: string): EmailContent {
@@ -31,7 +31,7 @@ export function welcomeEmail(name: string): EmailContent {
       "Your account is ready. Start a group, share its code with your friends, then plan the days and split the costs in one place.",
     ],
     button: { label: "Open Wanderly", url: `${SITE_URL}/dashboard` },
-    note: "Didn't sign up? Someone may have typed your address by mistake. Reply to this email and we'll remove the account.",
+    note: `Didn't sign up? Someone may have typed your address by mistake. Email ${CONTACT_EMAIL} and we'll remove the account.`,
   });
 }
 
