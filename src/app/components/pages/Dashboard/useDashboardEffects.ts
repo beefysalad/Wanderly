@@ -2,20 +2,20 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { User } from "firebase/auth";
 import { useJoinGroup } from "@/src/hooks/useGroups";
+import { logger } from "@/src/lib/logger";
+import { takeInvite } from "@/src/lib/pending-invite";
 import { queryKeys } from "@/src/hooks/queryKeys";
 import { useSocket } from "@/src/hooks/useSocket";
 import { useWhatsNew } from "@/src/hooks/useWhatsNew";
 
-/** Joins the group a visitor was invited to (the invite page parks the code in localStorage). */
+/** Joins the group a visitor was invited to when signing up didn't lead back to the invite page. */
 function useInviteAutoJoin() {
-  const joinGroup = useJoinGroup();
+  const { mutate: joinGroup } = useJoinGroup();
 
   useEffect(() => {
-    if (localStorage.getItem("fromInvite") === "true" && localStorage.getItem("groupCode")) {
-      joinGroup.mutateAsync({ groupCode: localStorage.getItem("groupCode")! });
-      localStorage.removeItem("fromInvite");
-      localStorage.removeItem("groupCode");
-    }
+    const groupCode = takeInvite();
+    if (!groupCode) return;
+    joinGroup({ groupCode }, { onError: (error) => logger.warn("Couldn't join the invited group", error) });
   }, [joinGroup]);
 }
 
