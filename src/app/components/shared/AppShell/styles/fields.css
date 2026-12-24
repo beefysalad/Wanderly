@@ -1,0 +1,77 @@
+/* Flat colour fields. */
+:where(.app) .split2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px
+}
+
+:where(.app) .split2>:nth-child(3):last-child {
+    grid-column: 1/-1
+}
+
+:where(.app) .split2.g>:only-child {
+    grid-column: 1/-1
+}
+
+:where(.app) .field {
+    border-radius: 26px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    min-height: 126px;
+    transition: transform .5s var(--ease);
+    position: relative;
+    overflow: hidden
+}
+
+:where(.app) .field>span {
+    font-weight: 500;
+    font-size: 15px
+}
+
+:where(.app) .field b {
+    font: 700 clamp(33px,8.6vw,56px)/1 var(--disp);
+    letter-spacing: -.045em;
+    margin-top: auto;
+    padding-top: 12px;
+    font-variant-numeric: tabular-nums
+}
+
+:where(.app) .field b.sm {
+    font-size: clamp(22px,5.4vw,30px);
+    letter-spacing: -.03em
+}
+
+:where(.app) .field small {
+    font-size: 14px;
+    opacity: .86
+}
+
+:where(.app) .f-orange {
+    background: var(--orange);
+    color: var(--ink)
+}
+
+:where(.app) .f-amber {
+    background: var(--amber);
+    color: var(--ink)
+}
+
+:where(.app) .f-blue {
+    background: var(--blue)
+}
+
+:where(.app) .f-paper {
+    background: var(--paper);
+    color: var(--navy)
+}
+
+:where(.app) .f-deep {
+    background: var(--deep)
+}
+
+:where(.app) .f-deep .stack .av {
+    box-shadow: 0 0 0 2.5px var(--deep)
+}

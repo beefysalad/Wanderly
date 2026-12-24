@@ -1,0 +1,265 @@
+/* Laptops and up, then very small phones. */
+@media (min-width:900px) {
+    :where(.app) .shell {
+        display: grid;
+        grid-template-columns: 236px minmax(0,1fr)
+    }
+    :where(.app) .tabbar {
+        display: none
+    }
+    :where(.app) .view {
+        padding-bottom: 60px
+    }
+    :where(.app) .side {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        padding: 22px 14px;
+        view-transition-name: side;
+        background: var(--navy)
+    }
+    :where(.app) .side .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 700 22px var(--disp);
+        padding: 0 12px 20px
+    }
+    :where(.app) .side a:not(.logo),
+:where(.app) .side button {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 46px;
+        padding: 0 14px;
+        border-radius: 99px;
+        font-weight: 600;
+        color: var(--soft);
+        transition: background .3s,color .3s;
+        white-space: nowrap
+    }
+    :where(.app) .side a:not(.logo):hover {
+        background: var(--deep)
+    }
+    :where(.app) .side a[aria-current] {
+        background: var(--amber) !important;
+        color: var(--ink)
+    }
+    :where(.app) .side .new {
+        background: var(--orange);
+        color: var(--ink);
+        margin: 12px 0;
+        justify-content: center
+    }
+    :where(.app) .side h3 {
+        font-size: 15px;
+        color: var(--mute);
+        padding: 14px 14px 4px
+    }
+    :where(.app) .side .sw2 {
+        width: 26px;
+        height: 26px;
+        border-radius: 9px
+    }
+    :where(.app) .side .me {
+        margin-top: auto
+    }
+    :where(.app) .side .gn {
+        overflow: hidden;
+        text-overflow: ellipsis
+    }
+    :where(.app) .view.bare,
+:where(.app) .shell.solo {
+        display: block
+    }
+    :where(.app) .shell.solo .side {
+        display: none
+    }
+    :where(.app) .view:has(.onb) {
+        min-height: 0
+    }
+    :where(.app) .obb,
+:where(.app) .obf {
+        margin: 0;
+        width: min(860px,72%)
+    }
+    :where(.app) .onb>.pic {
+        inset: 0 0 0 36%
+    }
+    :where(.app) .onb>.scene>div {
+        bottom: -50%
+    }
+    :where(.app) .onb>.shade,
+:where(.app) .onb.t>.shade {
+        background: linear-gradient(90deg,var(--navy) 36%,#02061799 52%,#02061700 70%)
+    }
+    :where(.app) .hero>.scene>div {
+        bottom: -46%
+    }
+    :where(.app) .top .logo {
+        visibility: hidden
+    }
+    :where(.app) .hero,
+:where(.app) .slab {
+        margin: 14px var(--gut) 0;
+        border-radius: 36px
+    }
+    :where(.app) .hero {
+        height: min(56vh,480px)
+    }
+    :where(.app) .hero.tall {
+        height: min(66vh,600px)
+    }
+    :where(.app) .hero .htxt,
+:where(.app) .slab .htxt {
+        left: 36px;
+        right: 36px;
+        bottom: 32px
+    }
+    :where(.app) .top.over {
+        padding: 0 calc(var(--gut) + 18px);
+        margin-top: 0;
+        transform: translateY(14px)
+    }
+    :where(.app) .top.over.on {
+        transform: none
+    }
+    :where(.app) .split2 {
+        grid-template-columns: repeat(3,1fr)
+    }
+    :where(.app) .split2>:nth-child(3):last-child {
+        grid-column: auto
+    }
+    :where(.app) .split2.g>:nth-child(2):last-child {
+        grid-column: span 2
+    }
+    :where(.app) .field {
+        padding: 22px;
+        min-height: 150px
+    }
+    :where(.app) .two {
+        grid-template-columns: 1fr 1fr;
+        gap: 48px
+    }
+    :where(.app) .gcard {
+        height: 330px
+    }
+    :where(.app) .stackg {
+        grid-template-columns: repeat(auto-fill,minmax(300px,1fr))
+    }
+    :where(.app) .stackg .gcard {
+        position: relative;
+        top: 0;
+        height: 400px
+    }
+    :where(.app) .stackg .gt strong {
+        font-size: 38px
+    }
+    :where(.app) .ticks {
+        grid-template-columns: repeat(auto-fit,minmax(400px,1fr))
+    }
+    :where(.app) .pager section {
+        flex: 0 0 min(400px,46%)
+    }
+    :where(.app) .strip button {
+        max-width: 104px;
+        flex-grow: 0;
+        flex-basis: 96px
+    }
+    :where(.app) .tl {
+        grid-template-columns: repeat(auto-fit,minmax(330px,1fr))
+    }
+    :where(.app) .xgrid {
+        grid-template-columns: 1.25fr 1fr;
+        gap: 40px
+    }
+    :where(.app) .people {
+        grid-template-columns: repeat(auto-fill,minmax(210px,1fr))
+    }
+    :where(.app) .types {
+        grid-template-columns: repeat(4,1fr)
+    }
+    :where(.app) .maker {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        align-items: start
+    }
+    :where(.app) .maker .preview {
+        height: min(80vh,680px);
+        margin-right: 0
+    }
+    :where(.app) .maker .vibes {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(auto-fill,minmax(96px,1fr));
+        margin: 0;
+        padding: 0
+    }
+    :where(.app) .dock {
+        position: static;
+        background: none;
+        padding: 26px var(--gut);
+        max-width: 1240px;
+        margin: auto
+    }
+    :where(.app) .dock .btn {
+        flex: none !important
+    }
+    :where(.app) .dock.in {
+        margin: 0;
+        padding: 6px 0;
+        position: static
+    }
+    :where(.app) .empty {
+        grid-template-columns: 1fr 1fr
+    }
+    :where(.app) .empty .pic {
+        height: auto;
+        min-height: 300px
+    }
+    :where(.app) .empty>div:last-child {
+        padding: 36px
+    }
+    :where(.app) .tkt {
+        padding: 48px 44px
+    }
+    :where(.app) .tkt.split {
+        grid-template-columns: 1fr 1fr
+    }
+    :where(.app) .tkt.split .pic {
+        height: 100%;
+        min-height: 380px
+    }
+    :where(.app) .choices {
+        grid-template-columns: repeat(3,1fr)
+    }
+    :where(.app) .tour {
+        grid-template-columns: repeat(3,1fr)
+    }
+    :where(.app) .two2 {
+        grid-template-columns: 1fr 1fr
+    }
+    :where(.app) .obb {
+        align-content: center
+    }
+    :where(.app) .sheet {
+        bottom: auto;
+        top: 12vh;
+        border-radius: 32px;
+        max-height: 76vh
+    }
+}
+
+@media (max-width:420px) {
+    :where(.app) .tick {
+        grid-template-columns: 30% 1fr
+    }
+    :where(.app) .orow .btn.s {
+        padding: 0 12px
+    }
+    :where(.app) .chips button {
+        padding: 0 14px
+    }
+}

@@ -1,7 +1,8 @@
+import { useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/src/lib/axios";
 import type { Group } from "@/src/shared/types";
-import { getGuestSession } from "@/src/lib/guest-session";
+import { isGuest } from "@/src/lib/guest-session";
 import { queryKeys } from "./queryKeys";
 
 interface GroupsResponse {
@@ -65,11 +66,15 @@ export function useGroup(groupId: string | null) {
   });
 }
 
+/** The guest session doesn't change while a guest page is open. */
+const subscribeToNothing = () => () => {};
+
 /**
  * Query hook to fetch a group as a guest (with polling for real-time updates)
  */
 export function useGroupAsGuest(groupId: string | null) {
-  const guestSession = getGuestSession();
+  // The server can't see the session, so the first render assumes there is one and shows "loading", not "not found".
+  const hasSession = useSyncExternalStore(subscribeToNothing, isGuest, () => true);
 
   return useQuery<Group>({
     queryKey: queryKeys.groups.guest(groupId),
@@ -78,7 +83,7 @@ export function useGroupAsGuest(groupId: string | null) {
       const response = await api.get<Group>(`/groups/${groupId}/guest`);
       return response.data;
     },
-    enabled: !!groupId && !!guestSession,
+    enabled: !!groupId && hasSession,
     // Polling removed - using Socket.IO for real-time updates
   });
 }

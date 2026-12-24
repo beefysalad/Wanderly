@@ -48,34 +48,32 @@ describe("memberStatus", () => {
 
 describe("paidBack", () => {
   it("counts confirmed payments among the people who owe the payer", () => {
-    expect(paidBack(exp({ paidMembers: ["rc@x.com"] }))).toEqual({ done: 1, total: 2, percent: 50 });
-    expect(paidBack(exp({ splits: [{ member: "mj@x.com", shareAmount: 100 }] }))).toEqual({ done: 0, total: 0, percent: 100 });
-    expect(paidBack(exp({ splits: [] }))).toEqual({ done: 0, total: 0, percent: 100 });
+    expect(paidBack(exp({ paidMembers: ["rc@x.com"] }))).toEqual({ done: 1, total: 2, share: 0.5, amount: 33.33 });
+    expect(paidBack(exp({ splits: [{ member: "mj@x.com", shareAmount: 100 }] }))).toEqual({ done: 0, total: 0, share: 1, amount: 0 });
+    expect(paidBack(exp({ splits: [] }))).toEqual({ done: 0, total: 0, share: 1, amount: 0 });
   });
 });
 
 describe("shareBox", () => {
-  it("tells the payer what is still to collect, to the centavo", () => {
+  it("tells the payer what is still to come back, to the centavo", () => {
     expect(shareBox(paidByMe(), me, "you")).toMatchObject({ title: "You paid", amount: "₱100", canMark: false });
-    expect(shareBox(paidByMe(), me, "you").note).toBe("₱66.66 still to collect from 2 people.");
-    expect(shareBox(paidByMe({ paidMembers: ["mj@x.com"] }), me, "you").note).toBe("₱33.33 still to collect from 1 person.");
+    expect(shareBox(paidByMe(), me, "you").note).toBe("₱66.66 still to come back");
     expect(shareBox(paidByMe({ paidMembers: ["mj@x.com", "rc@x.com"] }), me, "you").note).toBe("Everyone has paid you back.");
   });
 
-  it("offers 'I've paid' only while your share is unpaid", () => {
-    expect(shareBox(exp(), me, "MJ")).toMatchObject({ amount: "₱33.33", canMark: true });
-    expect(shareBox(exp(), me, "MJ").note).toBe("Send it to MJ via GCash, then let them know here.");
-    expect(shareBox(exp({ pendingPayments: [me] }), me, "MJ")).toMatchObject({ canMark: false });
-    expect(shareBox(exp({ paidMembers: [me] }), me, "MJ").note).toBe("Settled. MJ confirmed your payment.");
+  it("offers 'I've paid' only while your share is unpaid or was rejected", () => {
+    expect(shareBox(exp(), me, "MJ")).toMatchObject({ amount: "₱33.33", note: "Pay MJ, then mark it here.", canMark: true });
+    expect(shareBox(exp({ paymentStatusMap: { [me]: "rejected" } }), me, "MJ").canMark).toBe(true);
+    expect(shareBox(exp({ pendingPayments: [me] }), me, "MJ")).toMatchObject({ note: "Waiting for MJ to confirm.", canMark: false });
+    expect(shareBox(exp({ paidMembers: [me] }), me, "MJ")).toMatchObject({ note: "All settled.", canMark: false });
   });
 
   it("says so when you aren't in the split, including when nobody is", () => {
-    expect(shareBox(exp({ splits: onlyRc }), me, "MJ")).toMatchObject({ title: "Not in this split", canMark: false });
-    expect(shareBox(exp({ splits: [] }), me, "MJ")).toMatchObject({ title: "Not in this split", canMark: false });
+    expect(shareBox(exp({ splits: onlyRc }), me, "MJ")).toMatchObject({ note: "You are not in this split.", canMark: false });
+    expect(shareBox(exp({ splits: [] }), me, "MJ")).toMatchObject({ note: "You are not in this split.", canMark: false });
   });
 
-  it("shows the same amounts as the expense list", () => {
-    expect(expenseStatusLine(exp(), me).text).toBe(`You owe ${shareBox(exp(), me, "MJ").amount}`);
-    expect(expenseStatusLine(paidByMe(), me).text).toBe(`You're owed ${shareBox(paidByMe(), me, "you").note.split(" ")[0]}`);
+  it("shows the same amount as the expense list", () => {
+    expect(expenseStatusLine(exp(), me, "MJ").text).toBe(`You owe ${shareBox(exp(), me, "MJ").amount}`);
   });
 });

@@ -2,20 +2,19 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useDeleteGroup, useLeaveGroup } from "@/src/hooks/useGroups";
-import { useNavigationLoading } from "@/src/hooks/useNavigationLoading";
 import { logger } from "@/src/lib/logger";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { copyToClipboard } from "@/src/lib/utils/clipboard";
 import type { Group } from "@/src/shared/types";
 
-type GroupModal = "edit" | "leave" | "delete";
+type GroupModal = "menu" | "edit" | "leave" | "delete";
 
-/** Everything the group page can do to its group, and which dialog is open. */
+/** Everything the group page can do to its group, and which sheet is open. */
 export function useGroupActions(group: Group | null) {
   const router = useRouter();
   const [modal, setModal] = useState<GroupModal | null>(null);
   const leaveGroup = useLeaveGroup();
   const deleteGroup = useDeleteGroup();
-  const { isNavigating, withNavigation } = useNavigationLoading();
 
   const closeModal = () => setModal(null);
 
@@ -39,13 +38,12 @@ export function useGroupActions(group: Group | null) {
   const exitGroup = async (action: (groupId: string) => Promise<void>, failure: string) => {
     if (!group) return;
     try {
-      await withNavigation(async () => {
-        await action(group.id);
-        closeModal();
-        router.push("/groups");
-      });
+      await action(group.id);
+      closeModal();
+      router.push("/groups");
     } catch (error) {
       logger.error(failure, error);
+      toast.error(apiErrorMessage(error, failure));
     }
   };
 
@@ -59,7 +57,6 @@ export function useGroupActions(group: Group | null) {
     remove: () => exitGroup(deleteGroup.mutateAsync, "Failed to delete group"),
     isLeaving: leaveGroup.isPending,
     isDeleting: deleteGroup.isPending,
-    isNavigating,
   };
 }
 

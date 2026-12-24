@@ -1,19 +1,18 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef } from "react";
 import type { User } from "@/src/shared/types";
-import { GridBackdrop } from "../../../shared/Site/GridBackdrop";
-import { EASE } from "../../../shared/Site/motion";
+import { cn } from "@/src/lib/utils";
+import { Btn } from "../../../shared/Kit/Button";
+import { WipeScene } from "../../../shared/Kit/WipeScene";
 import { ActionStep } from "./components/ActionStep";
-import { CrewStep } from "./components/CrewStep";
-import { DnaStep } from "./components/DnaStep";
+import { Choices } from "./components/Choices";
 import { IdentityStep } from "./components/IdentityStep";
+import { StepHeading } from "./components/StepHeading";
 import { TutorialStep } from "./components/TutorialStep";
-import { WelcomeStep } from "./components/WelcomeStep";
-import { WizardBottomBar } from "./components/WizardBottomBar";
-import { WizardTopBar } from "./components/WizardTopBar";
-import { showsBottomBar } from "./onboardingSteps";
+import { WizardTop } from "./components/WizardTop";
+import { CREWS, VIBES } from "./onboardingOptions";
+import { continueLabel, isTallStep, stepScheme } from "./onboardingSteps";
 import { useOnboardingWizard } from "./useOnboardingWizard";
 
 interface OnboardingWizardProps {
@@ -21,74 +20,68 @@ interface OnboardingWizardProps {
   onComplete: () => void;
 }
 
-const OnboardingWizard = ({ user, onComplete }: OnboardingWizardProps) => {
+/** The first visit: six short steps, each with its own landscape. Takes over the whole screen. */
+export default function OnboardingWizard({ user, onComplete }: OnboardingWizardProps) {
   const wizard = useOnboardingWizard(user, onComplete);
-  const { step } = wizard;
-  const scroller = useRef<HTMLDivElement>(null);
-  const firstName = (wizard.displayName || user.name || "").trim().split(" ")[0] || "traveler";
+  const { step, isSubmitting } = wizard;
+  const label = continueLabel(step);
+  const body = useRef<HTMLDivElement>(null);
+  const shown = useRef(step);
 
-  // A new step starts at the top, as it would on a fresh page.
+  // A new step starts at the top, and screen readers hear its heading.
   useEffect(() => {
-    scroller.current?.scrollTo({ top: 0 });
+    if (shown.current === step) return;
+    shown.current = step;
+    window.scrollTo({ top: 0 });
+    body.current?.querySelector("h1")?.focus({ preventScroll: true });
   }, [step]);
 
   return (
-    <div className='fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#020617] font-[family-name:var(--font-geist-sans)] leading-[normal] text-[#f8fafc]'>
-      <GridBackdrop position='absolute' />
-      <WizardTopBar step={step} />
-
-      <div ref={scroller} className='@container relative z-[1] min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]'>
-        <div className='flex min-h-full flex-col justify-center px-[clamp(20px,5cqw,64px)] py-[clamp(28px,5cqw,56px)]'>
-          <AnimatePresence mode='wait'>
-            <motion.div
-              key={step}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.3, ease: EASE }}
-            >
-              {step === "WELCOME" && (
-                <WelcomeStep firstName={firstName} onBegin={() => wizard.setStep("IDENTITY")} />
-              )}
-              {step === "IDENTITY" && (
-                <IdentityStep
-                  displayName={wizard.displayName}
-                  imageUrl={wizard.imageUrl}
-                  bucketList={wizard.bucketList}
-                  setBucketList={wizard.setBucketList}
-                  uploadError={wizard.uploadError}
-                  isUploading={wizard.isUploading}
-                  handleImageUpload={wizard.handleImageUpload}
-                  fileInputRef={wizard.fileInputRef}
-                />
-              )}
-              {step === "DNA" && <DnaStep selectedVibes={wizard.selectedVibes} toggleVibe={wizard.toggleVibe} />}
-              {step === "CREW" && (
-                <CrewStep selectedCrew={wizard.selectedCrew} setSelectedCrew={wizard.setSelectedCrew} />
-              )}
-              {step === "TUTORIAL" && <TutorialStep />}
-              {step === "ACTION" && (
-                <ActionStep
-                  handleCompleteOnboarding={wizard.handleCompleteOnboarding}
-                  isSubmitting={wizard.isSubmitting}
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </div>
+    <div className={cn("onb", isTallStep(step) && "t")}>
+      <WipeScene scheme={stepScheme(step)} />
+      <div className='shade' />
+      <WizardTop step={step} disabled={isSubmitting} onSkip={() => void wizard.handleCompleteOnboarding()} />
+      <div ref={body} key={step} className={cn("obb", wizard.goingBack ? "goL" : "goR")}>
+        {step === "WELCOME" ? (
+          <StepHeading
+            title='Welcome to Wanderly'
+            lead="Four quick things and you're in. It takes about a minute, and you can change all of it later."
+          />
+        ) : null}
+        {step === "IDENTITY" ? <IdentityStep wizard={wizard} colorKey={user.email} /> : null}
+        {step === "DNA" ? (
+          <>
+            <StepHeading title='How do you travel?' lead='Pick as many as you like.' />
+            <Choices options={VIBES} isPicked={(id) => wizard.selectedVibes.includes(id)} onPick={wizard.toggleVibe} />
+          </>
+        ) : null}
+        {step === "CREW" ? (
+          <>
+            <StepHeading title='Who comes along?' lead='Pick the usual crew.' />
+            <Choices options={CREWS} isPicked={(id) => wizard.selectedCrew === id} onPick={wizard.setSelectedCrew} />
+          </>
+        ) : null}
+        {step === "TUTORIAL" ? <TutorialStep /> : null}
+        {step === "ACTION" ? <ActionStep disabled={isSubmitting} onChoose={wizard.handleCompleteOnboarding} /> : null}
       </div>
-
-      {showsBottomBar(step) ? (
-        <WizardBottomBar
-          step={step}
-          enabled={wizard.continueEnabled}
-          isSubmitting={wizard.isSubmitting}
-          onBack={wizard.goBack}
-          onContinue={wizard.proceed}
-        />
-      ) : null}
+      <div className='obf'>
+        {step === "WELCOME" ? (
+          <span />
+        ) : (
+          <Btn tone='line' disabled={isSubmitting} onClick={wizard.goBack}>
+            Back
+          </Btn>
+        )}
+        {label ? (
+          <Btn disabled={!wizard.continueEnabled} onClick={wizard.proceed}>
+            {isSubmitting ? "Saving…" : label}
+          </Btn>
+        ) : (
+          <Btn tone='line' disabled={isSubmitting} onClick={() => void wizard.handleCompleteOnboarding()}>
+            Go to home
+          </Btn>
+        )}
+      </div>
     </div>
   );
-};
-
-export default OnboardingWizard;
+}

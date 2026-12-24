@@ -1,26 +1,37 @@
 "use client";
 
+import { SoloPage } from "../../shared/AppShell/SoloPage";
+import { BtnLink } from "../../shared/Kit/Button";
+import { EmptyCard } from "../../shared/Kit/EmptyCard";
 import LoadingState from "../../shared/LoadingState";
 import { InviteCard } from "./InviteCard";
-import { InviteError } from "./InviteError";
-import { InviteFrame } from "./InviteFrame";
 import { useInviteJoin } from "./useInviteJoin";
 
 const Invite = ({ groupCode }: { groupCode: string }) => {
   const { error, joining } = useInviteJoin(groupCode);
 
-  return (
-    <InviteFrame>
-      {joining ? (
-        <div className='bg-slate-900/50 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/5 p-8 max-w-md'>
+  if (joining) {
+    return (
+      <SoloPage>
+        <div className='body'>
           <LoadingState />
         </div>
-      ) : error ? (
-        <InviteError message={error} />
-      ) : (
-        <InviteCard groupCode={groupCode} />
-      )}
-    </InviteFrame>
+      </SoloPage>
+    );
+  }
+
+  return (
+    <SoloPage>
+      <div className='joinp inv'>
+        {error ? (
+          <EmptyCard scheme='red' title="This invite didn't work" body={error} role='alert'>
+            <BtnLink href='/dashboard'>Go to the dashboard</BtnLink>
+          </EmptyCard>
+        ) : (
+          <InviteCard groupCode={groupCode} />
+        )}
+      </div>
+    </SoloPage>
   );
 };
 

@@ -40,17 +40,3 @@ export function getMemberAvatarFromLog(
 
   return undefined;
 }
-
-export function getMemberInitialsFromLog(log: PaymentLog, type: PaymentLogSide): string {
-  const nameOrEmail = type === "payer" ? log.payer : log.payee;
-  // If it looks like an email, use first 2 chars
-  if (nameOrEmail.includes("@")) {
-    return nameOrEmail.substring(0, 2).toUpperCase();
-  }
-  // Otherwise use first letter of each word or first 2 chars
-  const parts = nameOrEmail.split(" ");
-  if (parts.length > 1) {
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
-  return nameOrEmail.substring(0, 2).toUpperCase();
-}

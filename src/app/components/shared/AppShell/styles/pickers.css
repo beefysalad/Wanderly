@@ -1,0 +1,231 @@
+/* The app's own day, time and list pickers. */
+:where(.app) .pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 1.5px solid #475569;
+  border-radius: 18px;
+  background: var(--deep);
+  font-weight: 500;
+  font-size: 17px;
+  text-align: left;
+  transition: border-color 0.25s;
+}
+
+:where(.app) .pick:hover {
+  border-color: #64748b;
+}
+
+:where(.app) .pick.bad {
+  border-color: #f87171;
+}
+
+:where(.app) .pick span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:where(.app) .pick.none span {
+  color: #7d8694;
+}
+
+:where(.app) .pick .ic {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  color: var(--mute);
+}
+
+:where(.app) .fl .sheet h2 {
+  color: var(--paper);
+}
+
+:where(.app) .pcal .calhead strong {
+  font: 700 20px var(--disp);
+}
+
+:where(.app) .pcal .calhead .rnd,
+:where(.app) .ptime .rnd {
+  background: #f8fafc14;
+}
+
+:where(.app) .pcal .days > * {
+  width: 100%;
+  height: 44px;
+}
+
+:where(.app) .pcal .days button {
+  border-radius: 14px;
+}
+
+:where(.app) .pcal .days button:hover:not(:disabled) {
+  background: #f8fafc14;
+}
+
+:where(.app) .pcal .days button:disabled {
+  color: #475569;
+}
+
+:where(.app) .pcal .days .today {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+:where(.app) .pcal .days .in {
+  background: #fbbf2426;
+  border-radius: 0;
+}
+
+:where(.app) .pcal .days [aria-pressed="true"],
+:where(.app) .pcal .days [aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--amber);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+:where(.app) .ptime {
+  display: grid;
+  gap: 10px;
+}
+
+:where(.app) .ptime .now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+:where(.app) .ptime .now strong {
+  font: 700 32px/1.1 var(--disp);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(.app) .ptime .rnd:disabled {
+  opacity: 0.4;
+}
+
+:where(.app) .ptime .cap {
+  margin-top: 4px;
+  color: var(--mute);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+:where(.app) .halves,
+:where(.app) .nums {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+:where(.app) .nums {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+:where(.app) :is(.halves, .nums) button {
+  text-align: center;
+  min-height: 44px;
+  border-radius: 14px;
+  background: #f8fafc0d;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.2s;
+}
+
+:where(.app) :is(.halves, .nums) button:hover {
+  background: #f8fafc1f;
+}
+
+:where(.app) :is(.halves, .nums) [aria-pressed="true"],
+:where(.app) :is(.halves, .nums) [aria-pressed="true"]:hover {
+  background: var(--amber);
+  color: var(--ink);
+}
+
+:where(.app) .ptime .row {
+  margin-top: 8px;
+}
+
+:where(.app) .opts .mi {
+  text-align: left;
+}
+
+:where(.app) .opts .mi span {
+  flex: 1;
+}
+
+:where(.app) .opts .mi[aria-pressed="true"] {
+  color: var(--amber);
+}
+
+@media (min-width: 900px) {
+  :where(.app) .sheet.menu:has(.pcal, .ptime) {
+    width: 344px;
+    padding: 18px;
+  }
+
+  :where(.app) .sheet.menu:has(.opts) {
+    width: max(290px, var(--field, 290px));
+    max-height: min(340px, 100vh - var(--top, 12vh) - 12px);
+  }
+
+  :where(.app) .sheet.menu .nums button,
+  :where(.app) .sheet.menu .halves button {
+    min-height: 38px;
+  }
+
+  :where(.app) .sheet.menu .pcal .days > * {
+    height: 40px;
+  }
+}
+
+/* A browser scrollbar would cut across a sheet's round corners. */
+:where(.app) .sheet {
+  scrollbar-width: none;
+}
+
+/* The news scrolls between its title and its button, which stay in view. */
+:where(.app) .sheet[open]:has(.news) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:where(.app) .sheet:has(.news) > * {
+  flex: none;
+}
+
+:where(.app) .sheet:has(.news) > .pic {
+  height: 128px;
+}
+
+:where(.app) .sheet > .news {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-right: -14px;
+  padding-right: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #475569 transparent;
+}
+
+:where(.app) .sheet > .news + .btn {
+  margin-top: 18px;
+}
+
+@media (min-width: 900px) {
+  :where(.app) .sheet.menu .opts {
+    max-height: 320px;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #475569 transparent;
+  }
+}

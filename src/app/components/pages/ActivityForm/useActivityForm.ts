@@ -4,10 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { useCreateActivity, useUpdateActivity } from "@/src/hooks/useActivities";
 import type { Activity, Trip } from "@/src/shared/types";
+import type { ActivityType } from "./activityTypes";
 import { activitySchema, type TActivitySchema } from "./activitySchema";
 import { buildCreatePayload, buildUpdatePayload, getAvailableDates } from "./activityFormHelpers";
 
-export type ActivityType = "general" | "flight" | "transport" | "accommodation" | "food";
 
 interface IUseActivityFormArgs {
   mode: "add" | "edit";
@@ -24,7 +24,6 @@ interface IUseActivityFormArgs {
 /** Shared add/edit activity form logic: the react-hook-form instance, the type-picker step (add only), and submit. */
 export function useActivityForm({ mode, tripId, groupId, trip, activity, preSelectedDate, onSuccess }: IUseActivityFormArgs) {
   const [error, setError] = useState<string | null>(null);
-  const [currentStep, setCurrentStep] = useState<number>(mode === "edit" ? 2 : 1);
   const [selectedType, setSelectedType] = useState<ActivityType | null>(null);
   const [isNavigating, setIsNavigating] = useState(false);
 
@@ -103,10 +102,9 @@ export function useActivityForm({ mode, tripId, groupId, trip, activity, preSele
       form.setValue("transportationMode", undefined);
     }
 
-    setCurrentStep(2);
   };
 
-  const handleBackToType = () => setCurrentStep(1);
+  const handleBackToType = () => setSelectedType(null);
 
   const handleSkipTransportation = () => {
     form.setValue("transportationMode", undefined);
@@ -139,10 +137,8 @@ export function useActivityForm({ mode, tripId, groupId, trip, activity, preSele
   return {
     form,
     error,
-    currentStep,
     selectedType,
     availableDates,
-    isNavigating,
     isSaving: createActivity.isPending || updateActivity.isPending || isNavigating,
     handleTypeSelect,
     handleBackToType,

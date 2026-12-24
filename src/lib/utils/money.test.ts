@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeShares, formatPeso, formatPesoExact, fromCents, pesoAmountSchema, toCents } from "./money";
+import { computeShares, formatPeso, formatPesoExact, formatPesoTidy, fromCents, pesoAmountSchema, toCents } from "./money";
 
 describe("formatPeso", () => {
   it("rounds to whole pesos and groups thousands", () => {
@@ -83,5 +83,13 @@ describe("computeShares", () => {
     expect(() => computeShares(33.5, trio)).toThrow(RangeError);
     expect(() => computeShares(-100, trio)).toThrow(RangeError);
     expect(() => computeShares(Number.NaN, trio)).toThrow(RangeError);
+  });
+});
+
+describe("formatPesoTidy", () => {
+  it("shows centavos only when there are some", () => {
+    expect(formatPesoTidy(900)).toBe("₱900");
+    expect(formatPesoTidy(1780.4)).toBe("₱1,780.40");
+    expect(formatPesoTidy(0.1 + 0.2 - 0.3)).toBe("₱0");
   });
 });
