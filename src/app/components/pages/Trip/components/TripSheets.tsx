@@ -5,6 +5,8 @@ import { StatusPill } from "../../../shared/Cards/StatusPill";
 import { BottomSheet } from "../../../shared/Kit/BottomSheet";
 import { ConfirmSheet } from "../../../shared/Kit/ConfirmSheet";
 import { SheetItem } from "../../../shared/Kit/SheetItem";
+import { ItineraryImageSheet } from "../poster/ItineraryImageSheet";
+import type { ItineraryImage } from "../poster/useItineraryImage";
 import type { TripActions } from "../useTripActions";
 
 interface TripSheetsProps {
@@ -13,11 +15,12 @@ interface TripSheetsProps {
   /** The trip's creator, or the group owner once the creator's account is deleted. */
   canDelete: boolean;
   actions: TripActions;
+  image: ItineraryImage;
 }
 
 /** The trip's actions, its status, and the question before deleting it. At most one sheet is open. */
-export function TripSheets({ trip, editHref, canDelete, actions }: TripSheetsProps) {
-  const { sheet, openSheet, closeSheet, isExporting, exportSchedule } = actions;
+export function TripSheets({ trip, editHref, canDelete, actions, image }: TripSheetsProps) {
+  const { sheet, openSheet, closeSheet, isExporting, exportCalendar } = actions;
   const status = getTripStatus(trip.status).key;
 
   return (
@@ -27,10 +30,17 @@ export function TripSheets({ trip, editHref, canDelete, actions }: TripSheetsPro
         <SheetItem icon={Pencil} href={editHref} onClick={closeSheet}>
           Edit trip
         </SheetItem>
-        <SheetItem icon={ImageIcon} disabled={isExporting} onClick={() => exportSchedule("png")}>
+        <SheetItem
+          icon={ImageIcon}
+          disabled={image.busy}
+          onClick={() => {
+            closeSheet();
+            void image.make();
+          }}
+        >
           Save itinerary as an image
         </SheetItem>
-        <SheetItem icon={Calendar} disabled={isExporting} onClick={() => exportSchedule("ics")}>
+        <SheetItem icon={Calendar} disabled={isExporting} onClick={exportCalendar}>
           Add to my calendar
         </SheetItem>
         {canDelete ? (
@@ -55,6 +65,7 @@ export function TripSheets({ trip, editHref, canDelete, actions }: TripSheetsPro
           </button>
         ))}
       </BottomSheet>
+      <ItineraryImageSheet image={image} />
       <ConfirmSheet
         open={sheet === "delete"}
         title='Delete this trip?'

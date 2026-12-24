@@ -7,6 +7,10 @@ const TIMES = {
     sky: ["#0b1437", "#7c2d12", "#f97316"], sun: ["#fde68a", "#fb923c"], sunY: 520, far: "#7c2d12", near: "#431407",
     sea: ["#c2410c", "#7c2d12", "#1e1b3a", "#0f172a", "#020617"], sail: "#fef3c7", stars: false,
   },
+  moonlight: {
+    sky: ["#020617", "#0f1f4d", "#312e81"], sun: ["#f8fafc", "#c7d2fe"], sunY: 500, far: "#1e1b4b", near: "#0b1030",
+    sea: ["#3730a3", "#1e1b4b", "#141a3c", "#0a1024", "#020617"], sail: "#e0e7ff", stars: true,
+  },
   dusk: {
     sky: ["#020617", "#111c44", "#9a3412"], sun: ["#fdba74", "#ea580c"], sunY: 850, far: "#1e1b3a", near: "#0f172a",
     sea: ["#7c2d12", "#1e1b3a", "#0f172a", "#070d20", "#01030c"], sail: "#fdba74", stars: true,
@@ -24,7 +28,7 @@ const STARS = Array.from({ length: 46 }, (_, n) => ({
   opacity: Number((0.3 + (n % 4) * 0.17).toFixed(2)),
 }));
 
-/** The sun's reflection: seven bars narrowing towards the viewer. */
+/** The sun or moon's reflection: seven bars narrowing towards the viewer. */
 const GLINTS = Array.from({ length: 7 }, (_, n) => ({
   x: 590 + n * 20,
   y: 626 + n * 24,

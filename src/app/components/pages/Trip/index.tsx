@@ -15,6 +15,7 @@ import { TripHero } from "./components/TripHero";
 import { TripPanel } from "./components/TripPanel";
 import { TripSheets } from "./components/TripSheets";
 import { TripTabs } from "./components/TripTabs";
+import { useItineraryImage } from "./poster/useItineraryImage";
 import { TRIP_TABS } from "./tripTabs";
 import { useTripActions } from "./useTripActions";
 import { useTripTab } from "./useTripTab";
@@ -29,6 +30,7 @@ const TripComponent = ({ groupId, tripId }: { tripId: string; groupId: string })
   const [dayIndex, setDayIndex] = useState(0);
   const { activeTab, direction, changeTab } = useTripTab();
   const actions = useTripActions(groupId, tripId, trip);
+  const image = useItineraryImage(trip, group);
 
   useGroupUpdates(groupId);
 
@@ -93,6 +95,7 @@ const TripComponent = ({ groupId, tripId }: { tripId: string; groupId: string })
         editHref={`/group/${groupId}/trip/${tripId}/edit`}
         canDelete={canDelete}
         actions={actions}
+        image={image}
       />
     </AppShell>
   );

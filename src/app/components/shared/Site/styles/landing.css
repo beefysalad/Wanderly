@@ -36,6 +36,13 @@
     inset: 0;
   }
 
+  /* On a phone the headline sits on the moon, so the shade reaches higher. */
+  @media (width <= 860px) {
+    & #hshade {
+      background: linear-gradient(0deg, #020617f7 12%, #020617d9 36%, #0206178c 56%, #02061700 78%);
+    }
+  }
+
   & .hero {
     position: absolute;
     bottom: clamp(36px, 7vh, 84px);

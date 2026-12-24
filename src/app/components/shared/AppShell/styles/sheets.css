@@ -102,6 +102,29 @@
     margin: 0
 }
 
+:where(.app) .posters {
+    display: flex;
+    gap: 12px;
+    height: 54svh;
+    overflow: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    border-radius: 24px;
+    background: var(--navy)
+}
+
+:where(.app) .posters img {
+    width: 100%;
+    height: auto;
+    flex: none;
+    align-self: flex-start;
+    scroll-snap-align: start
+}
+
+:where(.app) .posters p {
+    margin: auto
+}
+
 :where(.app) .sheet .lead {
     margin-bottom: 16px
 }

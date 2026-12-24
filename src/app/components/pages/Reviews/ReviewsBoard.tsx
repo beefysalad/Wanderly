@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useReviews } from "@/src/hooks/useReviews";
 import { prefersStill } from "../../shared/Site/engine/scrollEngine";
 import { ratingSpread } from "./ratingSpread";
@@ -15,12 +16,22 @@ export function ReviewsBoard() {
   const cards = useRef<HTMLDivElement>(null);
 
   // Every review feeds the average and the spread; only `limit` of them are shown as cards.
-  const { data: everything } = useReviews(1, 10000);
-  const { data: shown, isLoading, isError } = useReviews(1, limit);
+  const { data, isLoading, isError } = useReviews(1, 10000);
 
-  const reviews = shown?.reviews ?? [];
-  const total = shown?.total ?? 0;
-  const { average, shares } = ratingSpread((everything?.reviews ?? []).map((review) => review.rating));
+  const everything = data?.reviews ?? [];
+  const reviews = everything.slice(0, limit);
+  const total = data?.total ?? 0;
+  const { average, shares } = ratingSpread(everything.map((review) => review.rating));
+
+  /** Adds the next cards and brings the first of them into view: on phones they join the end of a sideways strip. */
+  const showMore = () => {
+    flushSync(() => setLimit(limit + PAGE_SIZE));
+    cards.current?.children[limit]?.scrollIntoView({
+      behavior: prefersStill() ? "auto" : "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+  };
 
   const showNewest = () => {
     const el = cards.current;
@@ -67,7 +78,7 @@ export function ReviewsBoard() {
               </div>
               {reviews.length < total ? (
                 <div className='row more'>
-                  <button type='button' className='btn line' onClick={() => setLimit((current) => current + PAGE_SIZE)}>
+                  <button type='button' className='btn line' onClick={showMore}>
                     Show more reviews
                   </button>
                 </div>
