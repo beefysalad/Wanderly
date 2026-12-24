@@ -81,7 +81,7 @@ const ExpenseDetailContainer = ({ groupId, expenseId }: ExpenseDetailContainerPr
       hero={<ExpenseSlab expense={expense} payerName={payer.isYou ? "you" : payer.name} />}
       right={
         actions.canChange ? (
-          <button type='button' className='rnd' aria-label='Expense actions' onClick={() => setSheet("menu")}>
+          <button id='expense-menu' type='button' className='rnd' aria-haspopup='dialog' aria-label='Expense actions' onClick={() => setSheet("menu")}>
             <EllipsisVertical className='ic' />
           </button>
         ) : null
@@ -101,7 +101,7 @@ const ExpenseDetailContainer = ({ groupId, expenseId }: ExpenseDetailContainerPr
         linkedActivity={trip?.activities?.find((activity) => activity.id === expense.activityId)}
         actions={actions}
       />
-      <BottomSheet open={sheet === "menu"} onClose={closeSheet} label='Expense actions'>
+      <BottomSheet open={sheet === "menu"} onClose={closeSheet} label='Expense actions' anchor='expense-menu'>
         <h2>{expense.description}</h2>
         <SheetItem
           icon={Pencil}

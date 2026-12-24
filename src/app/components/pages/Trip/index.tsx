@@ -70,7 +70,7 @@ const TripComponent = ({ groupId, tripId }: { tripId: string; groupId: string })
       hero={<TripHero trip={trip} group={group} isMine={!!currentUserId && trip.createdById === currentUserId} onChangeStatus={() => actions.openSheet("status")} />}
       below={<TripTabs tabs={TRIP_TABS} activeTab={activeTab} onChange={changeTab} />}
       right={
-        <button type='button' className='rnd' aria-label='Trip actions' onClick={() => actions.openSheet("menu")}>
+        <button id='trip-menu' type='button' className='rnd' aria-haspopup='dialog' aria-label='Trip actions' onClick={() => actions.openSheet("menu")}>
           <EllipsisVertical className='ic' />
         </button>
       }

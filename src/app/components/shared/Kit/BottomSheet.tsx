@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { cn } from "@/src/lib/utils";
 import { prefersStill } from "../Site/engine/scrollEngine";
+import { menuPlace } from "./menuPlace";
 
 const EXIT_MS = 260;
 const CLOSE_AFTER_PX = 90;
@@ -13,22 +15,39 @@ interface BottomSheetProps {
   label: string;
   /** Keeps it open while something is being saved. */
   busy?: boolean;
+  /** The id of the button that opens it. On laptops the sheet is then a small menu beside that button. */
+  anchor?: string;
   children: ReactNode;
 }
 
+/** Puts a menu beside its button. The stylesheet only uses the numbers on laptops. */
+function placeBeside(dialog: HTMLElement, anchor: string) {
+  const button = document.getElementById(anchor)?.getBoundingClientRect();
+  if (!button) return;
+  const { left, top } = menuPlace(
+    button,
+    { width: dialog.offsetWidth, height: dialog.offsetHeight },
+    { width: document.documentElement.clientWidth, height: window.innerHeight },
+  );
+  dialog.style.setProperty("--left", `${left}px`);
+  dialog.style.setProperty("--top", `${top}px`);
+}
+
 /** A panel from the foot of the screen (centred on laptops). Drag its handle down, tap outside or press Esc to close. */
-export function BottomSheet({ open, onClose, label, busy = false, children }: BottomSheetProps) {
+export function BottomSheet({ open, onClose, label, busy = false, anchor, children }: BottomSheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const dragFrom = useRef<number | null>(null);
   const [mounted, setMounted] = useState(open);
 
-  useEffect(() => {
+  // Before paint, so a menu never shows in the wrong place first.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open) {
       dialog.classList.remove("bye");
       setMounted(true);
       if (!dialog.open) dialog.showModal();
+      if (anchor) placeBeside(dialog, anchor);
       return;
     }
     if (!dialog.open) return;
@@ -43,7 +62,7 @@ export function BottomSheet({ open, onClose, label, busy = false, children }: Bo
       prefersStill() ? 0 : EXIT_MS,
     );
     return () => clearTimeout(timer);
-  }, [open]);
+  }, [open, anchor]);
 
   const requestClose = () => {
     if (!busy) onClose();
@@ -73,7 +92,7 @@ export function BottomSheet({ open, onClose, label, busy = false, children }: Bo
   return (
     <dialog
       ref={ref}
-      className='sheet'
+      className={cn("sheet", anchor && "menu")}
       aria-label={label}
       onCancel={(event) => {
         event.preventDefault();

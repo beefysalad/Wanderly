@@ -12,7 +12,7 @@ export function GroupSheets({ group, isOwner, actions }: { group: Group; isOwner
 
   return (
     <>
-      <BottomSheet open={modal === "menu"} onClose={closeModal} label='Group actions'>
+      <BottomSheet open={modal === "menu"} onClose={closeModal} label='Group actions' anchor='group-menu'>
         <h2>{group.name}</h2>
         {isOwner ? (
           <>

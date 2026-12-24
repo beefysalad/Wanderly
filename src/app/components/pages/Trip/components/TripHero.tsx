@@ -28,7 +28,9 @@ export function TripHero({ trip, group, isMine = false, onChangeStatus }: TripHe
     <Hero scheme={group.colorScheme} morphId={`trip-${trip.id}`}>
       {onChangeStatus ? (
         <button
+          id='trip-status'
           type='button'
+          aria-haspopup='dialog'
           className={cn("pill", `s-${status.key}`)}
           onClick={onChangeStatus}
           aria-label={`${status.label}, change status`}

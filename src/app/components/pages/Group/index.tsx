@@ -69,7 +69,7 @@ const GroupComponent = ({ param }: { param: string }) => {
       hero={<GroupHero group={group} />}
       bodyClass='flush'
       right={
-        <button type='button' className='rnd' aria-label='Group actions' onClick={() => actions.openModal("menu")}>
+        <button id='group-menu' type='button' className='rnd' aria-haspopup='dialog' aria-label='Group actions' onClick={() => actions.openModal("menu")}>
           <EllipsisVertical className='ic' />
         </button>
       }

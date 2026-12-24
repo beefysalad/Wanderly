@@ -54,7 +54,7 @@ export function ActivityItem({ activity, index, href, overlaps, lead, className,
           <time>{activityTime(activity) ?? "Any time"}</time>
           <strong>{activity.title}</strong>
           {hasRoute ? (
-            <small>
+            <small className='way'>
               {pickupLocation}
               {pickupLocation && dropoffLocation ? <ArrowRight className='ic' /> : null}
               {dropoffLocation}

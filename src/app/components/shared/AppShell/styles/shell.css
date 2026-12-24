@@ -118,7 +118,7 @@
 }
 
 :where(.app) .top.on {
-    background: #0b1226
+    background: var(--navy)
 }
 
 :where(.app) .top.on .crumb {

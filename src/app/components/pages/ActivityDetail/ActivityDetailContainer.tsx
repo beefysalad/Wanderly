@@ -95,7 +95,7 @@ const ActivityDetailContainer = ({ groupId, tripId, activityId }: ActivityDetail
       back={back}
       hero={<ActivitySlab activity={activity} />}
       right={
-        <button type='button' className='rnd' aria-label='Activity actions' onClick={() => setSheet("menu")}>
+        <button id='activity-menu' type='button' className='rnd' aria-haspopup='dialog' aria-label='Activity actions' onClick={() => setSheet("menu")}>
           <EllipsisVertical className='ic' />
         </button>
       }
@@ -117,7 +117,7 @@ const ActivityDetailContainer = ({ groupId, tripId, activityId }: ActivityDetail
         userEmail={user?.email || ""}
         expenseHref={(expense) => `/group/${groupId}/expenses/${expense.id}?tripId=${tripId}`}
       />
-      <BottomSheet open={sheet === "menu"} onClose={closeSheet} label='Activity actions'>
+      <BottomSheet open={sheet === "menu"} onClose={closeSheet} label='Activity actions' anchor='activity-menu'>
         <h2>{activity.title}</h2>
         <SheetItem icon={Pencil} href={editHref} onClick={closeSheet}>
           Edit activity

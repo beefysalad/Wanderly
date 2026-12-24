@@ -48,8 +48,10 @@ export function Sidebar({ onAdd }: { onAdd: () => void }) {
           Alerts{unread > 0 ? ` (${unread})` : ""}
         </Link>
       </nav>
-      <button type='button' className='new' onClick={onAdd}>
-        <Plus className='ic' />
+      <button id='add-menu' type='button' className='new' aria-haspopup='dialog' onClick={onAdd}>
+        <span>
+          <Plus className='ic' />
+        </span>
         Add
       </button>
       {groups.length > 0 ? <h3>Your groups</h3> : null}

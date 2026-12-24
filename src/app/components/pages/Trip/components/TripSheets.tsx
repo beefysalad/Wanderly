@@ -22,7 +22,7 @@ export function TripSheets({ trip, editHref, canDelete, actions }: TripSheetsPro
 
   return (
     <>
-      <BottomSheet open={sheet === "menu"} onClose={closeSheet} label='Trip actions'>
+      <BottomSheet open={sheet === "menu"} onClose={closeSheet} label='Trip actions' anchor='trip-menu'>
         <h2>{trip.name}</h2>
         <SheetItem icon={Pencil} href={editHref} onClick={closeSheet}>
           Edit trip
@@ -39,7 +39,7 @@ export function TripSheets({ trip, editHref, canDelete, actions }: TripSheetsPro
           </SheetItem>
         ) : null}
       </BottomSheet>
-      <BottomSheet open={sheet === "status"} onClose={closeSheet} label='Trip status'>
+      <BottomSheet open={sheet === "status"} onClose={closeSheet} label='Trip status' anchor='trip-status'>
         <h2>Trip status</h2>
         {TRIP_STATUSES.map((option) => (
           <button

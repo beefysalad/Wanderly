@@ -45,7 +45,7 @@ export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void
   ];
 
   return (
-    <BottomSheet open={open} onClose={onClose} label='Add something'>
+    <BottomSheet open={open} onClose={onClose} label='Add something' anchor='add-menu'>
       <h2>Add something</h2>
       <div className='adds'>
         {choices.map(({ href, title, note, icon: Icon, tone }) => (
