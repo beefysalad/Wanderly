@@ -3,14 +3,14 @@
 import { useEffect, useRef } from "react";
 import { fitToDevice } from "./engine/deviceFit";
 
-/** Switches the surrounding .site to its lighter version on devices that need it. */
-export function DeviceFit() {
+/** Switches the surrounding .site (or .app) to its lighter version on devices that need it. */
+export function DeviceFit({ scope = ".site" }: { scope?: ".site" | ".app" }) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    const site = ref.current?.closest<HTMLElement>(".site");
-    return site ? fitToDevice(site) : undefined;
-  }, []);
+    const root = ref.current?.closest<HTMLElement>(scope);
+    return root ? fitToDevice(root) : undefined;
+  }, [scope]);
 
   return <span ref={ref} hidden />;
 }

@@ -1,0 +1,88 @@
+/* Month grids. */
+:where(.app) .calhead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px
+}
+
+:where(.app) .calhead>div {
+    display: flex;
+    gap: 6px
+}
+
+:where(.app) .calhead .rnd {
+    background: var(--deep)
+}
+
+:where(.app) .two .calhead h2 {
+    margin: 0
+}
+
+:where(.app) .dow,
+:where(.app) .days {
+    display: grid;
+    grid-template-columns: repeat(7,1fr);
+    text-align: center
+}
+
+:where(.app) .dow {
+    color: var(--mute);
+    font-size: 14px;
+    margin-bottom: 4px
+}
+
+:where(.app) .days {
+    row-gap: 4px
+}
+
+:where(.app) .days>* {
+    height: 46px;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums
+}
+
+:where(.app) .days .on {
+    background: var(--c);
+    color: var(--ink);
+    font-weight: 700
+}
+
+:where(.app) .days .a {
+    border-radius: 16px 0 0 16px
+}
+
+:where(.app) .days .z {
+    border-radius: 0 16px 16px 0
+}
+
+:where(.app) .days .a.z {
+    border-radius: 16px
+}
+
+:where(.app) .days .now {
+    box-shadow: inset 0 0 0 2px var(--amber);
+    border-radius: 16px
+}
+
+:where(.app) .tcal {
+    display: grid;
+    gap: 26px;
+    max-width: 680px
+}
+
+:where(.app) .tcal h2 {
+    margin-bottom: 14px
+}
+
+:where(.app) .tcal .days>* {
+    height: clamp(58px,9vw,84px)
+}
+
+:where(.app) .tcal small {
+    font-weight: 500;
+    font-size: 13px
+}

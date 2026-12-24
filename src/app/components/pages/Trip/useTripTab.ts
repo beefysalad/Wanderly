@@ -1,27 +1,27 @@
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { parseTabParam, type TabType } from "./tripTabs";
+import { TRIP_TABS, parseTabParam, tabDirection, type TabType } from "./tripTabs";
 
-/** Active trip tab, synced from and back to the `?tab=` query param. */
-export function useTripTab(groupId: string, tripId: string) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [activeTab, setActiveTab] = useState<TabType>("daily");
+/** The open tab, read from and written to the `?tab=` query param, and which way its panel slides in. */
+export function useTripTab(tabs = TRIP_TABS) {
+  const param = parseTabParam(useSearchParams().get("tab"), tabs);
+  const [state, setState] = useState<{ tab: TabType; direction?: "goL" | "goR" }>({ tab: param ?? "daily" });
 
+  const open = (tab: TabType) =>
+    setState((current) => (current.tab === tab ? current : { tab, direction: tabDirection(current.tab, tab) }));
+
+  // A link to another tab of the same trip only changes the query param.
   useEffect(() => {
-    const tab = parseTabParam(searchParams.get("tab"));
-    if (tab) {
-      setActiveTab(tab);
-    }
-  }, [searchParams]);
+    if (param) open(param);
+  }, [param]);
 
-  const handleTabChange = (tab: TabType) => {
-    setActiveTab(tab);
-
-    router.replace(`/group/${groupId}/trip/${tripId}?tab=${tab}`, {
-      scroll: false,
-    });
+  const changeTab = (tab: TabType) => {
+    open(tab);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", tab);
+    // Updates useSearchParams without asking the server for the page again.
+    window.history.replaceState(null, "", url);
   };
 
-  return { activeTab, handleTabChange };
+  return { activeTab: state.tab, direction: state.direction, changeTab };
 }

@@ -1,0 +1,293 @@
+/* Members, alerts, first run and in-between states. */
+:where(.app) .people {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px
+}
+
+:where(.app) .person {
+    background: var(--deep);
+    border-radius: 26px;
+    padding: 18px;
+    display: grid;
+    gap: 3px
+}
+
+:where(.app) .person strong {
+    font: 700 21px/1.1 var(--disp);
+    margin-top: 12px
+}
+
+:where(.app) .person small {
+    color: var(--mute);
+    font-size: 14px;
+    overflow-wrap: anywhere
+}
+
+:where(.app) .person em {
+    font-style: normal;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--c)
+}
+
+:where(.app) .arow {
+    display: flex;
+    gap: 14px;
+    position: relative;
+    padding: 14px 16px 14px 12px;
+    border-radius: 22px;
+    background: var(--deep);
+    align-items: flex-start
+}
+
+:where(.app) .arow .av {
+    --s: 46px
+}
+
+:where(.app) .ak {
+    position: absolute;
+    left: 40px;
+    top: 42px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--c);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 0 3px var(--deep)
+}
+
+:where(.app) .ak .ic {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.6
+}
+
+:where(.app) .arow em {
+    font-style: normal;
+    color: var(--mute);
+    font-size: 13px;
+    margin-top: 3px
+}
+
+:where(.app) .arow.u {
+    background: var(--up)
+}
+
+:where(.app) .arow.u::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--amber);
+    flex: none;
+    margin-top: 8px
+}
+
+:where(.app) .arow.u .ak {
+    box-shadow: 0 0 0 3px var(--up)
+}
+
+:where(.app) .empty {
+    background: var(--deep);
+    border-radius: 32px;
+    overflow: hidden;
+    display: grid
+}
+
+:where(.app) .empty .pic {
+    height: 220px
+}
+
+:where(.app) .empty>div:last-child {
+    padding: 24px 20px 26px;
+    display: grid;
+    gap: 12px;
+    align-content: center
+}
+
+:where(.app) .empty p {
+    color: var(--soft)
+}
+
+:where(.app) .list .empty {
+    background: var(--deep)
+}
+
+:where(.app) .sk {
+    display: grid;
+    gap: 12px
+}
+
+:where(.app) .sk i {
+    display: block;
+    border-radius: 26px;
+    background: var(--deep);
+    height: 110px;
+    animation: app-breathe 1.5s ease-in-out infinite alternate
+}
+
+:where(.app) .sk .a {
+    height: 300px
+}
+
+:where(.app) .sk .b {
+    height: 74px
+}
+
+:where(.app) .sk div {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 12px
+}
+
+:where(.app) .gbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 8px var(--gut);
+    background: var(--deep);
+    font-size: 14px
+}
+
+:where(.app) .gbar span {
+    display: flex;
+    gap: 9px;
+    align-items: center
+}
+
+:where(.app) .onb {
+    position: relative;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    isolation: isolate
+}
+
+:where(.app) .view:has(.onb) {
+    padding: 0
+}
+
+:where(.app) .onb>.pic {
+    position: absolute;
+    inset: 0 0 34%;
+    z-index: -2
+}
+
+:where(.app) .onb>.shade {
+    z-index: -1;
+    background: linear-gradient(0deg,var(--navy) 36%,#020617a6 52%,#02061700 72%)
+}
+
+:where(.app) .onb.t>.shade {
+    background: linear-gradient(0deg,var(--navy) 36%,#020617b8 66%,#02061766 90%)
+}
+
+:where(.app) .obt,
+:where(.app) .obf {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px var(--gut)
+}
+
+:where(.app) .obt .logo {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    font: 700 20px var(--disp)
+}
+
+:where(.app) .obp {
+    display: flex;
+    gap: 5px;
+    flex: 1;
+    max-width: 300px
+}
+
+:where(.app) .obp i {
+    flex: 1;
+    height: 5px;
+    border-radius: 9px;
+    background: #f8fafc40;
+    transition: background .6s
+}
+
+:where(.app) .obp .y {
+    background: var(--amber)
+}
+
+:where(.app) .obb {
+    flex: 1;
+    display: grid;
+    align-content: end;
+    gap: 18px;
+    padding: 30px var(--gut) 14px;
+    width: min(900px,100%);
+    margin: 0 auto
+}
+
+:where(.app) .obf {
+    width: min(900px,100%);
+    margin: 0 auto;
+    padding-bottom: 26px
+}
+
+:where(.app) .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px
+}
+
+:where(.app) .choices button {
+    background: #0f172ae6;
+    border-radius: 24px;
+    padding: 16px;
+    display: grid;
+    gap: 3px;
+    transition: background .35s,color .35s,transform .5s var(--ease)
+}
+
+:where(.app) .choices .ic {
+    width: 28px;
+    height: 28px;
+    color: var(--amber);
+    margin-bottom: 8px
+}
+
+:where(.app) .choices b {
+    font: 700 20px/1.1 var(--disp)
+}
+
+:where(.app) .choices small {
+    font-size: 14px;
+    opacity: .8
+}
+
+:where(.app) .choices [aria-pressed=true] {
+    background: var(--amber);
+    color: var(--ink);
+    transform: scale(.97)
+}
+
+:where(.app) .choices [aria-pressed=true] .ic {
+    color: inherit
+}
+
+:where(.app) .tour {
+    display: grid;
+    gap: 10px
+}
+
+:where(.app) .tour .field {
+    min-height: 104px
+}
+
+:where(.app) .tour b {
+    margin-top: 4px !important
+}

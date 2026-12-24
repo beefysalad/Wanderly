@@ -13,6 +13,6 @@ describe("initialsOf", () => {
 describe("paletteFor", () => {
   it("gives the same colour for the same key and always a palette entry", () => {
     expect(paletteFor("a@x.com")).toBe(paletteFor("a@x.com"));
-    expect(paletteFor("a@x.com")).toMatch(/^bg-\[#/);
+    expect(paletteFor("a@x.com")).toMatch(/^#[0-9a-f]{6}$/);
   });
 });

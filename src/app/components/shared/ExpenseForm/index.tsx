@@ -1,116 +1,115 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
-import { useMemo, useState } from "react";
-import type { Activity, Expense } from "@/src/shared/types";
-import { EASE } from "../Site/motion";
+import { useMemo, useState, type FormEvent } from "react";
+import { cn } from "@/src/lib/utils";
+import { useCurrentUser } from "@/src/hooks/useCurrentUser";
+import type { Activity, Expense, Group } from "@/src/shared/types";
+import { Btn } from "../Kit/Button";
+import { FormDock } from "../Kit/Field";
 import { sortActivities } from "./activityOptions";
 import { DetailsStep } from "./components/DetailsStep";
-import { FormFooter } from "./components/FormFooter";
 import { PaymentStep } from "./components/PaymentStep";
-import { QrImageModal } from "./components/QrImageModal";
 import { SplitStep } from "./components/SplitStep";
-import { Stepper } from "./components/Stepper";
-import { EXPENSE_FORM_STEPS } from "./steps";
-import { useExpenseForm } from "./useExpenseForm";
-import { useQrImageUpload } from "./useQrImageUpload";
+import { EXPENSE_STEPS, useExpenseForm } from "./useExpenseForm";
 
-interface IExpenseFormProps {
+interface ExpenseFormProps {
   tripId: string;
   groupId: string;
-  members: string[];
-  memberNames?: Record<string, string>;
+  group: Group;
   activities?: Activity[];
   onSuccess: () => void;
-  onCancel: () => void;
-  initialData?: Expense;
+  /** The expense being edited; leave out to add one. */
+  expense?: Expense;
 }
 
-/** The three-step add/edit expense form: details, split, payment. The page around it supplies the chrome. */
-const ExpenseForm = ({ tripId, groupId, members, memberNames, activities = [], onSuccess, onCancel, initialData }: IExpenseFormProps) => {
-  const getDisplayName = (email: string): string => memberNames?.[email] || email.split("@")[0];
-
-  const [showImageModal, setShowImageModal] = useState(false);
-  const [isPaidByGuest, setIsPaidByGuest] = useState(false);
-  const [guestName, setGuestName] = useState("");
-
-  const { form, currentStep, isSaving, handleNext, handleBack, onSubmit, toggleMember, toggleSelectAll } = useExpenseForm({
-    tripId,
-    groupId,
-    members,
-    initialData,
-    onSuccess,
-  });
-  const { uploadingImage, uploadError, handleImageUpload } = useQrImageUpload(form);
+/** Add or edit an expense in three steps: details, split, payment. */
+const ExpenseForm = ({ tripId, groupId, group, activities = [], onSuccess, expense }: ExpenseFormProps) => {
+  const { user } = useCurrentUser();
+  const userEmail = user?.email ?? "";
+  const members = useMemo(() => group.memberEmails ?? [], [group.memberEmails]);
+  const [paidByGuest, setPaidByGuest] = useState(!!expense && !members.includes(expense.paidBy));
   const sortedActivities = useMemo(() => sortActivities(activities), [activities]);
+  const { form, currentStep, direction, isSaving, handleNext, handleBack, onSubmit, toggleMember, toggleSelectAll } =
+    useExpenseForm({ tripId, groupId, members, userEmail, initialData: expense, onSuccess });
 
-  const goTo = (step: number) => {
-    for (let i = currentStep; i > step; i--) handleBack();
+  const getDisplayName = (person: string) =>
+    person === userEmail ? "You" : group.memberNames?.[person] || person.split("@")[0];
+  const payer = form.watch("paidBy");
+  const isLast = currentStep === EXPENSE_STEPS.length;
+
+  const changePaidByGuest = (guest: boolean) => {
+    setPaidByGuest(guest);
+    form.setValue("paidBy", guest ? "" : members.includes(userEmail) ? userEmail : members[0] || "");
+  };
+
+  const toTop = () => window.scrollTo({ top: 0, behavior: "instant" });
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (isLast) {
+      await form.handleSubmit(onSubmit)();
+    } else {
+      await handleNext();
+      toTop();
+    }
   };
 
   return (
-    <div className='flex flex-col gap-[22px]'>
-      <Stepper steps={EXPENSE_FORM_STEPS} currentStep={currentStep} onGoTo={goTo} />
-
-      <form className='flex flex-col gap-[22px]' onSubmit={(event) => event.preventDefault()}>
-        <AnimatePresence mode='wait' initial={false}>
-          <motion.div
-            key={currentStep}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.25, ease: EASE }}
+    <>
+      <ol className='steps'>
+        {EXPENSE_STEPS.map((label, index) => (
+          <li
+            key={label}
+            className={cn(index + 1 < currentStep && "was", index + 1 === currentStep && "is")}
+            aria-current={index + 1 === currentStep ? "step" : undefined}
           >
-            {currentStep === 1 && (
-              <DetailsStep
-                form={form}
-                members={members}
-                getDisplayName={getDisplayName}
-                sortedActivities={sortedActivities}
-                isPaidByGuest={isPaidByGuest}
-                setIsPaidByGuest={setIsPaidByGuest}
-              />
-            )}
-            {currentStep === 2 && (
-              <SplitStep
-                form={form}
-                members={members}
-                getDisplayName={getDisplayName}
-                toggleMember={toggleMember}
-                toggleSelectAll={toggleSelectAll}
-                guestName={guestName}
-                setGuestName={setGuestName}
-              />
-            )}
-            {currentStep === 3 && (
-              <PaymentStep
-                form={form}
-                uploadingImage={uploadingImage}
-                uploadError={uploadError}
-                handleImageUpload={handleImageUpload}
-                setShowImageModal={setShowImageModal}
-                paidByName={getDisplayName(form.watch("paidBy"))}
-              />
-            )}
-          </motion.div>
-        </AnimatePresence>
-
-        <FormFooter
-          form={form}
-          currentStep={currentStep}
-          isEditing={!!initialData}
-          isSaving={isSaving}
-          handleBack={handleBack}
-          handleNext={handleNext}
-          onSubmit={onSubmit}
-          onCancel={onCancel}
-        />
+            <i />
+            {label}
+          </li>
+        ))}
+      </ol>
+      <form key={currentStep} onSubmit={submit} noValidate className={cn(direction > 0 && "goR", direction < 0 && "goL")}>
+        {currentStep === 1 ? (
+          <DetailsStep
+            form={form}
+            members={members}
+            getDisplayName={getDisplayName}
+            activities={sortedActivities}
+            paidByGuest={paidByGuest}
+            onPaidByGuestChange={changePaidByGuest}
+          />
+        ) : null}
+        {currentStep === 2 ? (
+          <SplitStep
+            form={form}
+            members={members}
+            getDisplayName={getDisplayName}
+            getImageUrl={(person) => group.memberMetadata?.[person]?.imageUrl}
+            toggleMember={toggleMember}
+            toggleSelectAll={toggleSelectAll}
+          />
+        ) : null}
+        {currentStep === 3 ? (
+          <PaymentStep form={form} payer={payer === userEmail ? "you" : getDisplayName(payer).split(" ")[0]} />
+        ) : null}
+        <FormDock>
+          {currentStep > 1 ? (
+            <Btn
+              tone='line'
+              onClick={() => {
+                handleBack();
+                toTop();
+              }}
+            >
+              Back
+            </Btn>
+          ) : null}
+          <Btn type='submit' disabled={isSaving}>
+            {isSaving ? "Saving…" : !isLast ? "Continue" : expense ? "Save changes" : "Save expense"}
+          </Btn>
+        </FormDock>
       </form>
-
-      {showImageModal && form.watch("qrImage") ? (
-        <QrImageModal src={form.watch("qrImage") || ""} onClose={() => setShowImageModal(false)} />
-      ) : null}
-    </div>
+    </>
   );
 };
 

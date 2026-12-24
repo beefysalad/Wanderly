@@ -1,7 +1,9 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { toast } from "sonner";
 import { useImageUpload } from "@/src/hooks/useImageUpload";
 import { useUpdateProfile } from "@/src/hooks/useProfile";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { logger } from "@/src/lib/logger";
 import type { User } from "@/src/shared/types";
 import type { Step } from "./onboardingOptions";
@@ -10,6 +12,7 @@ import { canContinue, nextStep, previousStep, savesProfile } from "./onboardingS
 
 export function useOnboardingWizard(user: User, onComplete: () => void) {
   const [step, setStep] = useState<Step>("WELCOME");
+  const [goingBack, setGoingBack] = useState(false);
 
   // Identity State
   const displayName = user.name || "";
@@ -55,6 +58,7 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
       setStep(nextStep);
     } catch (error) {
       logger.error("Failed to update profile", error);
+      toast.error(apiErrorMessage(error, "That didn't save. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -76,6 +80,7 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
       }
     } catch (error) {
       logger.error("Failed to complete onboarding", error);
+      toast.error(apiErrorMessage(error, "That didn't save. Please try again."));
       setIsSubmitting(false);
     }
   };
@@ -84,13 +89,16 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
   const proceed = () => {
     const next = nextStep(step);
     if (!next) return;
+    setGoingBack(false);
     if (savesProfile(step)) void handleUpdateProfile(next);
     else setStep(next);
   };
 
   const goBack = () => {
     const previous = previousStep(step);
-    if (previous) setStep(previous);
+    if (!previous) return;
+    setGoingBack(true);
+    setStep(previous);
   };
 
   const continueEnabled = canContinue(step, {
@@ -102,7 +110,7 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
 
   return {
     step,
-    setStep,
+    goingBack,
     proceed,
     goBack,
     continueEnabled,
@@ -119,7 +127,6 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
     fileInputRef,
     handleImageUpload,
     toggleVibe,
-    handleUpdateProfile,
     handleCompleteOnboarding,
   };
 }

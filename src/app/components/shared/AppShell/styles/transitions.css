@@ -1,0 +1,59 @@
+/* Moving between signed-in pages. The class names are set by AppShell and MorphPicture. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.app-out-l) {
+  animation: app-outL 0.28s ease-in both;
+}
+
+::view-transition-new(.app-in-r) {
+  animation: app-inR 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+::view-transition-old(.app-out-r) {
+  animation: app-outR 0.28s ease-in both;
+}
+
+::view-transition-new(.app-in-l) {
+  animation: app-inL 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* The tapped picture grows into the next page's hero. */
+::view-transition-group(.app-morph) {
+  animation-duration: 0.65s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+::view-transition-old(.app-morph),
+::view-transition-new(.app-morph) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The navigation stays put while pages slide past it. */
+::view-transition-group(tabs),
+::view-transition-group(side) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(tabs),
+::view-transition-old(side) {
+  display: none;
+}
+
+::view-transition-new(tabs),
+::view-transition-new(side) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

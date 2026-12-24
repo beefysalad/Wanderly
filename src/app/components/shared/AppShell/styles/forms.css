@@ -1,0 +1,418 @@
+/* Forms, group code tickets and pickers. */
+:where(.app) .form form {
+    display: grid;
+    gap: 18px;
+    max-width: 640px;
+    margin-top: 22px
+}
+
+:where(.app) .form {
+    max-width: 900px
+}
+
+:where(.app) .fl {
+    display: grid;
+    gap: 7px;
+    border: 0;
+    margin: 0;
+    padding: 0
+}
+
+:where(.app) .fl>span,
+:where(.app) .fl legend {
+    font-weight: 500;
+    color: var(--soft);
+    padding: 0;
+    margin-bottom: 0
+}
+
+:where(.app) .fl legend {
+    margin-bottom: 9px
+}
+
+:where(.app) .fl input,
+:where(.app) .fl select,
+:where(.app) .fl textarea {
+    width: 100%;
+    min-height: 56px;
+    border-radius: 18px;
+    border: 1.5px solid #475569;
+    background: var(--deep);
+    color: var(--paper);
+    font: 500 17px var(--font-geist-sans), system-ui, sans-serif;
+    padding: 0 16px;
+    transition: border-color .25s,box-shadow .25s
+}
+
+:where(.app) .fl textarea {
+    padding: 14px 16px;
+    resize: vertical
+}
+
+:where(.app) .fl :is(input,select,textarea):focus {
+    outline: 0;
+    border-color: var(--amber);
+    box-shadow: 0 0 0 4px #fbbf242e
+}
+
+:where(.app) ::placeholder {
+    color: #7d8694;
+    opacity: 1
+}
+
+:where(.app) .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px
+}
+
+:where(.app) .amt {
+    display: grid;
+    gap: 2px;
+    color: var(--soft);
+    font-weight: 500
+}
+
+:where(.app) .ab {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    border-bottom: 3px solid var(--up);
+    transition: border-color .3s
+}
+
+:where(.app) .ab:focus-within {
+    border-color: var(--amber)
+}
+
+:where(.app) .ab i {
+    font: 700 40px var(--disp);
+    color: var(--amber)
+}
+
+:where(.app) .ab input {
+    width: 100%;
+    border: 0;
+    background: none;
+    outline: 0;
+    color: var(--paper);
+    font: 700 clamp(62px,17vw,96px)/1.05 var(--disp);
+    letter-spacing: -.05em;
+    padding: 0
+}
+
+:where(.app) .steps {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    max-width: 640px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--mute)
+}
+
+:where(.app) .steps i {
+    display: block;
+    height: 6px;
+    border-radius: 9px;
+    background: var(--up);
+    margin-bottom: 7px;
+    position: relative;
+    overflow: hidden
+}
+
+:where(.app) .steps i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9px;
+    background: var(--amber);
+    transform: scaleX(0);
+    transform-origin: 0 0;
+    transition: transform .8s var(--ease)
+}
+
+:where(.app) .steps .was i::after,
+:where(.app) .steps .is i::after {
+    transform: none
+}
+
+:where(.app) .steps .is {
+    color: var(--paper)
+}
+
+:where(.app) .each {
+    background: var(--orange);
+    color: var(--ink);
+    border-radius: 28px;
+    padding: 20px;
+    display: grid;
+    gap: 3px
+}
+
+:where(.app) .each b {
+    font: 700 clamp(54px,15vw,84px)/.95 var(--disp);
+    letter-spacing: -.05em;
+    font-variant-numeric: tabular-nums
+}
+
+:where(.app) .inon {
+    display: grid;
+    gap: 8px
+}
+
+:where(.app) .inon button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--deep);
+    border-radius: 20px;
+    padding: 10px 14px;
+    font-weight: 600;
+    opacity: .6;
+    transition: opacity .3s,background .3s
+}
+
+:where(.app) .inon span:nth-child(2) {
+    flex: 1
+}
+
+:where(.app) .inon>button>.ic {
+    padding: 4px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 2px #64748b;
+    color: #0000;
+    stroke-width: 3.4;
+    transition: background .3s,transform .6s cubic-bezier(.3,2,.5,1)
+}
+
+:where(.app) .inon [aria-pressed=true] {
+    opacity: 1
+}
+
+:where(.app) .inon [aria-pressed=true]>.ic {
+    background: var(--amber);
+    color: var(--ink);
+    box-shadow: none;
+    transform: scale(1.1)
+}
+
+:where(.app) .addguest {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: end
+}
+
+:where(.app) .addguest .btn {
+    min-height: 56px
+}
+
+:where(.app) .qr {
+    display: grid;
+    place-items: center;
+    gap: 8px;
+    min-height: 120px;
+    border-radius: 22px;
+    border: 2px dashed #475569;
+    color: var(--soft);
+    font-weight: 500
+}
+
+:where(.app) .types {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px
+}
+
+:where(.app) .types button {
+    border-radius: 28px;
+    background: var(--c);
+    min-height: min(42vw,230px);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform .6s var(--ease)
+}
+
+:where(.app) .types button:active {
+    transform: scale(.95)
+}
+
+:where(.app) .types [data-ink=d] {
+    color: var(--ink)
+}
+
+:where(.app) .types .ic {
+    width: 38px;
+    height: 38px
+}
+
+:where(.app) .types b {
+    font: 700 25px/1 var(--disp);
+    letter-spacing: -.03em
+}
+
+:where(.app) .vibes {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 104px;
+    gap: 10px;
+    overflow-x: auto;
+    margin: 0 calc(var(--gut)*-1);
+    padding: 5px var(--gut);
+    scrollbar-width: none
+}
+
+:where(.app) .vibes button {
+    display: grid;
+    gap: 7px;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: center;
+    align-content: start
+}
+
+:where(.app) .vibes .pic {
+    height: 104px;
+    border-radius: 24px;
+    transition: box-shadow .3s,transform .6s var(--ease)
+}
+
+:where(.app) .vibes [aria-pressed=true] .pic {
+    box-shadow: 0 0 0 4px var(--amber);
+    transform: scale(.95)
+}
+
+:where(.app) .vibes.sm {
+    margin: 0;
+    padding: 5px
+}
+
+:where(.app) .preview {
+    height: 44svh
+}
+
+:where(.app) .maker .form form {
+    margin-top: 20px
+}
+
+:where(.app) .joinp {
+    min-height: calc(100svh - 68px);
+    display: grid;
+    place-items: center;
+    padding: 0 var(--gut) 40px
+}
+
+:where(.app) .tkt {
+    background: var(--amber);
+    color: var(--ink);
+    border-radius: 34px;
+    padding: 34px 22px;
+    width: min(560px,100%);
+    display: grid;
+    gap: 16px;
+    position: relative;
+    animation: app-deal 1s var(--ease) both
+}
+
+:where(.app) .tkt::before,
+:where(.app) .tkt::after {
+    content: "";
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--navy);
+    top: 50%;
+    left: -16px
+}
+
+:where(.app) .tkt::after {
+    left: auto;
+    right: -16px
+}
+
+:where(.app) .tkt .err {
+    color: #7f1d1d;
+    font-weight: 600
+}
+
+:where(.app) .codein {
+    position: relative;
+    display: block
+}
+
+:where(.app) .codein input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    font-size: 16px
+}
+
+:where(.app) .cells {
+    display: grid;
+    grid-template-columns: repeat(6,1fr);
+    gap: 7px
+}
+
+:where(.app) .cells i {
+    aspect-ratio: .8;
+    border-radius: 14px;
+    background: #160c0220;
+    display: grid;
+    place-items: center;
+    font: 700 clamp(27px,8vw,44px) var(--disp);
+    transition: background .3s,transform .5s cubic-bezier(.3,2,.5,1)
+}
+
+:where(.app) .cells i:not(:empty) {
+    background: var(--navy);
+    color: var(--amber);
+    transform: scale(1.03)
+}
+
+:where(.app) .codein:focus-within .cells {
+    outline: 3px solid var(--ink);
+    outline-offset: 5px;
+    border-radius: 15px
+}
+
+:where(.app) .tkt.split {
+    padding: 0;
+    overflow: hidden;
+    width: min(860px,100%)
+}
+
+:where(.app) .tkt.split .pic {
+    height: 230px
+}
+
+:where(.app) .tkt.split>div:last-child {
+    padding: 26px 22px;
+    display: grid;
+    gap: 12px
+}
+
+:where(.app) .codebig {
+    font: 700 44px var(--disp);
+    letter-spacing: .06em
+}
+
+:where(.app) .photo {
+    display: flex;
+    align-items: center;
+    gap: 16px
+}
+
+:where(.app) .photo .av {
+    margin: 0
+}
