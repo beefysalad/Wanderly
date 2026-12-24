@@ -2,6 +2,7 @@ import { cssVars } from "../../../shared/Kit/cssVars";
 import { answerGroups } from "../../../shared/tripPeople";
 import { daysPlanned } from "../../../shared/tripStage";
 import { DayView } from "../components/DayView";
+import { IdeaList } from "./IdeaList";
 import { listNames } from "./names";
 import type { OverviewProps } from "./Overview";
 import { WhosIn } from "./WhosIn";
@@ -40,6 +41,7 @@ export function LockedIn({ trip, group, view, days, me, actions }: OverviewProps
           <DayView {...days} />
         </section>
       ) : null}
+      <IdeaList trip={trip} group={group} title='Ideas still open' openOnly me={actions && me} />
       <WhosIn trip={trip} group={group} now={view.now} title="Who's going" me={actions && me} />
       {actions ? (
         <button type='button' className='lnk' disabled={actions.isChangingStage} onClick={actions.reopen}>

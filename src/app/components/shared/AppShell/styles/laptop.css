@@ -152,7 +152,11 @@
         gap: 0 48px;
         align-items: start
     }
-    :where(.app) .decide>.sec {
+    :where(.app) .decide {
+        grid-template-rows: auto 1fr
+    }
+    :where(.app) .decide>:nth-child(2) {
+        grid-area: 1/2/3/3;
         margin-top: 0
     }
     :where(.app) .gcard {
