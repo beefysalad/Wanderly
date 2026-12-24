@@ -3,11 +3,9 @@ import type { Activity } from "@/src/shared/types";
 import {
   activitiesOn,
   activitiesOutside,
-  activitySubline,
   activityTime,
   dateInputValue,
   dayKey,
-  dayMeta,
   dropDate,
   mapsSearchUrl,
   monthGrids,
@@ -116,25 +114,11 @@ describe("activitiesOn", () => {
   });
 });
 
-describe("activityTime and activitySubline", () => {
+describe("activityTime", () => {
   it("formats the start time, falls back to pickup, or gives null", () => {
     expect(activityTime(act({ startTime: "06:30" }))).toBe("6:30 AM");
     expect(activityTime(act({ pickupTime: "13:00" }))).toBe("1:00 PM");
     expect(activityTime(act({}))).toBeNull();
-  });
-
-  it("combines transport and place, else shows the notes", () => {
-    expect(activitySubline(act({ transportationMode: "bus", pickupLocation: "Hostel" }))).toBe("🚌 bus · Hostel");
-    expect(activitySubline(act({ pickupLocation: "Pier" }))).toBe("Pier");
-    expect(activitySubline(act({ notes: "Bring sunscreen" }))).toBe("Bring sunscreen");
-    expect(activitySubline(act({}))).toBe("");
-  });
-});
-
-describe("dayMeta", () => {
-  it("reads 'Day n of N'", () => {
-    expect(dayMeta(1, 5, 4)).toBe("Day 2 of 5 · 4 activities planned");
-    expect(dayMeta(0, 1, 1)).toBe("Day 1 of 1 · 1 activity planned");
   });
 });
 

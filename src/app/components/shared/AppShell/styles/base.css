@@ -1,0 +1,312 @@
+/* Tokens, resets and small shared pieces of the signed-in app. Everything applies only inside .app. */
+html:has(.app) {
+    color-scheme: dark
+}
+
+.app {
+    color-scheme: dark;
+    --navy: #020617;
+    --deep: #0f172a;
+    --up: #1e293b;
+    --amber: #fbbf24;
+    --orange: #f97316;
+    --blue: #1d4ed8;
+    --paper: #f8fafc;
+    --soft: #cbd5e1;
+    --mute: #94a3b8;
+    --ink: #160c02;
+    --ease: cubic-bezier(.16,1,.3,1);
+    --disp: var(--font-familjen), var(--font-geist-sans), system-ui, sans-serif;
+    --gut: clamp(16px,3.4vw,44px)
+}
+
+:where(.app) * {
+    box-sizing: border-box;
+    min-width: 0
+}
+
+.app {
+    margin: 0;
+    background: var(--navy);
+    color: var(--paper);
+    font: 16px/1.5 var(--font-geist-sans), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip
+}
+
+:where(.app) h1,
+:where(.app) h2,
+:where(.app) h3 {
+    font-family: var(--disp);
+    font-weight: 700;
+    letter-spacing: -.035em;
+    line-height: 1.02;
+    margin: 0;
+    text-wrap: balance
+}
+
+:where(.app) h2 {
+    font-size: clamp(25px,2.6vw,34px)
+}
+
+:where(.app) h3 {
+    font-size: 20px
+}
+
+:where(.app) p {
+    margin: 0
+}
+
+:where(.app) a {
+    color: inherit;
+    text-decoration: none
+}
+
+:where(.app) button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    text-align: start
+}
+
+:where(.app) svg {
+    display: block
+}
+
+:where(.app) .ic {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round
+}
+
+:where(.app) :focus-visible {
+    outline: 3px solid var(--amber);
+    outline-offset: 3px
+}
+
+:where(.app) main:focus {
+    outline: 0
+}
+
+:where(.app) .vh {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%)
+}
+
+:where(.app) .mute {
+    color: var(--mute);
+    font-size: 15px
+}
+
+:where(.app) .lead {
+    color: var(--soft);
+    font-size: 17px;
+    max-width: 36em
+}
+
+:where(.app) .lnk {
+    color: var(--amber);
+    font-weight: 600;
+    padding: 10px 0
+}
+
+:where(.app) .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center
+}
+
+:where(.app) .row.end {
+    margin-top: 22px
+}
+
+:where(.app) .row.end .btn {
+    flex: 1
+}
+
+:where(.app) .err {
+    color: #fca5a5;
+    font-size: 15px
+}
+
+:where(.app) .err:empty,
+:where(.app) .note:empty {
+    display: none
+}
+
+:where(.app) .note {
+    color: var(--mute);
+    font-size: 15px
+}
+
+:where(.app) .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 0 24px;
+    border-radius: 99px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: transform .5s var(--ease),background .3s
+}
+
+:where(.app) .btn:active,
+:where(.app) .field:active,
+:where(.app) .trow:active,
+:where(.app) .erow:active {
+    transform: scale(.97)
+}
+
+:where(.app) .btn.s {
+    min-height: 44px;
+    padding: 0 17px;
+    font-size: 15px
+}
+
+:where(.app) .btn .ic {
+    width: 18px;
+    height: 18px
+}
+
+:where(.app) .sun {
+    background: var(--amber);
+    color: var(--ink)
+}
+
+:where(.app) .sun:hover {
+    background: #fcd34d
+}
+
+:where(.app) .line {
+    box-shadow: inset 0 0 0 1.5px #f8fafc4d;
+    background: #02061766
+}
+
+:where(.app) .navy {
+    background: var(--navy);
+    color: var(--paper)
+}
+
+:where(.app) .red {
+    background: #f87171;
+    color: #220505
+}
+
+:where(.app) .green {
+    background: #34d399;
+    color: #022c1d
+}
+
+:where(.app) .rnd {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #020617a8;
+    position: relative;
+    flex: none;
+    transition: transform .5s var(--ease)
+}
+
+:where(.app) .rnd:active {
+    transform: scale(.88)
+}
+
+:where(.app) .dot {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 99px;
+    background: var(--orange);
+    color: var(--ink);
+    font: 700 12px/20px var(--font-geist-sans), sans-serif;
+    text-align: center
+}
+
+:where(.app) .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 30px;
+    padding: 0 13px;
+    border-radius: 99px;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--paper);
+    color: var(--navy)
+}
+
+:where(.app) button.pill {
+    min-height: 44px;
+    padding: 0 10px 0 17px
+}
+
+:where(.app) .pill .ic {
+    width: 16px
+}
+
+:where(.app) .s-finalized {
+    background: var(--amber);
+    color: var(--ink)
+}
+
+:where(.app) .s-ongoing {
+    background: #34d399;
+    color: #022c1d
+}
+
+:where(.app) .s-cancelled {
+    background: #475569;
+    color: #fff
+}
+
+:where(.app) .av {
+    --s: 34px;
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: var(--c);
+    color: var(--ink);
+    display: inline-grid;
+    place-items: center;
+    font: 700 calc(var(--s)*.38)/1 var(--font-geist-sans), sans-serif;
+    flex: none
+}
+
+:where(.app) .av.xl {
+    --s: 64px
+}
+
+:where(.app) .av.xxl {
+    --s: 92px;
+    margin-bottom: 14px
+}
+
+:where(.app) .stack {
+    display: inline-flex
+}
+
+:where(.app) .stack .av {
+    box-shadow: 0 0 0 2.5px var(--navy)
+}
+
+:where(.app) .stack .av+.av {
+    margin-left: -4px
+}

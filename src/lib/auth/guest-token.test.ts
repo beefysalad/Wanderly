@@ -14,7 +14,10 @@ describe("guest tokens", () => {
   it("round-trips a group id", () => {
     const token = signGuestToken("group-1", NOW);
 
-    expect(verifyGuestToken(token, NOW + 60)).toEqual({ groupId: "group-1" });
+    expect(verifyGuestToken(token, NOW + 60)).toEqual({
+      groupId: "group-1",
+      expiresAt: NOW + GUEST_TOKEN_TTL_SECONDS,
+    });
   });
 
   it("expires after the TTL", () => {

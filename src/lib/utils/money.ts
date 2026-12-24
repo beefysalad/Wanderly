@@ -10,6 +10,11 @@ export function formatPesoExact(amount: number): string {
   return `₱${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+/** `formatPesoExact` without ".00" on whole amounts, for the big numbers: ₱900, ₱1,780.40. */
+export function formatPesoTidy(amount: number): string {
+  return toCents(amount) % 100 === 0 ? formatPeso(amount) : formatPesoExact(amount);
+}
+
 /** Pesos to whole centavos, rounding half up (12.345 → 1235). */
 export function toCents(pesos: number): number {
   // toPrecision(15) drops binary float noise (12.345 * 100 is 1234.4999…) before rounding.

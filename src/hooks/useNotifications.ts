@@ -43,7 +43,6 @@ export function useNotifications(options?: {
       );
       return response.data;
     },
-    // Polling removed - using Socket.IO for real-time updates
   });
 }
 
@@ -59,7 +58,6 @@ export function useUnreadCount() {
       );
       return response.data;
     },
-    // Polling removed - using Socket.IO for real-time updates
   });
 }
 

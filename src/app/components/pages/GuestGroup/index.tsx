@@ -3,40 +3,28 @@
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { toast } from "sonner";
-import { copyToClipboard } from "@/src/lib/utils/clipboard";
 import { useGroupAsGuest } from "@/src/hooks/useGroups";
-import { useSocketGroupUpdates } from "@/src/hooks/useSocketGroupUpdates";
+import { useGroupUpdates } from "@/src/hooks/useGroupUpdates";
+import { copyToClipboard } from "@/src/lib/utils/clipboard";
 import { GuestShell } from "../../shared/AppShell/GuestShell";
 import LoadingState from "../../shared/LoadingState";
 import { StateMessage } from "../../shared/StateMessage";
 import { blockingQuery } from "../../shared/StateMessage/loadError";
-import { allTrips, upcomingTrips } from "../../shared/tripDates";
-import { GroupHero } from "../Group/GroupHero";
+import { GroupFields, GroupHero } from "../Group/GroupTop";
 import { GroupTrips } from "../Group/GroupTrips";
 
-interface IGuestGroupComponent {
-  groupId: string;
-}
-
-const GuestGroupComponent = ({ groupId }: IGuestGroupComponent) => {
+const GuestGroupComponent = ({ groupId }: { groupId: string }) => {
   const router = useRouter();
   const groupQuery = useGroupAsGuest(groupId);
   const { data: group, isLoading } = groupQuery;
   const today = useMemo(() => new Date(), []);
 
-  // Enable real-time updates for this group via Socket.IO
-  useSocketGroupUpdates(groupId);
-
-  const copyCode = async () => {
-    if (!group) return;
-    if (await copyToClipboard(group.code)) toast.success("Group code copied to clipboard!");
-    else toast.error("Failed to copy group code");
-  };
+  useGroupUpdates(groupId);
 
   if (isLoading) {
     return (
-      <GuestShell>
-        <LoadingState className='py-24' />
+      <GuestShell bodyClass='flush'>
+        <LoadingState />
       </GuestShell>
     );
   }
@@ -54,8 +42,8 @@ const GuestGroupComponent = ({ groupId }: IGuestGroupComponent) => {
     return (
       <GuestShell>
         <StateMessage
-          title='Group not found'
-          body="This group doesn't exist or has been removed."
+          title="We can't find this group"
+          body='It may have been deleted.'
           actionLabel='Go home'
           onAction={() => router.push("/")}
         />
@@ -63,21 +51,15 @@ const GuestGroupComponent = ({ groupId }: IGuestGroupComponent) => {
     );
   }
 
+  const copyCode = async () => {
+    if (await copyToClipboard(group.code)) toast.success("Group code copied to clipboard!");
+    else toast.error("Failed to copy group code");
+  };
+
   return (
-    <GuestShell group={group}>
-      <div className='flex flex-col gap-6'>
-        <GroupHero
-          group={group}
-          upcomingCount={upcomingTrips(allTrips([group]), today).length}
-          membersHref={`/guest/group/${group.id}/members`}
-          onCopyCode={copyCode}
-        />
-        <GroupTrips
-          trips={group.trips ?? []}
-          today={today}
-          tripHref={(tripId) => `/guest/group/${group.id}/trip/${tripId}`}
-        />
-      </div>
+    <GuestShell group={group} hero={<GroupHero group={group} />} bodyClass='flush'>
+      <GroupFields group={group} membersHref={`/guest/group/${group.id}/members`} onCopyCode={copyCode} />
+      <GroupTrips group={group} today={today} base='/guest' />
     </GuestShell>
   );
 };

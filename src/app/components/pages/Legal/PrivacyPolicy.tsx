@@ -1,0 +1,141 @@
+import { SiteLink } from "../../shared/Site/SiteLink";
+import { ContactLink, LegalPage } from "./LegalPage";
+
+/** Describes what the app really does: update it when a feature stores, shares or tracks something new. */
+export function PrivacyPolicy() {
+  return (
+    <LegalPage title='Privacy policy' updated='December 24, 2026'>
+      <p>
+        Wanderly is a free app for planning trips with a group. It&apos;s made by one independent developer, and
+        &ldquo;we&rdquo; on this page means that developer. This is what Wanderly collects, who can see it and what you
+        can do about it. If something isn&apos;t clear, email <ContactLink />.
+      </p>
+
+      <h2>What we collect</h2>
+      <ul>
+        <li>
+          <b>Your account.</b> Your name, email address and profile photo if you have one. If you sign up with a
+          password, Google Firebase stores it in protected form, and we can&apos;t read it. If you continue with Google,
+          we get your name, email address and photo from Google.
+        </li>
+        <li>
+          <b>Your profile.</b> Anything you choose to add, such as a short bio, your travel style, or how you heard
+          about Wanderly.
+        </li>
+        <li>
+          <b>Your trips.</b> Groups, trips, activities, places, notes, budgets, expenses, who owes what, and payments
+          marked as settled.
+        </li>
+        <li>
+          <b>Payment details you add to an expense.</b> A bank or e-wallet name, account name, account number or QR
+          image, so your group can pay you back. Wanderly doesn&apos;t move money, and never asks for card numbers or
+          banking passwords.
+        </li>
+        <li>
+          <b>Other people&apos;s names.</b> You can split an expense with someone who has no account by typing their
+          name. Please only add people who are fine with that.
+        </li>
+        <li>
+          <b>Reviews.</b> The rating, comment and name you post on the reviews page are public.
+        </li>
+        <li>
+          <b>Technical data.</b> Your IP address, browser and device type, the pages you visit, and error logs. We use
+          these to keep Wanderly running, limit abuse and see which pages get used.
+        </li>
+      </ul>
+
+      <h2>How we use it</h2>
+      <p>
+        To run Wanderly: signing you in, showing your trips to your group, working out splits, sending in-app
+        notifications, stopping bots and fixing problems. We email you only about your account, such as a password reset
+        you asked for. We don&apos;t sell your information or show ads.
+      </p>
+
+      <h2>Who can see your trips</h2>
+      <ul>
+        <li>Members of a group can see everything in it, including names, expenses and payment details.</li>
+        <li>
+          <b>Anyone with the group code can view the group without an account.</b> They can&apos;t change anything, but
+          they can see its trips, expenses and payment details. Share the code only with people you trust.
+        </li>
+        <li>Uploaded images can be opened by anyone who has the image&apos;s direct link.</li>
+        <li>The developer can access stored data when that&apos;s needed to run Wanderly, fix a problem or help you.</li>
+      </ul>
+
+      <h2>Services we rely on</h2>
+      <p>These companies process data so that Wanderly can work. Some of them may store it outside your country.</p>
+      <ul>
+        <li>
+          <b>Google Firebase</b> for sign-in, account emails and usage analytics.
+        </li>
+        <li>
+          <b>Vercel</b> for hosting the app and counting page visits.
+        </li>
+        <li>
+          <b>Neon</b> for the database.
+        </li>
+        <li>
+          <b>Cloudinary</b> for the images you upload.
+        </li>
+        <li>
+          <b>Ably</b> for live updates in your groups, for members and guests. It gets the internal IDs of the group,
+          the item that changed and your account (or, for guests, the random ID kept in your browser), plus connection
+          details such as your IP address. It doesn&apos;t get names, amounts or payment details.
+        </li>
+        <li>
+          <b>Upstash</b> for limiting repeated requests, using your IP address or account ID.
+        </li>
+        <li>
+          <b>Cloudflare Turnstile</b> for the bot check when you sign up or post a review. It looks at signals from your
+          browser and your IP address.
+        </li>
+      </ul>
+      <p>
+        If you open an activity&apos;s location, it opens in Google Maps, under Google&apos;s own policy. We may also
+        share information if the law requires it.
+      </p>
+
+      <h2>Cookies and browser storage</h2>
+      <p>
+        Your browser stores what keeps you signed in, a group invite you&apos;re in the middle of accepting, and, for
+        guests, the group code, the name you typed and a random ID used for live updates. Google Analytics, which is part of Firebase, sets cookies to tell
+        visits apart. You can block or clear these in your browser, though you may have to sign in again.
+      </p>
+
+      <h2>Keeping and deleting your data</h2>
+      <ul>
+        <li>We keep your data while you have an account. You can edit or remove most of it in the app.</li>
+        <li>
+          To delete your account, email <ContactLink /> from the address you signed up with. Your account, profile,
+          memberships and notifications are removed.
+        </li>
+        <li>
+          Trips and expenses you shared with others stay, so their records still add up, and your name stays on those
+          expenses and payments. A group you own passes to another member, or is deleted if you were the only one in it.
+        </li>
+        <li>
+          Uploaded images aren&apos;t removed automatically. Tell us in the same email if you want yours deleted too.
+        </li>
+        <li>You can also ask for a copy of your data, or ask us to correct it.</li>
+      </ul>
+
+      <h2>Security</h2>
+      <p>
+        Connections to Wanderly are encrypted and access to groups is checked on our server. No service is perfectly
+        secure, so use a password you don&apos;t use anywhere else.
+      </p>
+
+      <h2>Children</h2>
+      <p>
+        Wanderly isn&apos;t meant for children under 13. If you think a child has made an account, email us and
+        we&apos;ll remove it.
+      </p>
+
+      <h2>Changes</h2>
+      <p>
+        When this policy changes, we&apos;ll update the date at the top. If it&apos;s a big change, we&apos;ll say so in
+        the app too. See also the <SiteLink href='/terms'>terms of use</SiteLink>.
+      </p>
+    </LegalPage>
+  );
+}

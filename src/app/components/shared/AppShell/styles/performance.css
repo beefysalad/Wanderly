@@ -1,0 +1,14 @@
+/* Hero layers only get their own GPU layers while on screen, and none at all without a GPU (engine/deviceFit.ts). */
+:where(.app) [data-live] .scene > div {
+  will-change: transform;
+}
+
+:where(.app[data-lite="software"]) .scene > div {
+  will-change: auto;
+}
+
+:where(.app[data-lite]) .gcard > .pic,
+:where(.app[data-lite]) .sk i {
+  transition: none;
+  animation: none;
+}

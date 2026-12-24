@@ -23,14 +23,8 @@ vi.mock("../../../notifications/notifyMembers", () => ({
   notifyGroupMembers: (...a: unknown[]) => mockNotifyMembers(...a),
 }));
 
-const mockEmitCreated = vi.fn();
-const mockEmitUpdated = vi.fn();
-const mockEmitDeleted = vi.fn();
-vi.mock("@/src/lib/socket-events", () => ({
-  emitActivityCreated: (...a: unknown[]) => mockEmitCreated(...a),
-  emitActivityUpdated: (...a: unknown[]) => mockEmitUpdated(...a),
-  emitActivityDeleted: (...a: unknown[]) => mockEmitDeleted(...a),
-}));
+const mockPublish = vi.fn();
+vi.mock("../../../realtime/publish", () => ({ publishToGroup: (...a: unknown[]) => mockPublish(...a) }));
 
 vi.mock("@/src/lib/logger", () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
@@ -66,9 +60,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockVerifyTripAccess.mockResolvedValue({ trip, user });
   mockNotifyMembers.mockResolvedValue(undefined);
-  mockEmitCreated.mockResolvedValue(undefined);
-  mockEmitUpdated.mockResolvedValue(undefined);
-  mockEmitDeleted.mockResolvedValue(undefined);
 });
 
 describe("createActivityService", () => {
@@ -94,8 +85,12 @@ describe("createActivityService", () => {
         message: "Alice added activity 'Museum' to Japan",
       }),
     );
-    expect(mockEmitCreated).toHaveBeenCalledWith("group-1", { id: "act-1" }, {
-      createdBy: "alice@example.com",
+    expect(mockPublish).toHaveBeenCalledWith({
+      type: "activity:created",
+      groupId: "group-1",
+      tripId: "trip-1",
+      itemId: "act-1",
+      actorId: "user-1",
     });
   });
 
@@ -162,7 +157,7 @@ describe("updateActivityService", () => {
 
     expect(mockUpdateActivityRow).toHaveBeenCalledWith("a", { done: true });
     expect(mockNotifyMembers).not.toHaveBeenCalled();
-    expect(mockEmitUpdated).toHaveBeenCalledTimes(1);
+    expect(mockPublish).toHaveBeenCalledTimes(1);
   });
 
   it("notifies with the pre-update title and emits when the title changes", async () => {
@@ -177,7 +172,7 @@ describe("updateActivityService", () => {
       "user-1",
       expect.objectContaining({ message: "Alice updated activity 'Old' in Japan" }),
     );
-    expect(mockEmitUpdated).toHaveBeenCalledTimes(1);
+    expect(mockPublish).toHaveBeenCalledTimes(1);
   });
 
   it("rejects moving the activity outside the trip", async () => {
@@ -256,19 +251,32 @@ describe("deleteActivityService", () => {
     expect(mockDeleteActivityRow).not.toHaveBeenCalled();
   });
 
-  it("notifies before deleting, without relatedActivityId, then emits", async () => {
+  it("deletes first, then announces it, without relatedActivityId", async () => {
     mockFindActivityById.mockResolvedValue({ id: "a", tripId: "trip-1", title: "Museum" });
     const order: string[] = [];
     mockNotifyMembers.mockImplementation(async () => void order.push("notify"));
-    mockDeleteActivityRow.mockImplementation(async () => void order.push("delete"));
+    mockDeleteActivityRow.mockImplementationOnce(async () => void order.push("delete"));
+    mockPublish.mockImplementationOnce(() => void order.push("publish"));
 
     await deleteActivityService(token, "trip-1", "a");
 
-    expect(order).toEqual(["notify", "delete"]);
+    expect(order).toEqual(["delete", "publish", "notify"]);
     expect(mockNotifyMembers.mock.calls[0][2]).not.toHaveProperty("relatedActivityId");
-    expect(mockEmitDeleted).toHaveBeenCalledWith("group-1", "a", {
-      deletedBy: "Alice",
-      activityTitle: "Museum",
+    expect(mockPublish).toHaveBeenCalledWith({
+      type: "activity:deleted",
+      groupId: "group-1",
+      tripId: "trip-1",
+      itemId: "a",
+      actorId: "user-1",
     });
+  });
+
+  it("announces nothing when the delete fails", async () => {
+    mockFindActivityById.mockResolvedValue({ id: "a", tripId: "trip-1", title: "Museum" });
+    mockDeleteActivityRow.mockRejectedValueOnce(new Error("db down"));
+
+    await expect(deleteActivityService(token, "trip-1", "a")).rejects.toThrow("db down");
+    expect(mockPublish).not.toHaveBeenCalled();
+    expect(mockNotifyMembers).not.toHaveBeenCalled();
   });
 });

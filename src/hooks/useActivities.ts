@@ -51,7 +51,7 @@ export function useCreateActivity(tripId: string, groupId: string) {
     onSuccess: () => {
       // Invalidate group query to refetch with new activity
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.detail(groupId) });
-      // Toast will be shown via Socket.IO event to avoid duplicates
+      // The other members get their toast from the live update
     },
   });
 }
@@ -77,7 +77,7 @@ export function useUpdateActivity(tripId: string, groupId: string) {
     onSuccess: () => {
       // Invalidate group query to refetch with updated activity
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.detail(groupId) });
-      // Toast will be shown via Socket.IO event to avoid duplicates
+      // The other members get their toast from the live update
     },
   });
 }
@@ -95,7 +95,7 @@ export function useDeleteActivity(tripId: string, groupId: string) {
     onSuccess: () => {
       // Invalidate group query to refetch without deleted activity
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.detail(groupId) });
-      // Toast will be shown via Socket.IO event to avoid duplicates
+      // The other members get their toast from the live update
     },
   });
 }

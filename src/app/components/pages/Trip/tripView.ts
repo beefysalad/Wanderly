@@ -1,15 +1,5 @@
-import { formatTime12Hour } from "@/src/lib/utils";
+import { formatTime12Hour } from "@/src/lib/utils/time";
 import type { Activity } from "@/src/shared/types";
-
-const TRANSPORT_ICON: Record<string, string> = {
-  car: "🚗",
-  bus: "🚌",
-  plane: "✈️",
-  train: "🚊",
-  taxi: "🚕",
-  walking: "🚶",
-  commute: "🚌",
-};
 
 /** Every day from start to end, inclusive. */
 export function tripDays(start: Date, end: Date): Date[] {
@@ -128,23 +118,6 @@ export function mapsSearchUrl(location: string): string {
 export function activityTime(activity: Activity): string | null {
   const time = activity.startTime || activity.pickupTime;
   return time ? formatTime12Hour(time) : null;
-}
-
-/** The grey line under an activity title: how you get there and where, or its notes. */
-export function activitySubline(activity: Activity): string {
-  const parts: string[] = [];
-  if (activity.transportationMode) {
-    parts.push(`${TRANSPORT_ICON[activity.transportationMode] ?? "🚗"} ${activity.transportationMode}`);
-  }
-  const place = activity.pickupLocation || activity.dropoffLocation;
-  if (place) parts.push(place);
-  if (parts.length === 0 && activity.notes) return activity.notes;
-  return parts.join(" · ");
-}
-
-/** "Day 2 of 5 · 4 activities planned". */
-export function dayMeta(index: number, total: number, count: number): string {
-  return `Day ${index + 1} of ${total} · ${count} ${count === 1 ? "activity" : "activities"} planned`;
 }
 
 export interface MonthCell {

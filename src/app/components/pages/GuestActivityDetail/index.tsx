@@ -1,88 +1,58 @@
 "use client";
 
-import React from "react";
-import ActivityDetail from "../ActivityDetail";
-import { Activity, Trip } from "@/src/shared/types";
 import { useRouter } from "next/navigation";
-import { useGroupAsGuest } from "@/src/hooks/useGroups";
 import { useExpenses } from "@/src/hooks/useExpenses";
+import { useGroupAsGuest } from "@/src/hooks/useGroups";
 import { GuestShell } from "../../shared/AppShell/GuestShell";
 import LoadingState from "../../shared/LoadingState";
 import { StateMessage } from "../../shared/StateMessage";
 import { blockingQuery } from "../../shared/StateMessage/loadError";
+import { ActivityBody, ActivitySlab } from "../ActivityDetail";
 
-interface IGuestActivityDetailContainer {
+interface GuestActivityDetailContainerProps {
   groupId: string;
   tripId: string;
   activityId: string;
 }
 
-const GuestActivityDetailContainer = ({
-  groupId,
-  tripId,
-  activityId,
-}: IGuestActivityDetailContainer) => {
+const GuestActivityDetailContainer = ({ groupId, tripId, activityId }: GuestActivityDetailContainerProps) => {
   const router = useRouter();
   const groupQuery = useGroupAsGuest(groupId);
-  const { data: groupData, isLoading: loadingGroup } = groupQuery;
   const { data: expensesData } = useExpenses(tripId);
 
-  const group = groupData;
-  const trip = group?.trips?.find((t: Trip) => t.id === tripId);
-  const activity = trip?.activities?.find((a: Activity) => a.id === activityId);
-  const expenses = expensesData?.expenses || [];
-
-  const back = {
-    href: `/guest/group/${groupId}/trip/${tripId}`,
-    crumb: `${trip?.name ?? group?.name ?? "Trip"} · Activity`,
-  };
-
-  if (loadingGroup) {
-    return (
-      <GuestShell group={group} back={back}>
-        <LoadingState className='py-24' />
-      </GuestShell>
-    );
-  }
-
+  const group = groupQuery.data;
+  const trip = group?.trips?.find((candidate) => candidate.id === tripId);
+  const activity = trip?.activities?.find((candidate) => candidate.id === activityId);
+  const back = { href: `/guest/group/${groupId}/trip/${tripId}`, crumb: activity?.title ?? "Activity" };
   const failed = blockingQuery(groupQuery);
-  if (failed) {
+
+  if (groupQuery.isLoading || failed || !activity || !group) {
     return (
       <GuestShell group={group} back={back}>
-        <StateMessage variant='error' query={failed} what='this activity' signInHref='/guest/join' />
+        {groupQuery.isLoading ? (
+          <LoadingState />
+        ) : failed ? (
+          <StateMessage variant='error' query={failed} what='this activity' signInHref='/guest/join' />
+        ) : (
+          <StateMessage
+            title="We can't find this activity"
+            body='It may have been deleted.'
+            actionLabel='Go back'
+            onAction={() => router.back()}
+          />
+        )}
       </GuestShell>
     );
   }
-
-  if (!activity) {
-    return (
-      <GuestShell group={group} back={back}>
-        <StateMessage
-          title='Activity not found'
-          body='It may have been deleted.'
-          actionLabel='Go back'
-          onAction={() => router.back()}
-        />
-      </GuestShell>
-    );
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleSelectExpense = (expense: any) => {
-    // Navigate to guest expense detail
-    // Note: ensure this route matches where you mount the guest expense page
-    router.push(
-      `/guest/group/${groupId}/expenses/${expense.id}?tripId=${tripId}`,
-    );
-  };
 
   return (
-    <GuestShell group={group} back={back}>
-      <ActivityDetail
+    <GuestShell group={group} back={back} hero={<ActivitySlab activity={activity} />}>
+      <ActivityBody
         activity={activity}
-        expenses={expenses}
-        onSelectExpense={handleSelectExpense}
-        readOnly={true}
+        group={group}
+        expenses={expensesData?.expenses || []}
+        userEmail=''
+        expenseHref={(expense) => `/guest/group/${groupId}/expenses/${expense.id}?tripId=${tripId}`}
       />
     </GuestShell>
   );

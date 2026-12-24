@@ -1,62 +1,37 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import api from "@/src/lib/axios";
-import { queryKeys } from "@/src/hooks/queryKeys";
+import { toast } from "sonner";
+import { useImageUpload } from "@/src/hooks/useImageUpload";
+import { useUpdateProfile } from "@/src/hooks/useProfile";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
+import { logger } from "@/src/lib/logger";
 import type { User } from "@/src/shared/types";
 import type { Step } from "./onboardingOptions";
 import { buildProfileUpdates } from "./onboardingProfile";
 import { canContinue, nextStep, previousStep, savesProfile } from "./onboardingSteps";
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
-
 export function useOnboardingWizard(user: User, onComplete: () => void) {
   const [step, setStep] = useState<Step>("WELCOME");
+  const [goingBack, setGoingBack] = useState(false);
 
   // Identity State
-  const [displayName, setDisplayName] = useState(user.name || "");
+  const displayName = user.name || "";
   const [imageUrl, setImageUrl] = useState(user.imageUrl || user.avatar || "");
   const [bucketList, setBucketList] = useState("");
-  const [uploadError, setUploadError] = useState("");
-  const [isUploading, setIsUploading] = useState(false);
+  const {
+    uploading: isUploading,
+    uploadError,
+    handleImageUpload,
+  } = useImageUpload({ folder: "users/avatars", onUploaded: setImageUrl });
 
   // Preference State
   const [selectedVibes, setSelectedVibes] = useState<string[]>([]);
   const [selectedCrew, setSelectedCrew] = useState<string>("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const queryClient = useQueryClient();
+  const updateProfile = useUpdateProfile();
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploadError("");
-    if (file.size > MAX_IMAGE_BYTES) {
-      setUploadError("Image size must be less than 5MB");
-      return;
-    }
-
-    try {
-      setIsUploading(true);
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", "users/avatars");
-
-      const response = await api.post("/upload/image", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-
-      setImageUrl(response.data.url);
-    } catch (error) {
-      console.error("Failed to upload image", error);
-      setUploadError("Failed to upload image. Please try again.");
-    } finally {
-      setIsUploading(false);
-    }
-  };
 
   const toggleVibe = (id: string) => {
     setSelectedVibes((prev) =>
@@ -77,13 +52,13 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
       });
 
       if (Object.keys(updates).length > 0) {
-        await api.patch("/user/profile", updates);
-        queryClient.invalidateQueries({ queryKey: queryKeys.currentUser });
+        await updateProfile.mutateAsync(updates);
       }
 
       setStep(nextStep);
     } catch (error) {
-      console.error("Failed to update profile", error);
+      logger.error("Failed to update profile", error);
+      toast.error(apiErrorMessage(error, "That didn't save. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -94,10 +69,7 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
   ) => {
     try {
       setIsSubmitting(true);
-      await api.patch("/user/profile", {
-        hasCompletedOnboarding: true,
-      });
-      queryClient.invalidateQueries({ queryKey: queryKeys.currentUser });
+      await updateProfile.mutateAsync({ hasCompletedOnboarding: true });
 
       if (nextAction === "CREATE_GROUP") {
         router.push("/group/create");
@@ -107,7 +79,8 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
         onComplete();
       }
     } catch (error) {
-      console.error("Failed to complete onboarding", error);
+      logger.error("Failed to complete onboarding", error);
+      toast.error(apiErrorMessage(error, "That didn't save. Please try again."));
       setIsSubmitting(false);
     }
   };
@@ -116,13 +89,16 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
   const proceed = () => {
     const next = nextStep(step);
     if (!next) return;
+    setGoingBack(false);
     if (savesProfile(step)) void handleUpdateProfile(next);
     else setStep(next);
   };
 
   const goBack = () => {
     const previous = previousStep(step);
-    if (previous) setStep(previous);
+    if (!previous) return;
+    setGoingBack(true);
+    setStep(previous);
   };
 
   const continueEnabled = canContinue(step, {
@@ -134,7 +110,7 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
 
   return {
     step,
-    setStep,
+    goingBack,
     proceed,
     goBack,
     continueEnabled,
@@ -151,7 +127,6 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
     fileInputRef,
     handleImageUpload,
     toggleVibe,
-    handleUpdateProfile,
     handleCompleteOnboarding,
   };
 }

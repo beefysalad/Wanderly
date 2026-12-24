@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeGroupId, activeNavKey } from "./nav";
+import { activeGroupId, activeNavKey, navDirection, showsTabBar } from "./nav";
 
 describe("activeNavKey", () => {
   it("maps the top-level pages to themselves", () => {
@@ -13,12 +13,28 @@ describe("activeNavKey", () => {
     expect(activeNavKey("/notifications")).toBeNull();
   });
 
-  it("keeps create and join group under Home, and everything else inside a group under Groups", () => {
-    expect(activeNavKey("/group/create")).toBe("home");
-    expect(activeNavKey("/group/join")).toBe("home");
+  it("puts everything about groups under Groups, and admin under Profile", () => {
+    expect(activeNavKey("/group/create")).toBe("groups");
+    expect(activeNavKey("/group/join")).toBe("groups");
     expect(activeNavKey("/group/g1")).toBe("groups");
     expect(activeNavKey("/group/g1/trip/t1")).toBe("groups");
     expect(activeNavKey("/group/g1/expenses/add")).toBe("groups");
+    expect(activeNavKey("/admin/users")).toBe("profile");
+  });
+});
+
+describe("showsTabBar", () => {
+  it("shows on the top-level pages only", () => {
+    expect(["/dashboard", "/trips", "/groups", "/profile", "/notifications"].every(showsTabBar)).toBe(true);
+    expect(["/group/g1", "/group/create", "/admin", "/group/g1/trip/t1"].some(showsTabBar)).toBe(false);
+  });
+});
+
+describe("navDirection", () => {
+  it("follows the order of the tab bar", () => {
+    expect(navDirection("home", "groups")).toBe("nav-forward");
+    expect(navDirection("profile", "trips")).toBe("nav-back");
+    expect(navDirection(null, "trips")).toBe("nav-forward");
   });
 });
 

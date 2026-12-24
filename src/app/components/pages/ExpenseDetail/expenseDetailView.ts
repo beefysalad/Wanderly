@@ -1,22 +1,25 @@
-import { formatPeso, formatPesoExact } from "@/src/lib/utils/money";
-import type { Expense } from "@/src/shared/types";
-import { shareOf, stillOwedToPayer } from "../Expenses/expenseStats";
+import { Banknote, Landmark, Smartphone, Wallet, type LucideIcon } from "lucide-react";
+import { formatPesoTidy, fromCents, toCents } from "@/src/lib/utils/money";
+import type { Expense, Group } from "@/src/shared/types";
+import { isUserInvolved, shareOf, stillOwedToPayer } from "../Expenses/expenseStats";
+import { payerIdentity } from "../Expenses/expenseView";
 
 export type MemberStatus = "paid" | "confirmed" | "pending" | "rejected" | "unpaid";
 
-export const STATUS_STYLE: Record<MemberStatus, { label: string; pill: string }> = {
-  paid: { label: "Paid", pill: "border-[rgba(251,191,36,.3)] bg-[rgba(251,191,36,.1)] text-[#fbbf24]" },
-  confirmed: { label: "Confirmed", pill: "border-[rgba(52,211,153,.3)] bg-[rgba(52,211,153,.1)] text-[#34d399]" },
-  pending: { label: "Pending", pill: "border-[rgba(252,211,77,.3)] bg-[rgba(252,211,77,.08)] text-[#fcd34d]" },
-  rejected: { label: "Rejected", pill: "border-[rgba(248,113,113,.3)] bg-[rgba(248,113,113,.1)] text-[#f87171]" },
-  unpaid: { label: "Unpaid", pill: "border-[rgba(148,163,184,.25)] bg-[rgba(148,163,184,.1)] text-[#cbd5e1]" },
+export const STATUS_LABEL: Record<MemberStatus, string> = {
+  paid: "Paid",
+  confirmed: "Confirmed",
+  pending: "Pending",
+  rejected: "Rejected",
+  unpaid: "Unpaid",
 };
 
-export const METHOD_LABEL: Record<string, string> = {
-  cash: "Cash",
-  bank: "Bank transfer",
-  gcash: "GCash",
-  maya: "Maya",
+/** How the payer wants to be paid. */
+export const PAYMENT_METHODS: Record<string, { label: string; icon: LucideIcon }> = {
+  cash: { label: "Cash", icon: Banknote },
+  bank: { label: "Bank transfer", icon: Landmark },
+  gcash: { label: "GCash", icon: Smartphone },
+  maya: { label: "Maya", icon: Wallet },
 };
 
 /** Everyone the expense is split with; an empty split means nobody but the payer. */
@@ -36,11 +39,17 @@ export function memberStatus(expense: Expense, member: string): MemberStatus {
   return "unpaid";
 }
 
-/** How many of the people who owe the payer have paid (confirmed), out of how many owe. */
-export function paidBack(expense: Expense): { done: number; total: number; percent: number } {
+/** How many of the people who owe the payer have paid (confirmed), out of how many owe, and what came back. */
+export function paidBack(expense: Expense): { done: number; total: number; share: number; amount: number } {
   const owing = splitMembers(expense).filter((member) => member !== expense.paidBy);
-  const done = owing.filter((member) => memberStatus(expense, member) === "confirmed").length;
-  return { done, total: owing.length, percent: owing.length ? (done / owing.length) * 100 : 100 };
+  const paid = owing.filter((member) => memberStatus(expense, member) === "confirmed");
+  const cents = paid.reduce((sum, member) => sum + toCents(shareOf(expense, member)), 0);
+  return {
+    done: paid.length,
+    total: owing.length,
+    share: owing.length ? paid.length / owing.length : 1,
+    amount: fromCents(cents),
+  };
 }
 
 export interface ShareBox {
@@ -53,28 +62,63 @@ export interface ShareBox {
 
 /** The amber box on the side: what this expense means for the current user, and what to do about it. */
 export function shareBox(expense: Expense, userEmail: string, payerShort: string): ShareBox {
-  const method = METHOD_LABEL[expense.paymentMethod ?? ""] ?? "your usual method";
-  const owing = splitMembers(expense).filter((member) => member !== expense.paidBy);
-  const open = owing.filter((member) => memberStatus(expense, member) !== "confirmed").length;
-
   if (userEmail === expense.paidBy) {
+    const left = stillOwedToPayer(expense);
     return {
       title: "You paid",
-      amount: formatPeso(expense.amount),
-      note: open
-        ? `${formatPesoExact(stillOwedToPayer(expense))} still to collect from ${open} ${open === 1 ? "person" : "people"}.`
-        : "Everyone has paid you back.",
+      amount: formatPesoTidy(expense.amount),
+      note: left > 0 ? `${formatPesoTidy(left)} still to come back` : "Everyone has paid you back.",
       canMark: false,
     };
   }
-
-  if (!owing.includes(userEmail)) {
-    return { title: "Not in this split", amount: "—", note: "You are not sharing this cost.", canMark: false };
+  if (!isUserInvolved(expense, userEmail)) {
+    return { title: "Your share", amount: "₱0", note: "You are not in this split.", canMark: false };
   }
 
   const status = memberStatus(expense, userEmail);
-  const amount = formatPesoExact(shareOf(expense, userEmail));
-  if (status === "confirmed") return { title: "Your share", amount, note: `Settled. ${payerShort} confirmed your payment.`, canMark: false };
-  if (status === "pending") return { title: "Your share", amount, note: `Marked as paid. Waiting for ${payerShort} to confirm.`, canMark: false };
-  return { title: "Your share", amount, note: `Send it to ${payerShort} via ${method}, then let them know here.`, canMark: true };
+  const notes: Record<MemberStatus, string> = {
+    unpaid: `Pay ${payerShort}, then mark it here.`,
+    rejected: `${payerShort} didn't get it. Check and try again.`,
+    pending: `Waiting for ${payerShort} to confirm.`,
+    confirmed: "All settled.",
+    paid: "All settled.",
+  };
+  return {
+    title: "Your share",
+    amount: formatPesoTidy(shareOf(expense, userEmail)),
+    note: notes[status],
+    canMark: status === "unpaid" || status === "rejected",
+  };
+}
+
+export interface OwesRow {
+  email: string;
+  name: string;
+  imageUrl?: string;
+  status: MemberStatus;
+  /** null for a payer who isn't in the split. */
+  share: number | null;
+  isYou: boolean;
+  /** A guest has no account, so nobody can mark or confirm through the app on their behalf. */
+  isGuest: boolean;
+}
+
+/** Everyone in the split (and the payer) with their share and payment. */
+export function owesRows(
+  expense: Expense,
+  group: Pick<Group, "memberNames" | "memberMetadata">,
+  userEmail: string,
+): OwesRow[] {
+  return splitMembers(expense).map((email) => {
+    const { name, imageUrl, isYou } = payerIdentity(group, email, userEmail);
+    return {
+      email,
+      name,
+      imageUrl,
+      isYou,
+      status: memberStatus(expense, email),
+      share: isUserInvolved(expense, email) ? shareOf(expense, email) : null,
+      isGuest: expense.splits.find((split) => split.member === email)?.isGuest ?? false,
+    };
+  });
 }
