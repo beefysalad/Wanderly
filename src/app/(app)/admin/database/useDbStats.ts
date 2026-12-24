@@ -14,22 +14,10 @@ export interface DBStats {
   reviews: number;
 }
 
-export interface UsageStat {
-  used: number;
-  limit: number;
-  usedPercent: number;
-}
-
 export interface ResourceUsage {
   database: {
     sizeBytes: number;
   };
-  cloudinary: {
-    plan: string;
-    storage: UsageStat;
-    bandwidth: UsageStat;
-    objects: UsageStat;
-  } | null;
 }
 
 /** Loads the admin database stats/usage snapshot. */

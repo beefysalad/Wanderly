@@ -24,14 +24,14 @@
 | Data | PostgreSQL with Prisma 6 |
 | Client state | TanStack Query, React Hook Form, Zod |
 | Auth | Firebase Authentication (client) and Firebase Admin (server token verification) |
-| Storage | Cloudinary (avatars and payment QR codes) |
+| Storage | Cloudflare R2 (profile photos, payment QR codes and group covers) |
 | Rate limiting | Upstash Redis |
 | Live updates | Ably |
 | Tests | Vitest |
 
 ## Getting started
 
-**Prerequisites:** Node.js 22.12 or newer (`.nvmrc` pins it), a PostgreSQL database, a Firebase project with Email/Password authentication, and a Cloudinary account.
+**Prerequisites:** Node.js 22.12 or newer (`.nvmrc` pins it), a PostgreSQL database, a Firebase project with Email/Password authentication, and a Cloudflare R2 bucket with a public address.
 
 ```bash
 git clone <repository-url>
@@ -56,7 +56,7 @@ npm run dev            # http://localhost:3000
 | Database | `DATABASE_URL` |
 | Firebase (client) | `NEXT_PUBLIC_FIREBASE_API_KEY`, `..._AUTH_DOMAIN`, `..._PROJECT_ID`, `..._STORAGE_BUCKET`, `..._MESSAGING_SENDER_ID`, `..._APP_ID`, `..._MEASUREMENT_ID` |
 | Firebase Admin (server) | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` |
-| Cloudinary | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
+| Image storage (R2) | `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (server only), `NEXT_PUBLIC_IMAGE_BASE_URL`. The bucket needs a CORS rule that allows `GET` from the site, for saving QR codes |
 | Live updates | `ABLY_API_KEY` (server only; without it the app works, but pages don't update by themselves) |
 | Admin and guests | `ADMIN_EMAILS` (verified admin emails) and/or `ADMIN_UIDS` (Firebase UIDs), `GUEST_TOKEN_SECRET` |
 | Rate limiting | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (optional locally) |

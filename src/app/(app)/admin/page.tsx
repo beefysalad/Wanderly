@@ -22,7 +22,6 @@ export default function AdminPage() {
   const { usage, loading: loadingUsage } = useDbStats();
   const { configs, loading: loadingConfigs, savingKey, handleUpdateConfig } = useConfigList();
   const loading = loadingUsers || loadingUsage || loadingConfigs;
-  const images = usage?.cloudinary?.storage;
 
   return (
     <AppShell back={{ href: "/profile", crumb: "Admin" }}>
@@ -39,15 +38,7 @@ export default function AdminPage() {
               </b>
               <small>{stats.newToday} new today</small>
             </div>
-            <UsageField id='admin-db' label='Database' bytes={usage?.database.sizeBytes} index={1} />
-            <UsageField
-              id='admin-images'
-              label='Image storage'
-              bytes={images?.used}
-              limit={images?.limit}
-              percent={images?.usedPercent}
-              index={2}
-            />
+            <UsageField label='Database' bytes={usage?.database.sizeBytes} index={1} />
           </div>
           <MaintenanceSwitch configs={configs} savingKey={savingKey} onUpdate={handleUpdateConfig} />
           <div className='sec two'>

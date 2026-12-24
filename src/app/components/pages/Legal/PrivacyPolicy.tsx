@@ -4,7 +4,7 @@ import { ContactLink, LegalPage } from "./LegalPage";
 /** Describes what the app really does: update it when a feature stores, shares or tracks something new. */
 export function PrivacyPolicy() {
   return (
-    <LegalPage title='Privacy policy' updated='December 24, 2026'>
+    <LegalPage title='Privacy policy' updated='December 25, 2026'>
       <p>
         Wanderly is a free app for planning trips with a group. It&apos;s made by one independent developer, and
         &ldquo;we&rdquo; on this page means that developer. This is what Wanderly collects, who can see it and what you
@@ -36,6 +36,10 @@ export function PrivacyPolicy() {
           name. Please only add people who are fine with that.
         </li>
         <li>
+          <b>Photos you upload.</b> Your profile photo, payment QR codes and group cover photos. We remove hidden details
+          from them, such as where a photo was taken, before storing them.
+        </li>
+        <li>
           <b>Reviews.</b> The rating, comment and name you post on the reviews page are public.
         </li>
         <li>
@@ -53,10 +57,10 @@ export function PrivacyPolicy() {
 
       <h2>Who can see your trips</h2>
       <ul>
-        <li>Members of a group can see everything in it, including names, expenses and payment details.</li>
+        <li>Members of a group can see everything in it, including names, the cover photo, expenses and payment details.</li>
         <li>
           <b>Anyone with the group code can view the group without an account.</b> They can&apos;t change anything, but
-          they can see its trips, expenses and payment details. Share the code only with people you trust.
+          they can see its cover photo, trips, expenses and payment details. Share the code only with people you trust.
         </li>
         <li>Uploaded images can be opened by anyone who has the image&apos;s direct link.</li>
         <li>The developer can access stored data when that&apos;s needed to run Wanderly, fix a problem or help you.</li>
@@ -75,7 +79,10 @@ export function PrivacyPolicy() {
           <b>Neon</b> for the database.
         </li>
         <li>
-          <b>Cloudinary</b> for the images you upload.
+          <b>Cloudflare</b> for storing the images you upload.
+        </li>
+        <li>
+          <b>Cloudinary</b> for older images, until they are moved to Cloudflare.
         </li>
         <li>
           <b>Ably</b> for live updates in your groups, for members and guests. It gets the internal IDs of the group,
@@ -114,7 +121,12 @@ export function PrivacyPolicy() {
           expenses and payments. A group you own passes to another member, or is deleted if you were the only one in it.
         </li>
         <li>
-          Uploaded images aren&apos;t removed automatically. Tell us in the same email if you want yours deleted too.
+          When you replace or remove a photo, or delete what it belongs to, the stored image is deleted too. Copies can
+          stay cached for up to a day.
+        </li>
+        <li>
+          A photo you uploaded but never saved may remain, and so may the original of an older image we have moved. Email
+          us if you want yours deleted.
         </li>
         <li>You can also ask for a copy of your data, or ask us to correct it.</li>
       </ul>
