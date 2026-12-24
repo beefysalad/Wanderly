@@ -1,6 +1,15 @@
 import prisma from "@/src/lib/prisma";
 import type { Prisma } from "@prisma/client";
 
+/** What anyone may read. The email stays in the database. */
+const publicFields = {
+  id: true,
+  rating: true,
+  comment: true,
+  name: true,
+  createdAt: true,
+} satisfies Prisma.ReviewSelect;
+
 export interface FindReviewsPageParams {
   where: Prisma.ReviewWhereInput;
   skip: number;
@@ -10,6 +19,7 @@ export interface FindReviewsPageParams {
 export function findReviewsPage({ where, skip, take }: FindReviewsPageParams) {
   return prisma.review.findMany({
     where,
+    select: publicFields,
     orderBy: { createdAt: "desc" },
     skip,
     take,
@@ -28,5 +38,5 @@ export interface CreateReviewRow {
 }
 
 export function createReview(data: CreateReviewRow) {
-  return prisma.review.create({ data });
+  return prisma.review.create({ data, select: publicFields });
 }
