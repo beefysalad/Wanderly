@@ -41,6 +41,8 @@ model Group {
   createdById String
   colorScheme String?  @default("orange")
   emoji       String?
+  /// The full-size cover photo's address. Without one, the group shows its vibe's landscape.
+  coverImage  String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

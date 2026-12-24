@@ -1,6 +1,6 @@
 import { Calendar, MapPin } from "lucide-react";
 import { cn } from "@/src/lib/utils";
-import { VibePicture } from "../Kit/art/VibePicture";
+import { GroupPicture } from "../Kit/art/GroupPicture";
 import { cssVars } from "../Kit/cssVars";
 import { MorphLink } from "../Kit/MorphPicture";
 import { AvatarStack } from "../UserAvatar";
@@ -27,7 +27,7 @@ export function TripTicket({ trip, today, index, from, past = false, base = "" }
       href={`${base}/group/${trip.groupId}/trip/${trip.id}`}
       to={`trip-${trip.id}`}
       from={from}
-      picture={<VibePicture scheme={trip.group.colorScheme} />}
+      picture={<GroupPicture group={trip.group} />}
       style={cssVars({ i: index })}
     >
       <span className='tk'>

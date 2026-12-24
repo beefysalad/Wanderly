@@ -1,0 +1,208 @@
+/* Toasts as one black capsule at the top of the page, which grows into a list. Used on every page, so nothing here
+   relies on `.app` or `.site`. */
+.toaster {
+  --isle-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 74px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+.island {
+  width: min(350px, 100%);
+  max-height: min(420px, 70vh);
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 31px;
+  background: #000;
+  color: #f8fafc;
+  /* A hairline, so black still shows on the navy ground. */
+  outline: 1px solid #334155;
+  pointer-events: auto;
+  view-transition-name: toaster;
+  transition: width 0.45s var(--isle-ease), opacity 0.3s, transform 0.35s var(--isle-ease);
+  animation: isle-in 0.5s var(--isle-ease);
+}
+
+.island.open {
+  width: min(410px, 100%);
+}
+
+.island.gone {
+  opacity: 0;
+  transform: translateY(-16px) scale(0.92);
+}
+
+.isle-row {
+  --tone: #60a5fa;
+  --on-tone: #0b1c4a;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.35s var(--isle-ease), opacity 0.25s, visibility 0.35s;
+}
+
+.isle-row.success {
+  --tone: #34d399;
+  --on-tone: #022c22;
+}
+
+.isle-row.error {
+  --tone: #f87171;
+  --on-tone: #450a0a;
+}
+
+.isle-row.warning {
+  --tone: #fbbf24;
+  --on-tone: #160c02;
+}
+
+.isle-row.front,
+.island.open .isle-row:not(.bye),
+.island.gone .isle-row {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+.isle-row.front {
+  animation: isle-row-in 0.45s var(--isle-ease);
+}
+
+.isle-row button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 10px 0 4px;
+  border-radius: 25px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.isle-row button:focus-visible {
+  outline: 2px solid #fbbf24;
+  outline-offset: -2px;
+}
+
+.island.open .isle-row button:hover {
+  background: #1e293b;
+}
+
+.isle-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 5px 0;
+  border-radius: 50%;
+  background: var(--tone);
+  color: var(--on-tone);
+}
+
+.isle-icon svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.8;
+}
+
+.isle-text {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.isle-text strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.isle-text small {
+  display: none;
+  color: #a3b0c2;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.island.open .isle-text strong,
+.island.open .isle-text small {
+  display: block;
+}
+
+.isle-count {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: #fbbf24;
+  color: #160c02;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.island.open .isle-count {
+  display: none;
+}
+
+@keyframes isle-in {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.8);
+  }
+}
+
+@keyframes isle-row-in {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+/* Laptops have room between the buttons of the top bar. */
+@media (min-width: 900px) {
+  .toaster {
+    top: 18px;
+  }
+}
+
+/* It stays put while pages slide past. */
+::view-transition-group(toaster) {
+  animation: none;
+  z-index: 110;
+}
+
+::view-transition-old(toaster) {
+  display: none;
+}
+
+::view-transition-new(toaster) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island,
+  .isle-row,
+  .isle-row.front {
+    animation: none;
+    transition: none;
+  }
+}

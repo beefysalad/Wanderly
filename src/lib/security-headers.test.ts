@@ -1,10 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { securityHeaders } from "./security-headers";
 
 const byKey = (headers: { key: string; value: string }[]) =>
   Object.fromEntries(headers.map((h) => [h.key, h.value]));
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe("securityHeaders", () => {
+  it("allows our image address to be shown and downloaded, when there is one", () => {
+    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE_URL", "https://img.test");
+    const csp = byKey(securityHeaders())["Content-Security-Policy-Report-Only"];
+    expect(csp).toMatch(/img-src [^;]*https:\/\/img\.test/);
+    expect(csp).toMatch(/connect-src [^;]*https:\/\/img\.test/);
+
+    vi.stubEnv("NEXT_PUBLIC_IMAGE_BASE_URL", "");
+    expect(byKey(securityHeaders())["Content-Security-Policy-Report-Only"]).not.toMatch(/null|undefined/);
+  });
+
   it("sets the baseline hardening headers", () => {
     const h = byKey(securityHeaders());
 

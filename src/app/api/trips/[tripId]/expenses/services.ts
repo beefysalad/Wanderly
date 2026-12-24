@@ -12,6 +12,7 @@ import {
   verifyTripAccess,
   verifyTripAccessWithProfile,
 } from "../../access";
+import { deleteUnusedImages } from "@/src/app/api/upload/image/unused";
 import { findUserIdByEmail } from "../../repository";
 import { findActivityById } from "../activities/repository";
 import {
@@ -196,6 +197,10 @@ export async function updateExpenseService(
   const expense = await updateExpenseRow(expenseId, changes);
   publishToGroup({ type: "expense:updated", groupId: trip.groupId, tripId, itemId: expense.id, actorId: user.id });
 
+  if (data.qrImage !== undefined && before.qrImage !== (data.qrImage || null)) {
+    await deleteUnusedImages([before.qrImage]);
+  }
+
   // Only description/amount edits on an expense that had a non-zero amount are notified;
   // every change is still broadcast so other clients stay in sync (split/date/category edits included).
   const previousAmount = Number(before.amount);
@@ -224,6 +229,7 @@ export async function deleteExpenseService(
 
   // Cascades to splits, payments and payment logs.
   await deleteExpenseRow(expenseId);
+  await deleteUnusedImages([existing.qrImage]);
   publishToGroup({ type: "expense:deleted", groupId: trip.groupId, tripId, itemId: expenseId, actorId: user.id });
 
   // After the delete, so a failed one announces nothing. No relatedExpenseId: the row is gone.

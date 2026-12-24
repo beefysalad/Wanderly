@@ -145,6 +145,7 @@ export interface UpdateGroupRow {
   name?: string;
   colorScheme?: string;
   emoji?: string | null;
+  coverImage?: string | null;
 }
 
 export function updateGroupRow(groupId: string, data: UpdateGroupRow) {
@@ -153,6 +154,21 @@ export function updateGroupRow(groupId: string, data: UpdateGroupRow) {
     data,
     include: GROUP_DETAIL_INCLUDE,
   });
+}
+
+/** The covers of these groups and the QR codes on their expenses, which are deleted with them. */
+export async function listGroupImages(groupIds: string[]): Promise<string[]> {
+  if (groupIds.length === 0) return [];
+  const [groups, expenses] = await Promise.all([
+    prisma.group.findMany({ where: { id: { in: groupIds } }, select: { coverImage: true } }),
+    prisma.expense.findMany({
+      where: { groupId: { in: groupIds }, qrImage: { not: null } },
+      select: { qrImage: true },
+    }),
+  ]);
+  return [...groups.map((group) => group.coverImage), ...expenses.map((expense) => expense.qrImage)].flatMap(
+    (url) => url ?? [],
+  );
 }
 
 export function deleteGroupRow(groupId: string) {

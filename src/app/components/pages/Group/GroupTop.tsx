@@ -7,11 +7,11 @@ import { RisingWords } from "../../shared/Kit/Title";
 import { AvatarStack } from "../../shared/UserAvatar";
 import { groupPeople } from "../../shared/groupPeople";
 
-/** The group's landscape with its name and vibe. */
+/** The group's cover photo or landscape, with its name and vibe. */
 export function GroupHero({ group }: { group: Group }) {
   const vibe = getVibeInfo(group.colorScheme);
   return (
-    <Hero scheme={group.colorScheme} morphId={`group-${group.id}`}>
+    <Hero scheme={group.colorScheme} cover={group.coverImage} morphId={`group-${group.id}`}>
       <h1 className='big md'>
         <RisingWords text={group.name} />
       </h1>

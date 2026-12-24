@@ -130,7 +130,7 @@
         animation: app-word 1s var(--ease) both;
         animation-delay: calc(.06s + var(--i,0)*70ms)
     }
-    :where(.app) .view :is(.field,.trow,.erow,.act,.person,.arow,.orow,.lrow,.bars>div,.choices button,.inon button,.fl) {
+    :where(.app) .view :is(.field,.trow,.erow,.act,.person,.arow,.orow,.lrow,.bars>div,.choices button,.inon button,.fl,.coverpick) {
         animation: app-up .8s var(--ease) backwards;
         animation-delay: calc(.1s + var(--i,0)*55ms)
     }

@@ -9,11 +9,16 @@ vi.mock("../../repository", () => ({
   findGroupOwnership: (...a: unknown[]) => mockFindGroupOwnership(...a),
 }));
 
+const mockDeleteUnused = vi.fn();
+vi.mock("@/src/app/api/upload/image/unused", () => ({ deleteUnusedImages: (...a: unknown[]) => mockDeleteUnused(...a) }));
+
+const mockListTripImages = vi.fn();
 const mockFindTripById = vi.fn();
 const mockCreateTripRow = vi.fn();
 const mockUpdateTripRow = vi.fn();
 const mockDeleteTripRow = vi.fn();
 vi.mock("./repository", () => ({
+  listTripImages: (...a: unknown[]) => mockListTripImages(...a),
   findTripById: (...a: unknown[]) => mockFindTripById(...a),
   createTripRow: (...a: unknown[]) => mockCreateTripRow(...a),
   updateTripRow: (...a: unknown[]) => mockUpdateTripRow(...a),
@@ -202,6 +207,10 @@ describe("deleteTripService", () => {
     });
 
     const callOrder: string[] = [];
+    mockListTripImages.mockImplementation(async () => {
+      callOrder.push("read images");
+      return ["https://img.test/qr"];
+    });
     mockNotifyMembers.mockImplementation(async () => void callOrder.push("notify"));
     mockPublish.mockImplementation(() => void callOrder.push("publish"));
     mockDeleteTripRow.mockImplementation(async () => {
@@ -211,7 +220,9 @@ describe("deleteTripService", () => {
     await deleteTripService(token, "group-1", "trip-1");
 
     expect(mockDeleteTripRow).toHaveBeenCalledWith("trip-1");
-    expect(callOrder).toEqual(["delete", "publish", "notify"]);
+    // The expenses go with the trip, so their QR codes have to be read before it.
+    expect(callOrder).toEqual(["read images", "delete", "publish", "notify"]);
+    expect(mockDeleteUnused).toHaveBeenCalledWith(["https://img.test/qr"]);
     expect(mockNotifyMembers.mock.calls[0][2]).not.toHaveProperty("relatedTripId");
   });
 
@@ -222,6 +233,7 @@ describe("deleteTripService", () => {
     mockDeleteTripRow.mockRejectedValueOnce(new Error("db down"));
 
     await expect(deleteTripService(token, "group-1", "trip-1")).rejects.toThrow("db down");
+    expect(mockDeleteUnused).not.toHaveBeenCalled();
     expect(mockPublish).not.toHaveBeenCalled();
     expect(mockNotifyMembers).not.toHaveBeenCalled();
   });

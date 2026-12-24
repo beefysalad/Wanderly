@@ -6,6 +6,7 @@ import { syncUserToDatabaseService } from "../sync/syncService";
 import { isUniqueConstraintError } from "@/src/lib/prisma-errors";
 import { notifyGroupMembers } from "../notifications/notifyMembers";
 import { publishGroupDeleted, publishToGroup, publishToUsers } from "../realtime/publish";
+import { deleteUnusedImages } from "../upload/image/unused";
 import { DEMO_GROUP_CODE } from "./demoTrip";
 import { generateGroupCode } from "./groupCode";
 import {
@@ -17,6 +18,7 @@ import {
   findGroupMembership,
   findGroupOwnership,
   findGroupWithMembership,
+  listGroupImages,
   listGroupMemberIds,
   listGroupMembershipsForUser,
   removeGroupMember,
@@ -153,9 +155,11 @@ export async function deleteGroupService(token: DecodedIdToken, groupId: string)
     throw new ForbiddenError("Only the group creator can delete the group");
   }
 
-  // Read first: the memberships are deleted with the group.
+  // Read first: the memberships and expenses are deleted with the group.
   const memberIds = await listGroupMemberIds(groupId);
+  const images = await listGroupImages([groupId]);
   await deleteGroupRow(groupId);
+  await deleteUnusedImages(images);
   publishGroupDeleted(groupId, memberIds, user.id);
 
   logger.info("Group deleted", { groupId, deletedBy: user.id });

@@ -7,6 +7,10 @@ vi.mock("@/src/lib/logger", () => ({
   logger: { info: (...a: unknown[]) => mockLoggerInfo(...a), warn: vi.fn(), error: vi.fn() },
 }));
 
+const mockDeleteUnused = vi.fn();
+vi.mock("../upload/image/unused", () => ({ deleteUnusedImages: (...a: unknown[]) => mockDeleteUnused(...a) }));
+
+const mockListGroupImages = vi.fn();
 const mockFindGroupById = vi.fn();
 const mockFindGroupCodeLookup = vi.fn();
 const mockFindGroupOwnership = vi.fn();
@@ -21,6 +25,7 @@ const mockUpdateGroupRow = vi.fn();
 const mockDeleteGroupRow = vi.fn();
 
 vi.mock("./repository", () => ({
+  listGroupImages: (...a: unknown[]) => mockListGroupImages(...a),
   findGroupById: (...a: unknown[]) => mockFindGroupById(...a),
   findGroupCodeLookup: (...a: unknown[]) => mockFindGroupCodeLookup(...a),
   findGroupOwnership: (...a: unknown[]) => mockFindGroupOwnership(...a),
@@ -252,13 +257,19 @@ describe("deleteGroupService", () => {
       order.push("read members");
       return ["user-1", "user-2"];
     });
+    mockListGroupImages.mockImplementationOnce(async () => {
+      order.push("read images");
+      return ["https://img.test/cover"];
+    });
     mockDeleteGroupRow.mockImplementationOnce(async () => void order.push("delete"));
 
     await deleteGroupService(token, "group-1");
 
     expect(mockDeleteGroupRow).toHaveBeenCalledWith("group-1");
-    // The memberships go with the group, so they have to be read before it.
-    expect(order).toEqual(["read members", "delete"]);
+    // The memberships and images go with the group, so they have to be read before it.
+    expect(order).toEqual(["read members", "read images", "delete"]);
+    expect(mockListGroupImages).toHaveBeenCalledWith(["group-1"]);
+    expect(mockDeleteUnused).toHaveBeenCalledWith(["https://img.test/cover"]);
     expect(mockPublishGroupDeleted).toHaveBeenCalledWith("group-1", ["user-1", "user-2"], "user-1");
   });
 
@@ -269,6 +280,7 @@ describe("deleteGroupService", () => {
 
     await expect(deleteGroupService(token, "group-1")).rejects.toThrow("db down");
     expect(mockPublishGroupDeleted).not.toHaveBeenCalled();
+    expect(mockDeleteUnused).not.toHaveBeenCalled();
   });
 });
 

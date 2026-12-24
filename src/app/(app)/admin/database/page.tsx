@@ -21,10 +21,11 @@ const COUNTS: { key: keyof DBStats; label: string }[] = [
   { key: "reviews", label: "Reviews" },
 ];
 
+const R2_OVERVIEW = "https://dash.cloudflare.com/?to=/:account/r2/overview";
+
 /** How many of each thing are stored, and how much space they take. */
 export default function DatabasePage() {
   const { loading, stats, usage, fetchStats } = useDbStats();
-  const images = usage?.cloudinary;
 
   return (
     <AppShell back={{ href: "/admin", crumb: "Database" }}>
@@ -54,30 +55,12 @@ export default function DatabasePage() {
         <section className='sec'>
           <h2>Space used</h2>
           <div className='split2'>
-            <UsageField id='admin-db' label='Database' bytes={usage.database.sizeBytes} index={0} />
-            {images ? (
-              <>
-                <UsageField
-                  id='admin-images'
-                  label='Image storage'
-                  bytes={images.storage.used}
-                  limit={images.storage.limit}
-                  percent={images.storage.usedPercent}
-                  index={1}
-                />
-                <UsageField
-                  id='admin-bandwidth'
-                  label='Image bandwidth'
-                  bytes={images.bandwidth.used}
-                  limit={images.bandwidth.limit}
-                  percent={images.bandwidth.usedPercent}
-                  index={2}
-                />
-              </>
-            ) : null}
+            <UsageField label='Database' bytes={usage.database.sizeBytes} index={0} />
           </div>
           <p className='mute tally'>
-            {images ? `Images are on Cloudinary's ${images.plan} plan.` : "Cloudinary's numbers aren't available."}
+            <a className='lnk' href={R2_OVERVIEW} target='_blank' rel='noreferrer'>
+              See image storage on Cloudflare
+            </a>
           </p>
         </section>
       ) : null}

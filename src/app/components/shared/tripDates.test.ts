@@ -13,6 +13,7 @@ import {
   tripLength,
   tripWhen,
   upcomingTrips,
+  type TripWithGroup,
 } from "./tripDates";
 
 const TODAY = new Date(2026, 8, 26); // Sat, Sep 26 2026
@@ -99,10 +100,39 @@ describe("monthCells", () => {
   });
 
   it("gives each day its trip and marks the ends of the band", () => {
-    expect(day(1)?.trip).toBeUndefined();
-    expect(day(24)).toMatchObject({ starts: true, ends: false, trip: { id: "now" } });
-    expect(day(26)).toMatchObject({ starts: false, ends: false, trip: { id: "now" } });
-    expect(day(28)).toMatchObject({ starts: false, ends: true, trip: { id: "now" } });
+    expect(day(1)?.bands).toEqual([]);
+    expect(day(24)?.bands).toMatchObject([{ starts: true, ends: false, trip: { id: "now" } }]);
+    expect(day(26)?.bands).toMatchObject([{ starts: false, ends: false, trip: { id: "now" } }]);
+    expect(day(28)?.bands).toMatchObject([{ starts: false, ends: true, trip: { id: "now" } }]);
+  });
+
+  describe("when trips overlap", () => {
+    const first = trip("first", [2026, 8, 8], [2026, 8, 10]);
+    const second = trip("second", [2026, 8, 9], [2026, 8, 11]);
+    const third = trip("third", [2026, 8, 11], [2026, 8, 12]);
+    const bandsOn = (n: number, trips: TripWithGroup[]) =>
+      monthCells(2026, 8, trips, TODAY).find((cell) => cell?.date.getDate() === n)?.bands ?? [];
+    const idsOn = (n: number, trips: TripWithGroup[]) => bandsOn(n, trips).map((band) => band.trip.id);
+
+    it("shows every trip of a day, each keeping its place from day to day", () => {
+      const trips = allTrips([group([third, second, first])]);
+      expect([8, 9, 10, 11, 12].map((n) => idsOn(n, trips))).toEqual([
+        ["first"],
+        ["first", "second"],
+        ["first", "second"],
+        ["third", "second"],
+        ["third"],
+      ]);
+      expect(bandsOn(10, trips)).toMatchObject([{ ends: true }, { ends: false }]);
+    });
+
+    it("lightens a trip on all its days when it overlaps one of the same colour", () => {
+      const same = allTrips([group([first, second])]);
+      expect([8, 9, 11].map((n) => bandsOn(n, same).map((band) => band.lighter))).toEqual([[false], [false, true], [true]]);
+
+      const different = allTrips([group([first]), group([second], "purple")]);
+      expect(bandsOn(9, different).map((band) => band.lighter)).toEqual([false, false]);
+    });
   });
 });
 
