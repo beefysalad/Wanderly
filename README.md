@@ -1,13 +1,12 @@
 # Wanderly
 
-**Group trip planning, in one place.** Wanderly helps a group of friends plan a trip together: shared itineraries, budgets, expenses that split themselves, and real-time updates for everyone in the group.
+**Group trip planning, in one place.** Wanderly helps a group of friends plan a trip together: shared itineraries, expenses that split themselves, and real-time updates for everyone in the group.
 
 ## Features
 
 - **Groups**: create a group, invite people with a 6-character code or invite link.
 - **Trips**: multiple trips per group with dates, location and a status (planning, finalized, ongoing, cancelled).
 - **Itinerary**: activities with times, notes and transport details, shown as a day overview, a timeline and a calendar. Mark activities done; export the schedule as a PNG or an `.ics` calendar file.
-- **Budgets**: plan spending per trip and per activity and mark what is already booked.
 - **Expenses**: record who paid, split costs across members (including non-registered guests), attach a payment method and QR code, and track who has paid and who still owes.
 - **Payments**: members mark themselves paid, the payer confirms, and every settlement lands in a payment history.
 - **Guest view**: share a group code to give someone read-only access without an account.

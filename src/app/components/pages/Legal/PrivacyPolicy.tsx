@@ -23,8 +23,8 @@ export function PrivacyPolicy() {
           about Wanderly.
         </li>
         <li>
-          <b>Your trips.</b> Groups, trips, activities, places, notes, budgets, expenses, who owes what, and payments
-          marked as settled.
+          <b>Your trips.</b> Groups, trips, activities, places, notes, expenses, who owes what, and payments marked as
+          settled. Budgets saved before we removed that feature are still stored with their trip.
         </li>
         <li>
           <b>Payment details you add to an expense.</b> A bank or e-wallet name, account name, account number or QR

@@ -1,4 +1,4 @@
-export type TabType = "daily" | "schedule" | "calendar" | "expenses" | "budget";
+export type TabType = "daily" | "schedule" | "calendar" | "expenses";
 
 /** In the order they are shown. The ids are what the `?tab=` link uses. */
 export const TRIP_TABS: { id: TabType; label: string }[] = [
@@ -6,11 +6,7 @@ export const TRIP_TABS: { id: TabType; label: string }[] = [
   { id: "schedule", label: "Timeline" },
   { id: "calendar", label: "Calendar" },
   { id: "expenses", label: "Expenses" },
-  { id: "budget", label: "Budget" },
 ];
-
-/** The budget is for members only. */
-export const GUEST_TABS = TRIP_TABS.filter((tab) => tab.id !== "budget");
 
 /** The tab a `?tab=` value names, or null when it names none of the ones on offer. */
 export function parseTabParam(value: string | null, tabs = TRIP_TABS): TabType | null {

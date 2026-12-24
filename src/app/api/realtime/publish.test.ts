@@ -52,8 +52,8 @@ describe("who gets an event", () => {
     expect(sent()).toEqual(events.map((event) => ({ channels: ["user:u1", "user:u2", "guests:g1"], event })));
   });
 
-  it("never tells guests about budgets", async () => {
-    publishToGroup({ type: "budget:changed", groupId: "g1", tripId: "t1", itemId: "b1" });
+  it("never tells guests that someone left", async () => {
+    publishToGroup({ type: "group:left", groupId: "g1" });
     await flush();
 
     expect(sent()[0].channels).toEqual(["user:u1", "user:u2"]);

@@ -82,14 +82,13 @@ describe("toasts", () => {
     ]);
   });
 
-  it("stays quiet for your own change, a group that isn't open, and budgets, but still refetches", async () => {
+  it("stays quiet for your own change, and a group that isn't open, but still refetches", async () => {
     const page = openPage(queryKeys.expenses.trip("t1"), () => expenses("Dinner"));
     await settle();
     page.queryFn.mockClear();
 
     await handle({ type: "expense:updated", ...ids, actorId: "u-ben", itemId: "e1" });
     await handle({ type: "expense:updated", ...ids, itemId: "e1" }, { open: false });
-    await handle({ type: "budget:changed", ...ids, itemId: "b1" });
 
     expect(show).not.toHaveBeenCalled();
     expect(page.queryFn).toHaveBeenCalledTimes(2);
@@ -147,7 +146,6 @@ describe("forgetTrips", () => {
   it("drops every trip's money data for a group, without needing a live update", () => {
     for (const trip of ["t1", "t2"]) {
       client.setQueryData(queryKeys.expenses.trip(trip), expenses("Dinner"));
-      client.setQueryData(queryKeys.budgets.trip(trip), {});
       client.setQueryData(queryKeys.paymentLogs.trip(trip), {});
     }
     client.setQueryData(queryKeys.expenses.trip("other"), expenses("Lunch"));
@@ -156,7 +154,6 @@ describe("forgetTrips", () => {
 
     for (const trip of ["t1", "t2"]) {
       expect(client.getQueryData(queryKeys.expenses.trip(trip))).toBeUndefined();
-      expect(client.getQueryData(queryKeys.budgets.trip(trip))).toBeUndefined();
       expect(client.getQueryData(queryKeys.paymentLogs.trip(trip))).toBeUndefined();
     }
     expect(client.getQueryData(queryKeys.expenses.trip("other"))).toEqual(expenses("Lunch"));
@@ -164,8 +161,8 @@ describe("forgetTrips", () => {
 });
 
 describe("staleKeys", () => {
-  it("covers budgets when an activity they link to is deleted", () => {
-    expect(staleKeys({ type: "activity:deleted", ...ids, itemId: "a1" })).toContainEqual(queryKeys.budgets.trip("t1"));
+  it("covers expenses when an activity they link to is deleted", () => {
+    expect(staleKeys({ type: "activity:deleted", ...ids, itemId: "a1" })).toContainEqual(queryKeys.expenses.trip("t1"));
   });
 
   it("covers payment logs for every expense change", () => {
