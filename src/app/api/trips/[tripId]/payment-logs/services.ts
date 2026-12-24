@@ -3,6 +3,7 @@ import { logger } from "@/src/lib/logger";
 import { NotificationType, type PaymentMethod } from "@prisma/client";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { createNotificationService } from "../../../notifications/services";
+import { publishToGroup } from "../../../realtime/publish";
 import { isPublicDemoTrip, verifyGuestTripAccess, verifyTripAccess } from "../../access";
 import { findUserIdByEmail } from "../../repository";
 import {
@@ -37,7 +38,7 @@ export async function createPaymentLogService(
   tripId: string,
   data: CreatePaymentLogBody,
 ) {
-  const { trip } = await verifyTripAccess(token, tripId);
+  const { trip, user } = await verifyTripAccess(token, tripId);
 
   const expense = await findExpenseForPayment(data.expenseId);
   if (!expense || expense.tripId !== tripId) {
@@ -62,6 +63,14 @@ export async function createPaymentLogService(
   if (!paymentLog) {
     throw new ConflictError("A payment is already logged for this share");
   }
+  // A logged payment shows on its expense.
+  publishToGroup({
+    type: "expense:updated",
+    groupId: trip.groupId,
+    tripId,
+    itemId: data.expenseId,
+    actorId: user.id,
+  });
 
   try {
     await createNotificationService(payeeId, {

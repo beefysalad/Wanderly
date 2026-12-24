@@ -43,12 +43,11 @@ describe("securityHeaders", () => {
     expect(csp).toContain("report-uri /api/csp-report");
   });
 
-  it("adds the socket origin to connect-src when configured", () => {
-    const csp = byKey(securityHeaders({ socketUrl: "https://socket.example.com" }))[
-      "Content-Security-Policy-Report-Only"
-    ];
+  it("lets the browser reach Ably, including its fallback domain", () => {
+    const csp = byKey(securityHeaders())["Content-Security-Policy-Report-Only"];
 
-    expect(csp).toContain("https://socket.example.com");
-    expect(csp).toContain("wss://socket.example.com");
+    for (const source of ["https://*.ably.net", "wss://*.ably.net", "https://*.ably-realtime.com", "wss://*.ably-realtime.com"]) {
+      expect(csp).toContain(source);
+    }
   });
 });

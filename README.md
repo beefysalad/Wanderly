@@ -11,7 +11,7 @@
 - **Expenses**: record who paid, split costs across members (including non-registered guests), attach a payment method and QR code, and track who has paid and who still owes.
 - **Payments**: members mark themselves paid, the payer confirms, and every settlement lands in a payment history.
 - **Guest view**: share a group code to give someone read-only access without an account.
-- **Notifications**: in-app notifications plus real-time updates over Socket.IO.
+- **Notifications**: in-app notifications plus live updates over Ably.
 - **Onboarding**: a first-run wizard, with a sample trip so new accounts have something to explore.
 - **Admin portal**: sign in with an allow-listed Firebase account for user management, app configuration ("What's new"), and database and storage usage.
 
@@ -26,7 +26,7 @@
 | Auth | Firebase Authentication (client) and Firebase Admin (server token verification) |
 | Storage | Cloudinary (avatars and payment QR codes) |
 | Rate limiting | Upstash Redis |
-| Realtime | Socket.IO client, talking to a separate socket server |
+| Live updates | Ably |
 | Tests | Vitest |
 
 ## Getting started
@@ -57,7 +57,7 @@ npm run dev            # http://localhost:3000
 | Firebase (client) | `NEXT_PUBLIC_FIREBASE_API_KEY`, `..._AUTH_DOMAIN`, `..._PROJECT_ID`, `..._STORAGE_BUCKET`, `..._MESSAGING_SENDER_ID`, `..._APP_ID`, `..._MEASUREMENT_ID` |
 | Firebase Admin (server) | `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` |
 | Cloudinary | `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` |
-| Realtime | `NEXT_PUBLIC_SOCKET_URL`, `SOCKET_API_KEY`, `SOCKET_SERVER_URL` (optional, private URL for server-to-server emits) |
+| Live updates | `ABLY_API_KEY` (server only; without it the app works, but pages don't update by themselves) |
 | Admin and guests | `ADMIN_EMAILS` (verified admin emails) and/or `ADMIN_UIDS` (Firebase UIDs), `GUEST_TOKEN_SECRET` |
 | Rate limiting | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (optional locally) |
 | App flags | `NEXT_PUBLIC_ENVIRONMENT`, `NEXT_PUBLIC_MAINTENANCE_MODE` |

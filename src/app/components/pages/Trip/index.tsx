@@ -6,7 +6,7 @@ import { useState } from "react";
 import type { Trip } from "@/src/shared/types";
 import { useGroup } from "@/src/hooks/useGroups";
 import { useCurrentUserDB } from "@/src/hooks/useProfile";
-import { useSocketGroupUpdates } from "@/src/hooks/useSocketGroupUpdates";
+import { useGroupUpdates } from "@/src/hooks/useGroupUpdates";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { StateCard } from "../../shared/AppShell/StateCard";
 import LoadingState from "../../shared/LoadingState";
@@ -30,8 +30,7 @@ const TripComponent = ({ groupId, tripId }: { tripId: string; groupId: string })
   const { activeTab, direction, changeTab } = useTripTab();
   const actions = useTripActions(groupId, tripId, trip);
 
-  // Enable real-time updates for this group via Socket.IO
-  useSocketGroupUpdates(groupId);
+  useGroupUpdates(groupId);
 
   const back = { href: `/group/${groupId}`, crumb: trip?.name ?? "Trip" };
 

@@ -12,6 +12,7 @@ const mockFindGroupCodeLookup = vi.fn();
 const mockFindGroupOwnership = vi.fn();
 const mockFindGroupMembership = vi.fn();
 const mockFindGroupWithMembership = vi.fn();
+const mockListGroupMemberIds = vi.fn();
 const mockListGroupMembershipsForUser = vi.fn();
 const mockCreateGroupRow = vi.fn();
 const mockAddGroupMember = vi.fn();
@@ -25,6 +26,7 @@ vi.mock("./repository", () => ({
   findGroupOwnership: (...a: unknown[]) => mockFindGroupOwnership(...a),
   findGroupMembership: (...a: unknown[]) => mockFindGroupMembership(...a),
   findGroupWithMembership: (...a: unknown[]) => mockFindGroupWithMembership(...a),
+  listGroupMemberIds: (...a: unknown[]) => mockListGroupMemberIds(...a),
   listGroupMembershipsForUser: (...a: unknown[]) => mockListGroupMembershipsForUser(...a),
   createGroupRow: (...a: unknown[]) => mockCreateGroupRow(...a),
   addGroupMember: (...a: unknown[]) => mockAddGroupMember(...a),
@@ -48,9 +50,13 @@ vi.mock("./groupCode", () => ({
   generateGroupCode: (...a: unknown[]) => mockGenerateGroupCode(...a),
 }));
 
-vi.mock("@/src/lib/socket-events", () => ({
-  emitGroupUpdated: vi.fn().mockResolvedValue(undefined),
-  emitGroupDeleted: vi.fn().mockResolvedValue(undefined),
+const mockPublishToGroup = vi.fn();
+const mockPublishGroupDeleted = vi.fn();
+const mockPublishToUsers = vi.fn();
+vi.mock("../realtime/publish", () => ({
+  publishToGroup: (...a: unknown[]) => mockPublishToGroup(...a),
+  publishGroupDeleted: (...a: unknown[]) => mockPublishGroupDeleted(...a),
+  publishToUsers: (...a: unknown[]) => mockPublishToUsers(...a),
 }));
 
 const {
@@ -211,10 +217,16 @@ describe("leaveGroupService", () => {
   it("removes the membership and notifies the rest of the group when a non-creator leaves", async () => {
     mockFindGroupMembership.mockResolvedValue({ groupId: "group-1", userId: "user-1" });
     mockFindGroupOwnership.mockResolvedValue({ createdById: "someone-else", name: "Trip Squad" });
-    mockFindGroupById.mockResolvedValue({ id: "group-1" });
 
     await leaveGroupService(token, "group-1");
 
+    // The group hears that it changed; the leaver's other tabs hear that they're out.
+    expect(mockPublishToGroup).toHaveBeenCalledWith({ type: "group:updated", groupId: "group-1", actorId: "user-1" });
+    expect(mockPublishToUsers).toHaveBeenCalledWith(["user-1"], {
+      type: "group:left",
+      groupId: "group-1",
+      actorId: "user-1",
+    });
     expect(mockRemoveGroupMember).toHaveBeenCalledWith("group-1", "user-1");
     expect(mockNotifyGroupMembers).toHaveBeenCalledTimes(1);
     expect(mockNotifyGroupMembers).toHaveBeenCalledWith(
@@ -235,10 +247,28 @@ describe("deleteGroupService", () => {
 
   it("deletes the group when the user is the creator", async () => {
     mockFindGroupOwnership.mockResolvedValue({ createdById: "user-1" });
+    const order: string[] = [];
+    mockListGroupMemberIds.mockImplementationOnce(async () => {
+      order.push("read members");
+      return ["user-1", "user-2"];
+    });
+    mockDeleteGroupRow.mockImplementationOnce(async () => void order.push("delete"));
 
     await deleteGroupService(token, "group-1");
 
     expect(mockDeleteGroupRow).toHaveBeenCalledWith("group-1");
+    // The memberships go with the group, so they have to be read before it.
+    expect(order).toEqual(["read members", "delete"]);
+    expect(mockPublishGroupDeleted).toHaveBeenCalledWith("group-1", ["user-1", "user-2"], "user-1");
+  });
+
+  it("announces nothing when the delete fails", async () => {
+    mockFindGroupOwnership.mockResolvedValue({ createdById: "user-1" });
+    mockListGroupMemberIds.mockResolvedValue(["user-1"]);
+    mockDeleteGroupRow.mockRejectedValueOnce(new Error("db down"));
+
+    await expect(deleteGroupService(token, "group-1")).rejects.toThrow("db down");
+    expect(mockPublishGroupDeleted).not.toHaveBeenCalled();
   });
 });
 

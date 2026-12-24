@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { useGroupAsGuest } from "@/src/hooks/useGroups";
-import { useSocketGroupUpdates } from "@/src/hooks/useSocketGroupUpdates";
+import { useGroupUpdates } from "@/src/hooks/useGroupUpdates";
 import { copyToClipboard } from "@/src/lib/utils/clipboard";
 import { GuestShell } from "../../shared/AppShell/GuestShell";
 import LoadingState from "../../shared/LoadingState";
@@ -19,8 +19,7 @@ const GuestGroupComponent = ({ groupId }: { groupId: string }) => {
   const { data: group, isLoading } = groupQuery;
   const today = useMemo(() => new Date(), []);
 
-  // Enable real-time updates for this group via Socket.IO
-  useSocketGroupUpdates(groupId);
+  useGroupUpdates(groupId);
 
   if (isLoading) {
     return (

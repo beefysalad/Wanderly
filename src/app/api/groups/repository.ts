@@ -96,6 +96,11 @@ export function listGroupMembersForNotify(groupId: string) {
   });
 }
 
+export async function listGroupMemberIds(groupId: string): Promise<string[]> {
+  const members = await prisma.groupMember.findMany({ where: { groupId }, select: { userId: true } });
+  return members.map((member) => member.userId);
+}
+
 export function listGroupMembershipsForUser(userId: string) {
   return prisma.groupMember.findMany({
     where: { userId },

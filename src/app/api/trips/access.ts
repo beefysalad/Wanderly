@@ -11,7 +11,7 @@ import { findTripAccessInfo } from "./repository";
  * new-account seeding, etc.) that `syncUserToDatabaseService` does. Falls back to the full sync
  * only when no row exists yet for this Firebase uid — the caller's very first request.
  */
-async function resolveUserId(token: DecodedIdToken): Promise<string> {
+export async function resolveUserId(token: DecodedIdToken): Promise<string> {
   const existing = await findUserIdByFirebaseId(token.uid);
   if (existing) {
     return existing.id;
