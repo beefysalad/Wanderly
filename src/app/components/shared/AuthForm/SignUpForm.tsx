@@ -14,6 +14,7 @@ import { stagger } from "../Site/stagger";
 import { Turnstile } from "../Turnstile";
 import { useTurnstile } from "../Turnstile/useTurnstile";
 import { passwordStrength, signUpSchema, type TSignUpSchema } from "./authSchema";
+import { GoogleButton } from "./GoogleButton";
 import { PasswordField } from "./PasswordField";
 import { useGoogleSignIn } from "./useGoogleSignIn";
 
@@ -68,9 +69,7 @@ export default function SignUpForm({ onAuthSuccess, loginHref, active }: ISignUp
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate className={cn(!active && "off")}>
       <h1 style={stagger(0)}>Start free.</h1>
       <p style={stagger(1)}>Two minutes to your first trip. No card needed.</p>
-      <button type='button' className='btn line' onClick={google.signIn} disabled={google.loading} style={stagger(2)}>
-        Continue with Google
-      </button>
+      <GoogleButton onClick={google.signIn} disabled={google.loading} style={stagger(2)} />
       <label style={stagger(3)}>
         Your name
         <input
