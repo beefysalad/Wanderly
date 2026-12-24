@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getToken } from "./helper";
+import { getToken } from "./auth/get-token";
 import { getGuestSession, refreshGuestToken } from "./guest-session";
 
 // Create axios instance

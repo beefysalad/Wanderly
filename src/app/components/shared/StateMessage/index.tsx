@@ -1,7 +1,6 @@
-import { AlertTriangle } from "lucide-react";
 import type { ReactNode } from "react";
-import { cn } from "@/src/lib/utils";
-import { PILL, PillLink } from "../Pills";
+import { Btn, BtnLink } from "../Kit/Button";
+import { EmptyCard } from "../Kit/EmptyCard";
 import { loadErrorCopy, loadFailure, type QueryLike } from "./loadError";
 
 interface MessageProps {
@@ -25,28 +24,16 @@ interface ErrorProps {
 
 export type StateMessageProps = MessageProps | ErrorProps;
 
-const CARD = "mx-auto max-w-md rounded-[22px] border bg-[rgba(15,23,42,.6)] p-10 text-center";
-
-/**
- * A centred "not found" / "missing" / "couldn't load" card. It has no chrome of its own, so the
- * signed-in pages (via `StateCard`), the guest pages (inside `GuestShell`) and the trip tabs all
- * share it.
- */
+/** A "not found" or "couldn't load" card. It has no chrome of its own, so pages, guest pages and trip tabs share it. */
 export function StateMessage(props: StateMessageProps) {
   if (props.variant === "error") return <ErrorMessage {...props} />;
-
   const { title, body, actionLabel, onAction, children } = props;
+
   return (
-    <div className={cn(CARD, "border-white/[.08]")}>
-      <h2 className='mb-2 text-xl font-bold'>{title}</h2>
-      {body ? <p className='mb-6 text-[#94a3b8]'>{body}</p> : null}
+    <EmptyCard scheme='green' title={title} body={body}>
       {children}
-      {actionLabel && onAction ? (
-        <button type='button' onClick={onAction} className={PILL.ghost}>
-          {actionLabel}
-        </button>
-      ) : null}
-    </div>
+      {actionLabel && onAction ? <Btn onClick={onAction}>{actionLabel}</Btn> : null}
+    </EmptyCard>
   );
 }
 
@@ -55,21 +42,14 @@ function ErrorMessage({ query, what, signInHref = "/login" }: ErrorProps) {
   const copy = loadErrorCopy(failure === "missing" ? "failed" : failure, what);
 
   return (
-    <div role='alert' className={cn(CARD, "border-[rgba(248,113,113,.25)]")}>
-      <span className='mx-auto mb-4 flex size-11 items-center justify-center rounded-full bg-[rgba(248,113,113,.12)] text-[#fca5a5]'>
-        <AlertTriangle className='size-5' />
-      </span>
-      <h2 className='mb-2 text-xl font-bold'>{copy.title}</h2>
-      <p className='mb-6 text-[#94a3b8]'>{copy.body}</p>
+    <EmptyCard scheme='red' title={copy.title} body={copy.body} role='alert'>
       {copy.action === "sign-in" ? (
-        <PillLink href={signInHref} variant='ghost'>
-          Sign in
-        </PillLink>
+        <BtnLink href={signInHref}>Sign in</BtnLink>
       ) : (
-        <button type='button' onClick={() => query.refetch()} disabled={query.isFetching} className={PILL.ghost}>
+        <Btn onClick={() => query.refetch()} disabled={query.isFetching}>
           {query.isFetching ? "Trying again…" : "Try again"}
-        </button>
+        </Btn>
       )}
-    </div>
+    </EmptyCard>
   );
 }

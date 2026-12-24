@@ -1,0 +1,102 @@
+/* Landscapes and the big heroes. */
+:where(.app) .pic {
+    position: relative;
+    overflow: hidden;
+    background: var(--deep);
+    flex: none
+}
+
+:where(.app) .pic svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%
+}
+
+:where(.app) .scene>div {
+    position: absolute;
+    inset: -1px
+}
+
+:where(.app) .hero {
+    position: relative;
+    height: clamp(330px,56svh,560px);
+    overflow: hidden;
+    border-radius: 0 0 34px 34px;
+    isolation: isolate
+}
+
+:where(.app) .hero.tall {
+    height: clamp(430px,72svh,720px)
+}
+
+:where(.app) .hero>.pic {
+    position: absolute;
+    inset: 0
+}
+
+:where(.app) .shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg,#020617f0,#0206178c 30%,#02061700 54%);
+    pointer-events: none
+}
+
+:where(.app) .htxt {
+    position: absolute;
+    left: var(--gut);
+    right: var(--gut);
+    bottom: 26px;
+    display: grid;
+    gap: 8px;
+    justify-items: start
+}
+
+:where(.app) .big {
+    font-size: clamp(64px,19vw,190px);
+    letter-spacing: -.055em;
+    line-height: .9;
+    overflow-wrap: anywhere
+}
+
+:where(.app) .big.md {
+    font-size: clamp(42px,9vw,104px);
+    line-height: .95
+}
+
+:where(.app) .hi {
+    font-size: 19px;
+    font-weight: 500
+}
+
+:where(.app) .hrow {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 14px;
+    width: 100%;
+    flex-wrap: wrap
+}
+
+:where(.app) .count {
+    font: 600 21px var(--disp)
+}
+
+:where(.app) .count b {
+    font-size: 44px;
+    letter-spacing: -.04em;
+    color: var(--amber)
+}
+
+:where(.app) .hmeta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    color: var(--soft);
+    font-weight: 500
+}
+
+:where(.app) .hlink {
+    display: block
+}

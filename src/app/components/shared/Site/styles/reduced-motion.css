@@ -1,0 +1,7 @@
+/* Last, so it wins: visitors who ask for less motion get a still page. */
+@media (prefers-reduced-motion: reduce) {
+  .site *, .site :before {
+    transition: none !important;
+    animation: none !important;
+  }
+}

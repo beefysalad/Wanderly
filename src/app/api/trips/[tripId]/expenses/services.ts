@@ -1,16 +1,17 @@
-import { ForbiddenError, NotFoundError, ValidationError } from "@/src/lib/errors";
+import { NotFoundError, ValidationError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
-import {
-  emitExpenseCreated,
-  emitExpenseDeleted,
-  emitExpenseUpdated,
-} from "@/src/lib/socket-events";
 import { NotificationType, type PaymentMethod } from "@prisma/client";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { notifyGroupMembers } from "../../../notifications/notifyMembers";
+import { publishToGroup } from "../../../realtime/publish";
 import { findGroupOwnership } from "../../../groups/repository";
 import { assertCanModify } from "../../../groups/permissions";
-import { verifyGuestTripAccess, verifyTripAccess, verifyTripAccessWithProfile } from "../../access";
+import {
+  isPublicDemoTrip,
+  verifyGuestTripAccess,
+  verifyTripAccess,
+  verifyTripAccessWithProfile,
+} from "../../access";
 import { findUserIdByEmail } from "../../repository";
 import { findActivityById } from "../activities/repository";
 import {
@@ -25,7 +26,6 @@ import {
   type UpdateExpenseRow,
 } from "./repository";
 import type { CreateExpenseBody, UpdateExpenseBody } from "./schemas";
-import { toSocketExpense } from "./transformers";
 
 /**
  * A payer/split entry is either a registered user's email or a free-text guest name.
@@ -81,7 +81,9 @@ async function assertCanChangeExpense(
 }
 
 export async function listExpensesService(token: DecodedIdToken, tripId: string) {
-  await verifyTripAccess(token, tripId);
+  if (!(await isPublicDemoTrip(tripId))) {
+    await verifyTripAccess(token, tripId);
+  }
   return listExpensesByTrip(tripId);
 }
 
@@ -135,6 +137,7 @@ export async function createExpenseService(
     activityId: data.activityId || null,
     splits: await resolveSplits(data.splitWith),
   });
+  publishToGroup({ type: "expense:created", groupId: trip.groupId, tripId, itemId: expense.id, actorId: user.id });
 
   await notifyGroupMembers(trip.groupId, user.id, {
     type: NotificationType.expense_added,
@@ -142,10 +145,6 @@ export async function createExpenseService(
     message: `${user.name || user.email} added expense '${data.description}' (₱${data.amount.toFixed(2)}) to ${trip.name}`,
     relatedTripId: tripId,
     relatedExpenseId: expense.id,
-  });
-
-  emitExpenseCreated(trip.groupId, toSocketExpense(expense)).catch((err) => {
-    logger.error("Failed to emit expense created event", { error: err });
   });
 
   logger.info("Expense created", { expenseId: expense.id, tripId });
@@ -195,6 +194,7 @@ export async function updateExpenseService(
   }
 
   const expense = await updateExpenseRow(expenseId, changes);
+  publishToGroup({ type: "expense:updated", groupId: trip.groupId, tripId, itemId: expense.id, actorId: user.id });
 
   // Only description/amount edits on an expense that had a non-zero amount are notified;
   // every change is still broadcast so other clients stay in sync (split/date/category edits included).
@@ -209,12 +209,6 @@ export async function updateExpenseService(
     });
   }
 
-  emitExpenseUpdated(trip.groupId, toSocketExpense(expense), {
-    updatedBy: user.name || user.email || undefined,
-  }).catch((err) => {
-    logger.error("Failed to emit expense updated event", { error: err });
-  });
-
   logger.info("Expense updated", { expenseId: expense.id, tripId });
   return expense;
 }
@@ -228,23 +222,16 @@ export async function deleteExpenseService(
   const existing = await findExpenseInTrip(expenseId, tripId);
   await assertCanChangeExpense(existing, user.id, trip.groupId);
 
-  // Notify BEFORE deleting; no relatedExpenseId since the row is about to go.
+  // Cascades to splits, payments and payment logs.
+  await deleteExpenseRow(expenseId);
+  publishToGroup({ type: "expense:deleted", groupId: trip.groupId, tripId, itemId: expenseId, actorId: user.id });
+
+  // After the delete, so a failed one announces nothing. No relatedExpenseId: the row is gone.
   await notifyGroupMembers(trip.groupId, user.id, {
     type: NotificationType.expense_deleted,
     title: "Expense Deleted",
     message: `${user.name || user.email} deleted expense '${existing.description}' (₱${Number(existing.amount).toFixed(2)}) from ${trip.name}`,
     relatedTripId: tripId,
-  });
-
-  // Cascades to splits, payments and payment logs.
-  await deleteExpenseRow(expenseId);
-
-  emitExpenseDeleted(trip.groupId, expenseId, {
-    deletedBy: user.name || user.email,
-    expenseDescription: existing.description,
-    tripId,
-  }).catch((err) => {
-    logger.error("Failed to emit expense deleted event", { error: err });
   });
 
   logger.info("Expense deleted", { expenseId, tripId });

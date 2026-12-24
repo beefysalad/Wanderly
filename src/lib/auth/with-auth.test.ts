@@ -76,14 +76,14 @@ describe("withAuth", () => {
 
 describe("withOptionalAuth guests", () => {
   it("passes a verified guest token's group id and the route context to the handler", async () => {
-    mockVerifyGuestToken.mockReturnValue({ groupId: "g1" });
+    mockVerifyGuestToken.mockReturnValue({ groupId: "g1", expiresAt: 1_800_000_000 });
     const handler = vi.fn().mockResolvedValue(NextResponse.json(null));
     const routeContext = { params: Promise.resolve({ groupId: "g1" }) };
 
     await withOptionalAuth(handler)(makeRequest({ "X-Guest-Token": "tok" }), routeContext);
 
     const [, ctx, forwarded] = handler.mock.calls[0];
-    expect(ctx).toMatchObject({ isGuest: true, guestGroupId: "g1", uid: "guest" });
+    expect(ctx).toMatchObject({ isGuest: true, guestGroupId: "g1", guestExpiresAt: 1_800_000_000, uid: "guest" });
     expect(ctx).not.toHaveProperty("groupCode");
     expect(forwarded).toBe(routeContext);
   });
@@ -119,7 +119,7 @@ describe("withOptionalAuth guests", () => {
   });
 
   it("returns a generic 500 when a guest handler throws", async () => {
-    mockVerifyGuestToken.mockReturnValue({ groupId: "g1" });
+    mockVerifyGuestToken.mockReturnValue({ groupId: "g1", expiresAt: 1_800_000_000 });
 
     const response = await withOptionalAuth(vi.fn().mockRejectedValue(new Error("boom")))(
       makeRequest({ "X-Guest-Token": "tok" }),
@@ -150,7 +150,7 @@ describe("withAuth token verification", () => {
     const response = await withAuth(handler)(makeRequest({ Authorization: "Bearer t" }));
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ message: "Token has been revoked" });
+    expect(await response.json()).toEqual({ error: "Token has been revoked" });
     expect(handler).not.toHaveBeenCalled();
   });
 
@@ -162,7 +162,7 @@ describe("withAuth token verification", () => {
     const response = await withAuth(vi.fn())(makeRequest({ Authorization: "Bearer t" }));
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ message: "Invalid or expired token" });
+    expect(await response.json()).toEqual({ error: "Invalid or expired token" });
   });
 });
 

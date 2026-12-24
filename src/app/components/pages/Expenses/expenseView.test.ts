@@ -45,24 +45,29 @@ describe("categoryKey", () => {
 
 describe("expenseStatusLine", () => {
   it("says what you owe, to the centavo, when you're in the split and haven't paid", () => {
-    expect(expenseStatusLine(exp({}), me)).toEqual({ text: "You owe ₱33.33", tone: "owe" });
+    expect(expenseStatusLine(exp({}), me, "MJ")).toEqual({ text: "You owe ₱33.33", tone: "due" });
   });
 
-  it("shows waiting, settled and not-in-split", () => {
-    expect(expenseStatusLine(exp({ pendingPayments: [me] }), me).tone).toBe("waiting");
-    expect(expenseStatusLine(exp({ paidMembers: [me] }), me)).toEqual({ text: "Settled", tone: "muted" });
-    expect(expenseStatusLine(exp({ splits: [{ member: "mj@x.com", shareAmount: 50 }, { member: "rc@x.com", shareAmount: 50 }] }), me).text).toBe(
-      "Not in split",
-    );
+  it("shows waiting, paid and not-in-split", () => {
+    const others = [
+      { member: "mj@x.com", shareAmount: 50 },
+      { member: "rc@x.com", shareAmount: 50 },
+    ];
+    expect(expenseStatusLine(exp({ pendingPayments: [me] }), me, "MJ").text).toBe("Waiting on MJ");
+    expect(expenseStatusLine(exp({ paidMembers: [me] }), me, "MJ").text).toBe("You paid");
+    expect(expenseStatusLine(exp({ splits: others }), me, "MJ").text).toBe("Not in split");
   });
 
-  it("tells the payer what is still owed to them, or that everyone paid", () => {
-    expect(expenseStatusLine(paidByMe(), me)).toEqual({ text: "You're owed ₱66.66", tone: "owed" });
-    expect(expenseStatusLine(paidByMe({ paidMembers: ["mj@x.com", "rc@x.com"] }), me)).toEqual({
-      text: "All paid back",
-      tone: "muted",
-    });
-    expect(expenseStatusLine(paidByMe({ splits: [] }), me)).toEqual({ text: "All paid back", tone: "muted" });
+  it("tells the payer, and a guest, how many have paid", () => {
+    expect(expenseStatusLine(paidByMe(), me, "You").text).toBe("1 of 3 in");
+    expect(expenseStatusLine(paidByMe({ paidMembers: ["mj@x.com"] }), me, "You").text).toBe("2 of 3 in");
+    expect(expenseStatusLine(exp({}), "", "MJ").text).toBe("1 of 3 in");
+  });
+
+  it("is settled for everyone once all are in, or when nobody shares it", () => {
+    const settled = { text: "Settled", tone: "ok" };
+    expect(expenseStatusLine(paidByMe({ paidMembers: ["mj@x.com", "rc@x.com"] }), me, "You")).toEqual(settled);
+    expect(expenseStatusLine(paidByMe({ splits: [] }), me, "You")).toEqual(settled);
   });
 });
 

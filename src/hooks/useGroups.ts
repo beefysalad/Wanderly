@@ -1,7 +1,9 @@
+import { useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/src/lib/axios";
 import type { Group } from "@/src/shared/types";
-import { getGuestSession } from "@/src/lib/guest-session";
+import { isGuest } from "@/src/lib/guest-session";
+import { forgetTrips } from "@/src/lib/realtime/refresh";
 import { queryKeys } from "./queryKeys";
 
 interface GroupsResponse {
@@ -23,6 +25,13 @@ interface UpdateGroupRequest {
   name?: string;
   colorScheme?: string;
   emoji?: string | null;
+}
+
+export interface ValidatedGroup {
+  groupId: string;
+  groupName: string;
+  /** Server-signed proof of guest access to this group. */
+  guestToken: string;
 }
 
 interface JoinGroupRequest {
@@ -58,11 +67,15 @@ export function useGroup(groupId: string | null) {
   });
 }
 
+/** The guest session doesn't change while a guest page is open. */
+const subscribeToNothing = () => () => {};
+
 /**
- * Query hook to fetch a group as a guest (with polling for real-time updates)
+ * Query hook to fetch a group as a guest
  */
 export function useGroupAsGuest(groupId: string | null) {
-  const guestSession = getGuestSession();
+  // The server can't see the session, so the first render assumes there is one and shows "loading", not "not found".
+  const hasSession = useSyncExternalStore(subscribeToNothing, isGuest, () => true);
 
   return useQuery<Group>({
     queryKey: queryKeys.groups.guest(groupId),
@@ -71,8 +84,20 @@ export function useGroupAsGuest(groupId: string | null) {
       const response = await api.get<Group>(`/groups/${groupId}/guest`);
       return response.data;
     },
-    enabled: !!groupId && !!guestSession,
-    // Polling removed - using Socket.IO for real-time updates
+    enabled: !!groupId && hasSession,
+  });
+}
+
+/**
+ * Mutation hook to look up a group by code as a guest, without joining it
+ */
+export function useValidateGroupCode() {
+  return useMutation<ValidatedGroup, Error, string>({
+    mutationFn: async (code) => {
+      const { data } = await api.post<Partial<ValidatedGroup>>("/groups/validate-code", { code });
+      if (!data?.groupId || !data.guestToken) throw new Error("Invalid response from server");
+      return { groupId: data.groupId, groupName: data.groupName ?? "this trip", guestToken: data.guestToken };
+    },
   });
 }
 
@@ -123,6 +148,7 @@ export function useLeaveGroup() {
       await api.post(`/groups/${groupId}/leave`);
     },
     onSuccess: (_, groupId) => {
+      forgetTrips(queryClient, groupId);
       // Invalidate groups list and specific group
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.detail(groupId) });
@@ -141,6 +167,7 @@ export function useDeleteGroup() {
       await api.delete(`/groups/${groupId}`);
     },
     onSuccess: (_, groupId) => {
+      forgetTrips(queryClient, groupId);
       // Invalidate groups list and remove specific group from cache
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.all });
       queryClient.removeQueries({ queryKey: queryKeys.groups.detail(groupId) });

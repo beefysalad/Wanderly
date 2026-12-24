@@ -22,11 +22,11 @@ export function signGuestToken(groupId: string, now: number = nowSeconds()): str
   return `${payloadPart}.${sign(payloadPart, secret).toString("base64url")}`;
 }
 
-/** Returns the group the token was issued for, or null if it is invalid, tampered or expired. */
+/** Returns the group the token was issued for and when it expires (epoch seconds), or null if it is invalid, tampered or expired. */
 export function verifyGuestToken(
   token: string,
   now: number = nowSeconds(),
-): { groupId: string } | null {
+): { groupId: string; expiresAt: number } | null {
   const secret = process.env.GUEST_TOKEN_SECRET;
   if (!secret) return null;
 
@@ -43,7 +43,7 @@ export function verifyGuestToken(
   try {
     const { gid, exp } = JSON.parse(Buffer.from(payloadPart, "base64url").toString("utf8"));
     if (typeof gid !== "string" || typeof exp !== "number" || exp <= now) return null;
-    return { groupId: gid };
+    return { groupId: gid, expiresAt: exp };
   } catch {
     return null;
   }

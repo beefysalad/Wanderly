@@ -22,18 +22,8 @@ vi.mock("../../../../../notifications/services", () => ({
   createNotificationService: (...a: unknown[]) => mockCreateNotification(...a),
 }));
 
-const mockEmitUpdated = vi.fn();
-vi.mock("@/src/lib/socket-events", () => ({
-  emitExpenseUpdated: (...a: unknown[]) => mockEmitUpdated(...a),
-}));
-
-// splitShareCents stays real (centavo-precision tests below depend on it); toSocketExpense
-// is stubbed to identity so the placeholder findExpenseById fixtures below don't need a
-// full Expense shape just to survive its date/paidBy serialization.
-vi.mock("../../transformers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../transformers")>();
-  return { ...actual, toSocketExpense: (expense: unknown) => expense };
-});
+const mockPublish = vi.fn();
+vi.mock("../../../../../realtime/publish", () => ({ publishToGroup: (...a: unknown[]) => mockPublish(...a) }));
 
 const mockFindExpenseById = vi.fn();
 vi.mock("../../repository", () => ({
@@ -85,7 +75,6 @@ beforeEach(() => {
   mockFindExpenseById.mockResolvedValue({ id: "e1", refreshed: true });
   mockFindGroupOwnership.mockResolvedValue({ createdById: "owner-1", name: "Crew" });
   mockCreateNotification.mockResolvedValue(undefined);
-  mockEmitUpdated.mockResolvedValue(undefined);
 });
 
 describe("markExpensePaidService", () => {
@@ -115,7 +104,13 @@ describe("markExpensePaidService", () => {
     const result = await markExpensePaidService(token, "t1", "e1", paid);
 
     expect(mockMarkPendingAndClearLog).toHaveBeenCalledWith("e1", "u-bob");
-    expect(mockEmitUpdated).toHaveBeenCalledWith("g1", { id: "e1", refreshed: true }, { updatedBy: "bob@x.com" });
+    expect(mockPublish).toHaveBeenCalledWith({
+      type: "expense:updated",
+      groupId: "g1",
+      tripId: "t1",
+      itemId: "e1",
+      actorId: "u-bob",
+    });
     expect(result).toEqual({ id: "e1", refreshed: true });
   });
 
@@ -230,7 +225,13 @@ describe("confirmPaymentService", () => {
       amount: 30,
       paymentMethod: "gcash",
     });
-    expect(mockEmitUpdated).toHaveBeenCalledWith("g1", { id: "e1", refreshed: true }, { updatedBy: "Alice" });
+    expect(mockPublish).toHaveBeenCalledWith({
+      type: "expense:updated",
+      groupId: "g1",
+      tripId: "t1",
+      itemId: "e1",
+      actorId: "u-alice",
+    });
     expect(mockCreateNotification).toHaveBeenCalledWith(
       "id-bob@x.com",
       expect.objectContaining({

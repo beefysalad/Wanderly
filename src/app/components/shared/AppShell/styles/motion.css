@@ -1,0 +1,160 @@
+/* Entrances and transitions. */
+@keyframes app-up {
+    from {
+        opacity: 0;
+        transform: translateY(34px)
+    }
+}
+
+@keyframes app-word {
+    from {
+        transform: translateY(110%) rotate(5deg)
+    }
+}
+
+@keyframes app-grow {
+    from {
+        opacity: 0;
+        transform: scale(.86)
+    }
+}
+
+@keyframes app-ride {
+    from {
+        left: 0
+    }
+}
+
+@keyframes app-stamp {
+    from {
+        transform: scale(2.2) rotate(-14deg);
+        opacity: 0
+    }
+}
+
+@keyframes app-deal {
+    from {
+        opacity: 0;
+        transform: perspective(1100px) translateY(90px) rotateX(24deg) rotateZ(-3deg)
+    }
+}
+
+@keyframes app-breathe {
+    to {
+        opacity: .5
+    }
+}
+
+@keyframes app-shake {
+    25% {
+        transform: translateX(-9px)
+    }
+    75% {
+        transform: translateX(9px)
+    }
+}
+
+@keyframes app-inR {
+    from {
+        opacity: 0;
+        transform: translateX(46px)
+    }
+}
+
+@keyframes app-inL {
+    from {
+        opacity: 0;
+        transform: translateX(-46px)
+    }
+}
+
+@keyframes app-outR {
+    to {
+        opacity: 0;
+        transform: translateX(60px)
+    }
+}
+
+@keyframes app-outL {
+    to {
+        opacity: 0;
+        transform: translateX(-60px)
+    }
+}
+
+@keyframes app-wipe {
+    from {
+        clip-path: circle(0 at 50% 100%)
+    }
+    to {
+        clip-path: circle(150% at 50% 100%)
+    }
+}
+
+@keyframes app-sheet {
+    from {
+        transform: translateY(100%)
+    }
+}
+
+@keyframes app-sheetout {
+    to {
+        transform: translateY(110%)
+    }
+}
+
+@keyframes app-fade {
+    from {
+        opacity: 0
+    }
+}
+
+:where(.app) .shake {
+    animation: app-shake .14s 3
+}
+
+:where(.app) .sheet[open] {
+    animation: app-sheet .6s var(--ease)
+}
+
+:where(.app) .sheet[open]::backdrop {
+    animation: app-fade .4s
+}
+
+:where(.app) .sheet.bye {
+    animation: app-sheetout .28s ease-in forwards
+}
+
+@media (prefers-reduced-motion:no-preference) {
+    :where(.app) .view .w>i {
+        animation: app-word 1s var(--ease) both;
+        animation-delay: calc(.06s + var(--i,0)*70ms)
+    }
+    :where(.app) .view :is(.field,.trow,.erow,.act,.person,.arow,.orow,.lrow,.bars>div,.choices button,.inon button,.fl) {
+        animation: app-up .8s var(--ease) backwards;
+        animation-delay: calc(.1s + var(--i,0)*55ms)
+    }
+    :where(.app) .view :is(.gcard,.tick,.types button,.empty) {
+        animation: app-grow .9s var(--ease) backwards;
+        animation-delay: calc(.08s + var(--i,0)*80ms)
+    }
+    :where(.app) .goR>* {
+        animation: app-inR .55s var(--ease) both
+    }
+    :where(.app) .goL>* {
+        animation: app-inL .55s var(--ease) both
+    }
+    :where(.app) .wipe {
+        animation: app-wipe .9s var(--ease) both
+    }
+}
+
+@media (prefers-reduced-motion:reduce) {
+    :where(.app) *,
+:where(.app) ::before,
+:where(.app) ::after,
+:where(.app) ::backdrop {
+        animation: none !important;
+        transition: none !important
+    }
+}
