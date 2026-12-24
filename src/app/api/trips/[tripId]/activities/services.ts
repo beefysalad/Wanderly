@@ -5,6 +5,7 @@ import type { DecodedIdToken } from "firebase-admin/auth";
 import { notifyGroupMembers } from "../../../notifications/notifyMembers";
 import { publishToGroup } from "../../../realtime/publish";
 import { verifyTripAccessWithProfile } from "../../access";
+import { withTripLock } from "../../lockTrip";
 import {
   createActivityRow,
   deleteActivityRow,
@@ -33,7 +34,8 @@ async function findActivityInTrip(activityId: string, tripId: string) {
  */
 const pickedDay = (date: Date) => date.toISOString().slice(0, 10);
 
-function assertWithinTrip(date: Date, trip: { startDate: Date; endDate: Date }) {
+export function assertWithinTrip(date: Date, trip: { startDate: Date | null; endDate: Date | null }) {
+  if (!trip.startDate || !trip.endDate) throw new ValidationError("Set the trip's dates first");
   const day = pickedDay(date);
   const first = pickedDay(trip.startDate);
   const last = pickedDay(trip.endDate);
@@ -48,20 +50,25 @@ export async function createActivityService(
   data: CreateActivityBody,
 ) {
   const { trip, user } = await verifyTripAccessWithProfile(token, tripId);
-  assertWithinTrip(data.date, trip);
-
-  const activity = await createActivityRow({
-    tripId,
-    title: data.title,
-    date: data.date,
-    startTime: data.startTime || null,
-    endTime: data.endTime || null,
-    location: data.location || null,
-    notes: data.notes || null,
-    transportationMode: data.transportationMode || null,
-    pickupTime: data.pickupTime || null,
-    pickupLocation: data.pickupLocation || null,
-    dropoffLocation: data.dropoffLocation || null,
+  // The dates are checked as they are when this is saved, in case someone is changing them right now.
+  const activity = await withTripLock(tripId, user.id, async (tx, current) => {
+    assertWithinTrip(data.date, current);
+    return createActivityRow(
+      {
+        tripId,
+        title: data.title,
+        date: data.date,
+        startTime: data.startTime || null,
+        endTime: data.endTime || null,
+        location: data.location || null,
+        notes: data.notes || null,
+        transportationMode: data.transportationMode || null,
+        pickupTime: data.pickupTime || null,
+        pickupLocation: data.pickupLocation || null,
+        dropoffLocation: data.dropoffLocation || null,
+      },
+      tx,
+    );
   });
   publishToGroup({ type: "activity:created", groupId: trip.groupId, tripId, itemId: activity.id, actorId: user.id });
 
@@ -86,10 +93,6 @@ export async function updateActivityService(
   const { trip, user } = await verifyTripAccessWithProfile(token, tripId);
   const existing = await findActivityInTrip(activityId, tripId);
 
-  // Only a move is checked: an activity the trip's new dates left outside stays editable in place.
-  if (data.date !== undefined && pickedDay(data.date) !== pickedDay(existing.date)) {
-    assertWithinTrip(data.date, trip);
-  }
   // Times are checked only when one is sent (a time sent alone against the stored other one), so
   // legacy rows with out-of-order times can still be ticked done or renamed.
   if (data.startTime !== undefined || data.endTime !== undefined) {
@@ -100,7 +103,7 @@ export async function updateActivityService(
     }
   }
 
-  const activity = await updateActivityRow(activityId, {
+  const changes = {
     ...(data.title !== undefined && { title: data.title }),
     ...(data.date !== undefined && { date: data.date }),
     ...(data.startTime !== undefined && { startTime: data.startTime || null }),
@@ -114,7 +117,16 @@ export async function updateActivityService(
     ...(data.pickupTime !== undefined && { pickupTime: data.pickupTime || null }),
     ...(data.pickupLocation !== undefined && { pickupLocation: data.pickupLocation || null }),
     ...(data.dropoffLocation !== undefined && { dropoffLocation: data.dropoffLocation || null }),
-  });
+  };
+  // Only a move is checked: an activity the trip's new dates left outside stays editable in place.
+  const { date } = data;
+  const activity =
+    date !== undefined && pickedDay(date) !== pickedDay(existing.date)
+      ? await withTripLock(tripId, user.id, async (tx, current) => {
+          assertWithinTrip(date, current);
+          return updateActivityRow(activityId, changes, tx);
+        })
+      : await updateActivityRow(activityId, changes);
   publishToGroup({ type: "activity:updated", groupId: trip.groupId, tripId, itemId: activity.id, actorId: user.id });
 
   // Only title/date changes are considered significant enough to notify; every change is

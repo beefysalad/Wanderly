@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import prisma from "@/src/lib/prisma";
 
 export function findActivityById(activityId: string) {
@@ -21,8 +22,8 @@ export interface CreateActivityRow {
   dropoffLocation: string | null;
 }
 
-export function createActivityRow(data: CreateActivityRow) {
-  return prisma.activity.create({ data: { ...data, done: false } });
+export function createActivityRow(data: CreateActivityRow, tx: Prisma.TransactionClient = prisma) {
+  return tx.activity.create({ data: { ...data, done: false } });
 }
 
 export interface UpdateActivityRow {
@@ -39,8 +40,12 @@ export interface UpdateActivityRow {
   dropoffLocation?: string | null;
 }
 
-export function updateActivityRow(activityId: string, data: UpdateActivityRow) {
-  return prisma.activity.update({ where: { id: activityId }, data });
+export function updateActivityRow(
+  activityId: string,
+  data: UpdateActivityRow,
+  tx: Prisma.TransactionClient = prisma,
+) {
+  return tx.activity.update({ where: { id: activityId }, data });
 }
 
 export function deleteActivityRow(activityId: string) {

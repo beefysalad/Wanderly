@@ -3,7 +3,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { useCreateActivity, useUpdateActivity } from "@/src/hooks/useActivities";
-import type { Activity, Trip } from "@/src/shared/types";
+import type { Dated } from "@/src/app/components/shared/tripDates";
+import type { Activity } from "@/src/shared/types";
 import type { ActivityType } from "./activityTypes";
 import { activitySchema, type TActivitySchema } from "./activitySchema";
 import { buildCreatePayload, buildUpdatePayload, getAvailableDates } from "./activityFormHelpers";
@@ -13,7 +14,7 @@ interface IUseActivityFormArgs {
   mode: "add" | "edit";
   tripId: string;
   groupId: string;
-  trip: Trip;
+  trip: Dated;
   /** The activity being edited. Ignored (and unnecessary) in "add" mode. */
   activity?: Activity;
   /** Add mode only: a date pre-filled from the calendar the user came from. */

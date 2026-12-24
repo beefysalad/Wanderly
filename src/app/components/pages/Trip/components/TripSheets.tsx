@@ -5,6 +5,7 @@ import { StatusPill } from "../../../shared/Cards/StatusPill";
 import { BottomSheet } from "../../../shared/Kit/BottomSheet";
 import { ConfirmSheet } from "../../../shared/Kit/ConfirmSheet";
 import { SheetItem } from "../../../shared/Kit/SheetItem";
+import { hasDates } from "../../../shared/tripDates";
 import { ItineraryImageSheet } from "../poster/ItineraryImageSheet";
 import type { ItineraryImage } from "../poster/useItineraryImage";
 import type { TripActions } from "../useTripActions";
@@ -30,19 +31,23 @@ export function TripSheets({ trip, editHref, canDelete, actions, image }: TripSh
         <SheetItem icon={Pencil} href={editHref} onClick={closeSheet}>
           Edit trip
         </SheetItem>
-        <SheetItem
-          icon={ImageIcon}
-          disabled={image.busy}
-          onClick={() => {
-            closeSheet();
-            void image.make();
-          }}
-        >
-          Save itinerary as an image
-        </SheetItem>
-        <SheetItem icon={Calendar} disabled={isExporting} onClick={exportCalendar}>
-          Add to my calendar
-        </SheetItem>
+        {hasDates(trip) ? (
+          <>
+            <SheetItem
+              icon={ImageIcon}
+              disabled={image.busy}
+              onClick={() => {
+                closeSheet();
+                void image.make();
+              }}
+            >
+              Save itinerary as an image
+            </SheetItem>
+            <SheetItem icon={Calendar} disabled={isExporting} onClick={exportCalendar}>
+              Add to my calendar
+            </SheetItem>
+          </>
+        ) : null}
         {canDelete ? (
           <SheetItem icon={Trash2} bad onClick={() => openSheet("delete")}>
             Delete trip

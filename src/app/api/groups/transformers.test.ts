@@ -127,6 +127,21 @@ describe("transformTrip", () => {
   });
 });
 
+describe("a trip's stored dates and status", () => {
+  it.each([
+    ["transformTrip", transformTrip],
+    ["transformTripListItem", transformTripListItem],
+  ])("leaves dates out of %s when there are none, and reads ongoing as locked in", (_, transform) => {
+    const row = { ...tripRow, startDate: null, endDate: null, status: "ongoing", _count: { activities: 0 } };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const result = transform(row as any);
+
+    expect(result.startDate).toBeUndefined();
+    expect(result.endDate).toBeUndefined();
+    expect(result.status).toBe("finalized");
+  });
+});
+
 const listTripRow = {
   id: "t1",
   groupId: "g1",

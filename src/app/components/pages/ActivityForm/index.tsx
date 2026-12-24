@@ -1,7 +1,7 @@
 "use client";
 
 import { Controller } from "react-hook-form";
-import type { Activity, Trip } from "@/src/shared/types";
+import type { Activity } from "@/src/shared/types";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { FormPage } from "../../shared/AppShell/FormPage";
 import { Btn } from "../../shared/Kit/Button";
@@ -10,6 +10,7 @@ import { OptionField } from "../../shared/Kit/pickers/OptionField";
 import { TimeField } from "../../shared/Kit/pickers/TimeField";
 import { Title } from "../../shared/Kit/Title";
 import type { Back } from "../../shared/Kit/TopBar";
+import type { Dated } from "../../shared/tripDates";
 import { ACTIVITY_TYPES } from "./activityTypes";
 import { AddTransportFields, EditTransportFields } from "./components/TransportFields";
 import { TypePicker } from "./components/TypePicker";
@@ -19,7 +20,7 @@ interface ActivityFormProps {
   mode: "add" | "edit";
   tripId: string;
   groupId: string;
-  trip: Trip;
+  trip: Dated;
   back: Back;
   /** Required in edit mode; ignored in add mode. */
   activity?: Activity;

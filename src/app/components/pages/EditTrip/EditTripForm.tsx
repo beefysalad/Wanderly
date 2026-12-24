@@ -7,12 +7,12 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useUpdateTrip } from "@/src/hooks/useTrips";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
-import { getTripStatus, type TripStatus } from "@/src/lib/utils/tripStatus";
 import type { Trip } from "@/src/shared/types";
 import { Btn } from "../../shared/Kit/Button";
 import { FieldError, FormDock } from "../../shared/Kit/Field";
+import { hasDates } from "../../shared/tripDates";
 import { TripFields } from "../../shared/TripForm/TripFields";
-import { tripDetailsSchema, type TTripDetailsSchema } from "../CreateTrip/createTripZod";
+import { tripDetailsSchema, tripFormDates, type TTripDetailsSchema } from "../CreateTrip/createTripZod";
 import { activitiesOutside, dateInputValue } from "../Trip/tripView";
 
 const LISTED = 3;
@@ -22,18 +22,19 @@ export function EditTripForm({ groupId, trip }: { groupId: string; trip: Trip })
   const router = useRouter();
   const updateTrip = useUpdateTrip(groupId, trip.id);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<TripStatus>(getTripStatus(trip.status).key);
+  const activities = trip.activities ?? [];
   const form = useForm<TTripDetailsSchema>({
     resolver: zodResolver(tripDetailsSchema),
     defaultValues: {
       tripName: trip.name,
       location: trip.location ?? "",
-      startDate: dateInputValue(trip.startDate),
-      endDate: dateInputValue(trip.endDate),
+      undecided: !hasDates(trip),
+      startDate: trip.startDate ? dateInputValue(trip.startDate) : "",
+      endDate: trip.endDate ? dateInputValue(trip.endDate) : "",
     },
   });
   const [startDate, endDate] = useWatch({ control: form.control, name: ["startDate", "endDate"] });
-  const outside = activitiesOutside(trip.activities ?? [], startDate, endDate);
+  const outside = activitiesOutside(activities, startDate, endDate);
 
   const onSubmit = async (values: TTripDetailsSchema) => {
     setError(null);
@@ -41,9 +42,7 @@ export function EditTripForm({ groupId, trip }: { groupId: string; trip: Trip })
       await updateTrip.mutateAsync({
         name: values.tripName,
         location: values.location || null,
-        startDate: values.startDate,
-        endDate: values.endDate,
-        status,
+        ...tripFormDates(values),
       });
       toast.success("Trip updated");
       router.push(`/group/${groupId}/trip/${trip.id}`, { transitionTypes: ["nav-back"] });
@@ -54,7 +53,8 @@ export function EditTripForm({ groupId, trip }: { groupId: string; trip: Trip })
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-      <TripFields form={form} status={status} onStatusChange={setStatus} />
+      {/* The server refuses to clear the dates of a trip that has plans or is locked in. */}
+      <TripFields form={form} canBeUndecided={activities.length === 0 && trip.status !== "finalized"} />
       {outside.length > 0 ? (
         <p className='warn' role='status'>
           {outside.length} {outside.length === 1 ? "activity falls" : "activities fall"} outside these dates and

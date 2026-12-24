@@ -1,5 +1,5 @@
-import type { Group, Trip, Activity } from "@/src/shared/types";
-import type { Prisma } from "@prisma/client";
+import type { Group, Trip, Activity, StoredStatus } from "@/src/shared/types";
+import type { Prisma, TripStatus } from "@prisma/client";
 import type { GROUP_LIST_INCLUDE } from "./repository";
 
 type GroupWithRelations = Prisma.GroupGetPayload<{
@@ -133,6 +133,9 @@ export function transformGroupListItem(prismaGroup: GroupWithListRelations): Gro
 /** Shown in place of someone whose account was deleted when their name wasn't kept. */
 export const FORMER_MEMBER = "Former member";
 
+/** "Ongoing" comes from the dates now; a row that still says so counts as locked in. */
+const storedStatus = (status: TripStatus): StoredStatus => (status === "ongoing" ? "finalized" : status);
+
 /**
  * Transforms Prisma Trip model to TypeScript Trip interface
  */
@@ -143,10 +146,10 @@ export function transformTrip(prismaTrip: TripWithRelations): Trip {
     id: prismaTrip.id,
     groupId: prismaTrip.groupId,
     name: prismaTrip.name,
-    startDate: prismaTrip.startDate.toISOString(),
-    endDate: prismaTrip.endDate.toISOString(),
+    startDate: prismaTrip.startDate?.toISOString(),
+    endDate: prismaTrip.endDate?.toISOString(),
     location: prismaTrip.location || undefined,
-    status: prismaTrip.status || undefined,
+    status: storedStatus(prismaTrip.status),
     createdAt: prismaTrip.createdAt.toISOString(),
     createdBy: creator ? creator.name || creator.email : FORMER_MEMBER,
     createdById: creator?.id,
@@ -163,10 +166,10 @@ export function transformTripListItem(prismaTrip: TripListItemRelations): Trip {
     id: prismaTrip.id,
     groupId: prismaTrip.groupId,
     name: prismaTrip.name,
-    startDate: prismaTrip.startDate.toISOString(),
-    endDate: prismaTrip.endDate.toISOString(),
+    startDate: prismaTrip.startDate?.toISOString(),
+    endDate: prismaTrip.endDate?.toISOString(),
     location: prismaTrip.location || undefined,
-    status: prismaTrip.status || undefined,
+    status: storedStatus(prismaTrip.status),
     createdAt: prismaTrip.createdAt.toISOString(),
     activityCount: prismaTrip._count.activities,
   };

@@ -9,7 +9,7 @@ const TRIP_DETAIL_INCLUDE = {
 export function findTripById(tripId: string) {
   return prisma.trip.findUnique({
     where: { id: tripId },
-    select: { id: true, groupId: true, name: true, createdById: true, startDate: true, endDate: true },
+    select: { id: true, groupId: true, name: true, createdById: true },
   });
 }
 
@@ -17,8 +17,8 @@ export interface CreateTripRow {
   groupId: string;
   createdById: string;
   name: string;
-  startDate: Date;
-  endDate: Date;
+  startDate: Date | null;
+  endDate: Date | null;
   location: string | null;
   status: TripStatus;
 }
@@ -29,18 +29,22 @@ export function createTripRow(data: CreateTripRow) {
 
 export interface UpdateTripRow {
   name?: string;
-  startDate?: Date;
-  endDate?: Date;
+  startDate?: Date | null;
+  endDate?: Date | null;
   location?: string | null;
   status?: TripStatus;
 }
 
-export function updateTripRow(tripId: string, data: UpdateTripRow) {
-  return prisma.trip.update({
+export function updateTripRow(tripId: string, data: UpdateTripRow, tx: Prisma.TransactionClient = prisma) {
+  return tx.trip.update({
     where: { id: tripId },
     data,
     include: TRIP_DETAIL_INCLUDE,
   });
+}
+
+export function countTripActivities(tripId: string, tx: Prisma.TransactionClient = prisma) {
+  return tx.activity.count({ where: { tripId } });
 }
 
 /** The QR codes on a trip's expenses, which are deleted with it. */

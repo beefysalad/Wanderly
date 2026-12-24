@@ -7,10 +7,10 @@ import { setTapped, useIsTapped } from "../../shared/Kit/morph";
 import { RisingWords } from "../../shared/Kit/Title";
 import { AvatarStack } from "../../shared/UserAvatar";
 import { groupPeople } from "../../shared/groupPeople";
-import { daysToGo, shortRange, tripWhen, type TripWithGroup } from "../../shared/tripDates";
+import { daysToGo, shortRange, tripWhen, type Dated, type TripWithGroup } from "../../shared/tripDates";
 
 /** The trip that is on now or next, filling the top of the home page. */
-export function NextTripHero({ trip, firstName, today }: { trip: TripWithGroup; firstName: string; today: Date }) {
+export function NextTripHero({ trip, firstName, today }: { trip: Dated<TripWithGroup>; firstName: string; today: Date }) {
   const target = `trip-${trip.id}`;
   const key = `home-hero:${target}`;
   const tapped = useIsTapped(key);

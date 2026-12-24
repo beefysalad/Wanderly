@@ -6,19 +6,21 @@ import {
   daysBetween,
   daysToGo,
   fullRange,
+  hasDates,
   monthCells,
   nextTripLine,
   pastTrips,
   shortRange,
   tripLength,
   tripWhen,
+  undatedTrips,
   upcomingTrips,
   type TripWithGroup,
 } from "./tripDates";
 
 const TODAY = new Date(2026, 8, 26); // Sat, Sep 26 2026
 
-const trip = (id: string, start: [number, number, number], end: [number, number, number], extra: Partial<Trip> = {}): Trip => ({
+const trip = (id: string, start: [number, number, number], end: [number, number, number], extra: Partial<Trip> = {}) => ({
   id,
   groupId: "g1",
   name: id,
@@ -153,5 +155,32 @@ describe("daysBetween", () => {
   it("is null while a date is missing or they're the wrong way round", () => {
     expect(daysBetween("", "2026-10-12")).toBeNull();
     expect(daysBetween("2026-10-12", "2026-10-08")).toBeNull();
+  });
+});
+
+describe("a trip without dates", () => {
+  const [undated] = allTrips([group([{ ...siargao, id: "undated", startDate: undefined, endDate: undefined }])]);
+
+  it("says so instead of showing a date", () => {
+    expect(hasDates(undated)).toBe(false);
+    expect(hasDates(siargao)).toBe(true);
+    expect(tripWhen(undated, TODAY)).toBe("No dates yet");
+    expect(shortRange(undated)).toBe("Dates to be decided");
+    expect(fullRange(undated, TODAY)).toBe("Dates to be decided");
+  });
+
+  it("is neither upcoming nor past, and never on a calendar", () => {
+    expect(upcomingTrips([undated], TODAY)).toEqual([]);
+    expect(pastTrips([undated], TODAY)).toEqual([]);
+    expect(nextTripLine([undated], TODAY)).toBe("No trip coming up");
+    expect(monthCells(2026, 11, [undated], TODAY).every((cell) => !cell || cell.bands.length === 0)).toBe(true);
+  });
+
+  it("is listed by itself, newest first, unless cancelled", () => {
+    const newer = { ...undated, id: "newer", createdAt: "2026-09-02T00:00:00.000Z" };
+    const older = { ...undated, id: "older", createdAt: "2026-09-01T00:00:00.000Z" };
+    const off = { ...undated, id: "off", status: "cancelled" as const };
+
+    expect(undatedTrips([older, off, newer, ...all]).map(({ id }) => id)).toEqual(["newer", "older"]);
   });
 });

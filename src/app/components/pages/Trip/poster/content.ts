@@ -1,6 +1,6 @@
 import { formatTime12Hour } from "@/src/lib/utils/time";
-import type { Activity, Trip } from "@/src/shared/types";
-import { fullRange } from "../../../shared/tripDates";
+import type { Activity } from "@/src/shared/types";
+import { fullRange, type Dated } from "../../../shared/tripDates";
 import { activitiesOn, dayKey, tripDays } from "../tripView";
 
 export interface PosterPlan {
@@ -57,7 +57,7 @@ function detailText(activity: Activity): string {
 }
 
 /** The trip's days, plus any day that only has a plan on it, first to last. */
-function daysToShow(trip: Trip, activities: Activity[]): Date[] {
+function daysToShow(trip: Dated, activities: Activity[]): Date[] {
   const days = [
     ...tripDays(new Date(trip.startDate), new Date(trip.endDate)),
     ...activities.map((activity) => new Date(activity.date)),
@@ -67,7 +67,7 @@ function daysToShow(trip: Trip, activities: Activity[]): Date[] {
 }
 
 /** Everything the itinerary poster says, as plain text. */
-export function posterContent(trip: Trip, groupName: string, today: Date): PosterContent {
+export function posterContent(trip: Dated, groupName: string, today: Date): PosterContent {
   const activities = trip.activities ?? [];
   const days = daysToShow(trip, activities);
   const months = new Set(days.map((date) => date.getMonth()));

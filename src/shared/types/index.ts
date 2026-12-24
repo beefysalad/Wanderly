@@ -19,12 +19,16 @@ export interface Group {
   >; // email -> metadata with joined date and imageUrl
 }
 
+/** What the group decided about a trip. Whether it is on now or over comes from its dates. */
+export type StoredStatus = "planning" | "finalized" | "cancelled";
+
 export interface Trip {
   id: string;
   groupId: string;
   name: string;
-  startDate: string;
-  endDate: string;
+  /** Both dates or neither. */
+  startDate?: string;
+  endDate?: string;
   // Present on trip/group-detail responses; list responses (groups list) send activityCount instead.
   activities?: Activity[];
   // Present on list responses in place of the full activities array; undefined on detail responses
@@ -32,7 +36,7 @@ export interface Trip {
   activityCount?: number;
   createdAt: string;
   location?: string; // Added optional location field
-  status?: "planning" | "finalized" | "ongoing" | "cancelled"; // Trip status
+  status?: StoredStatus;
   createdBy?: string; // Creator name or email
   createdById?: string; // Creator user ID
 }

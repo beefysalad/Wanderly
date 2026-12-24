@@ -16,7 +16,7 @@ async function main() {
     include: { trips: { include: { _count: { select: { activities: true } } } } },
   });
   const hasActivities = existing?.trips.some((t) => t._count.activities > 0) ?? false;
-  const isStale = existing?.trips.some((t) => t.endDate < new Date()) ?? false;
+  const isStale = existing?.trips.some((t) => t.endDate! < new Date()) ?? false;
   if (hasActivities && !isStale) {
     console.log(`Demo group already exists (id ${existing!.id}, code ${DEMO_GROUP_CODE}). Nothing to do.`);
     return;

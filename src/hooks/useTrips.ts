@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/src/lib/axios";
-import type { Trip, Group } from "@/src/shared/types";
+import type { Trip, Group, StoredStatus } from "@/src/shared/types";
 import { queryKeys } from "./queryKeys";
 
 interface TripResponse {
@@ -9,19 +9,19 @@ interface TripResponse {
 
 interface CreateTripRequest {
   tripName: string;
-  startDate: string;
-  endDate: string;
+  /** Both dates, or `null` for both while they are undecided. */
+  startDate: string | null;
+  endDate: string | null;
   location?: string;
-  status: "planning" | "finalized" | "ongoing" | "cancelled";
 }
 
-/** Only the fields being changed; `location: null` clears it. */
+/** Only the fields being changed; `null` clears a place or both dates. */
 export interface UpdateTripRequest {
   name?: string;
-  startDate?: string;
-  endDate?: string;
+  startDate?: string | null;
+  endDate?: string | null;
   location?: string | null;
-  status?: CreateTripRequest["status"];
+  status?: StoredStatus;
 }
 
 /**

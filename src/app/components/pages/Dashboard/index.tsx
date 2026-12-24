@@ -10,7 +10,7 @@ import LoadingState from "../../shared/LoadingState";
 import WhatsNewModal from "../../shared/Modal/WhatsNewModal";
 import { StateMessage } from "../../shared/StateMessage";
 import { blockingQuery } from "../../shared/StateMessage/loadError";
-import { allTrips, upcomingTrips } from "../../shared/tripDates";
+import { allTrips, undatedTrips, upcomingTrips } from "../../shared/tripDates";
 import { ComingUp } from "./ComingUp";
 import { GroupRail } from "./GroupRail";
 import { NextTripFields } from "./NextTripFields";
@@ -56,7 +56,13 @@ const DashboardComponent = () => {
           {trips.length > 0 ? (
             <section className='sec two'>
               <TripCalendar trips={trips} today={today} />
-              <ComingUp upcoming={upcoming} groupCount={groups.length} tripCount={trips.length} today={today} />
+              <ComingUp
+                upcoming={upcoming}
+                undated={undatedTrips(trips)}
+                groupCount={groups.length}
+                tripCount={trips.length}
+                today={today}
+              />
             </section>
           ) : null}
         </>

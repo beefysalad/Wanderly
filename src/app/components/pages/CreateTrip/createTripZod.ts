@@ -1,24 +1,25 @@
 import { z } from "zod";
 
-const tripDetails = z.object({
-  tripName: z.string().trim().min(1, "Trip name is required"),
-
-  startDate: z.string().min(1, "Start date is required"),
-  endDate: z.string().min(1, "End date is required"),
-
-  location: z.string().trim().optional(),
-});
-
-const startNotAfterEnd = (data: { startDate: string; endDate: string }) =>
-  new Date(data.startDate) <= new Date(data.endDate);
-const RANGE_ERROR = { message: "Start date must be before end date", path: ["startDate"] };
-
 /** Name, place and dates: the fields shared by the create and edit trip forms. */
-export const tripDetailsSchema = tripDetails.refine(startNotAfterEnd, RANGE_ERROR);
+export const tripDetailsSchema = z
+  .object({
+    tripName: z.string().trim().min(1, "Trip name is required"),
+    location: z.string().trim().optional(),
+    /** The group hasn't picked dates yet; whatever is in the date fields is then ignored. */
+    undecided: z.boolean(),
+    startDate: z.string(),
+    endDate: z.string(),
+  })
+  .superRefine(({ undecided, startDate, endDate }, context) => {
+    if (undecided) return;
+    const issue = (path: "startDate" | "endDate", message: string) =>
+      context.addIssue({ code: "custom", path: [path], message });
+    if (!startDate) issue("startDate", "Start date is required");
+    if (!endDate) issue("endDate", "End date is required");
+    if (startDate && endDate && startDate > endDate) issue("startDate", "Start date must be before end date");
+  });
 export type TTripDetailsSchema = z.infer<typeof tripDetailsSchema>;
 
-export const createTripSchema = tripDetails
-  .extend({ status: z.enum(["planning", "finalized", "ongoing", "cancelled"]) })
-  .refine(startNotAfterEnd, RANGE_ERROR);
-
-export type TCreateTripSchema = z.infer<typeof createTripSchema>;
+/** The dates to save: both, or `null` for both while they are undecided. */
+export const tripFormDates = ({ undecided, startDate, endDate }: TTripDetailsSchema) =>
+  undecided ? { startDate: null, endDate: null } : { startDate, endDate };

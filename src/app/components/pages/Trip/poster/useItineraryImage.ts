@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { downloadBlob } from "@/src/lib/export/download";
 import { logger } from "@/src/lib/logger";
 import type { Group, Trip } from "@/src/shared/types";
+import { hasDates } from "../../../shared/tripDates";
 
 export interface PosterImage {
   file: File;
@@ -34,7 +35,7 @@ export function useItineraryImage(trip: Trip | null, group: Group | null) {
   };
 
   const make = async () => {
-    if (!trip || !group || busy) return;
+    if (!trip || !hasDates(trip) || !group || busy) return;
     const current = ++request.current;
     const preview = window.matchMedia("(pointer: coarse)").matches;
     setBusy(true);

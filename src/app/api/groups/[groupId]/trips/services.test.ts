@@ -12,12 +12,21 @@ vi.mock("../../repository", () => ({
 const mockDeleteUnused = vi.fn();
 vi.mock("@/src/app/api/upload/image/unused", () => ({ deleteUnusedImages: (...a: unknown[]) => mockDeleteUnused(...a) }));
 
+const mockLockedTrip = vi.fn();
+vi.mock("@/src/app/api/trips/lockTrip", () => ({
+  withTripLock: async (_tripId: string, _userId: string, work: (tx: unknown, trip: unknown) => unknown) =>
+    work("tx", mockLockedTrip()),
+  withDeadlockRetry: (work: () => unknown) => work(),
+}));
+
+const mockCountActivities = vi.fn();
 const mockListTripImages = vi.fn();
 const mockFindTripById = vi.fn();
 const mockCreateTripRow = vi.fn();
 const mockUpdateTripRow = vi.fn();
 const mockDeleteTripRow = vi.fn();
 vi.mock("./repository", () => ({
+  countTripActivities: (...a: unknown[]) => mockCountActivities(...a),
   listTripImages: (...a: unknown[]) => mockListTripImages(...a),
   findTripById: (...a: unknown[]) => mockFindTripById(...a),
   createTripRow: (...a: unknown[]) => mockCreateTripRow(...a),
@@ -105,79 +114,136 @@ describe("createTripService", () => {
   });
 });
 
-describe("updateTripService", () => {
-  it("throws NotFoundError when the trip doesn't belong to this group", async () => {
+describe("a trip without dates", () => {
+  const input = { tripName: "Someday", status: "planning" as const };
+
+  beforeEach(() => {
     mockFindGroupMembership.mockResolvedValue(membership);
     mockFindGroupOwnership.mockResolvedValue(ownership);
-    mockFindTripById.mockResolvedValue({ id: "trip-1", groupId: "other-group" });
+    mockCreateTripRow.mockResolvedValue({ id: "trip-1", name: "Someday" });
+  });
 
-    await expect(
-      updateTripService(token, "group-1", "trip-1", { status: "ongoing" }),
-    ).rejects.toThrow(NotFoundError);
+  it("can be created", async () => {
+    await createTripService(token, "group-1", input);
+
+    expect(mockCreateTripRow).toHaveBeenCalledWith(expect.objectContaining({ startDate: null, endDate: null }));
+  });
+
+  it("can't be created locked in", async () => {
+    await expect(createTripService(token, "group-1", { ...input, status: "finalized" })).rejects.toThrow(
+      new ValidationError("Set the trip's dates before locking it in"),
+    );
+    expect(mockCreateTripRow).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateTripService", () => {
+  const dated = {
+    id: "trip-1",
+    groupId: "group-1",
+    name: "Summer Trip",
+    startDate: new Date("2026-06-01"),
+    endDate: new Date("2026-06-10"),
+    status: "planning",
+    groupOwnerId: "user-1",
+  };
+  const update = (updates: Parameters<typeof updateTripService>[3]) =>
+    updateTripService(token, "group-1", "trip-1", updates);
+
+  beforeEach(() => {
+    mockFindGroupMembership.mockResolvedValue(membership);
+    mockFindGroupOwnership.mockResolvedValue(ownership);
+    mockLockedTrip.mockReturnValue(dated);
+    mockCountActivities.mockResolvedValue(0);
+    mockUpdateTripRow.mockResolvedValue({ id: "trip-1" });
+  });
+
+  it("throws NotFoundError when the trip doesn't belong to this group", async () => {
+    mockLockedTrip.mockReturnValue({ ...dated, groupId: "other-group" });
+
+    await expect(update({ status: "cancelled" })).rejects.toThrow(NotFoundError);
     expect(mockUpdateTripRow).not.toHaveBeenCalled();
   });
 
-  it("allows any group member (not just the creator) to update", async () => {
-    mockFindGroupMembership.mockResolvedValue(membership);
-    mockFindGroupOwnership.mockResolvedValue(ownership);
-    mockFindTripById.mockResolvedValue({
-      id: "trip-1",
-      groupId: "group-1",
-      name: "Summer Trip",
-      createdById: "someone-else",
-    });
-    mockUpdateTripRow.mockResolvedValue({ id: "trip-1", status: "ongoing" });
+  it("saves only what was sent, within the lock", async () => {
+    await update({ status: "cancelled" });
 
-    await updateTripService(token, "group-1", "trip-1", { status: "ongoing" });
-
-    expect(mockUpdateTripRow).toHaveBeenCalledWith("trip-1", { status: "ongoing" });
+    expect(mockUpdateTripRow).toHaveBeenCalledWith("trip-1", { status: "cancelled" }, "tx");
   });
 
   describe("date range", () => {
-    const storedTrip = {
-      id: "trip-1",
-      groupId: "group-1",
-      name: "Summer Trip",
-      createdById: "user-1",
-      startDate: new Date("2026-06-01"),
-      endDate: new Date("2026-06-10"),
-    };
-
-    beforeEach(() => {
-      mockFindGroupMembership.mockResolvedValue(membership);
-      mockFindGroupOwnership.mockResolvedValue(ownership);
-      mockFindTripById.mockResolvedValue(storedTrip);
-      mockUpdateTripRow.mockResolvedValue({ id: "trip-1" });
-    });
-
     it("rejects a new start date after the stored end date", async () => {
-      await expect(
-        updateTripService(token, "group-1", "trip-1", { startDate: new Date("2026-06-11") }),
-      ).rejects.toThrow(ValidationError);
+      await expect(update({ startDate: new Date("2026-06-11") })).rejects.toThrow(ValidationError);
       expect(mockUpdateTripRow).not.toHaveBeenCalled();
     });
 
     it("rejects a new end date before the stored start date", async () => {
-      await expect(
-        updateTripService(token, "group-1", "trip-1", { endDate: new Date("2026-05-31") }),
-      ).rejects.toThrow(ValidationError);
+      await expect(update({ endDate: new Date("2026-05-31") })).rejects.toThrow(ValidationError);
       expect(mockUpdateTripRow).not.toHaveBeenCalled();
     });
 
     it("accepts moving only the start date up to the stored end date", async () => {
       const startDate = new Date("2026-06-10");
-      await updateTripService(token, "group-1", "trip-1", { startDate });
+      await update({ startDate });
 
-      expect(mockUpdateTripRow).toHaveBeenCalledWith("trip-1", { startDate });
+      expect(mockUpdateTripRow).toHaveBeenCalledWith("trip-1", { startDate }, "tx");
     });
 
     it("accepts moving both dates past the stored range together", async () => {
       const startDate = new Date("2026-08-01");
       const endDate = new Date("2026-08-05");
-      await updateTripService(token, "group-1", "trip-1", { startDate, endDate });
+      await update({ startDate, endDate });
 
-      expect(mockUpdateTripRow).toHaveBeenCalledWith("trip-1", { startDate, endDate });
+      expect(mockUpdateTripRow).toHaveBeenCalledWith("trip-1", { startDate, endDate }, "tx");
     });
+
+    it("rejects a lone date on a trip that has none", async () => {
+      mockLockedTrip.mockReturnValue({ ...dated, startDate: null, endDate: null });
+
+      await expect(update({ startDate: new Date("2026-06-01") })).rejects.toThrow(ValidationError);
+    });
+  });
+
+  describe("clearing the dates", () => {
+    const cleared = { startDate: null, endDate: null };
+
+    it("is fine while nothing depends on them", async () => {
+      await update(cleared);
+
+      expect(mockUpdateTripRow).toHaveBeenCalledWith("trip-1", cleared, "tx");
+    });
+
+    it("is refused while the trip has plans, counted within the lock", async () => {
+      mockCountActivities.mockResolvedValue(2);
+
+      await expect(update(cleared)).rejects.toThrow(
+        new ValidationError("Move or delete this trip's plans before clearing its dates"),
+      );
+      expect(mockCountActivities).toHaveBeenCalledWith("trip-1", "tx");
+      expect(mockUpdateTripRow).not.toHaveBeenCalled();
+    });
+
+    it("is refused on a trip that is locked in", async () => {
+      mockLockedTrip.mockReturnValue({ ...dated, status: "finalized" });
+
+      await expect(update(cleared)).rejects.toThrow(
+        new ValidationError("Open the trip up again before clearing its dates"),
+      );
+    });
+
+    it("can't be combined with locking in", async () => {
+      await expect(update({ ...cleared, status: "finalized" })).rejects.toThrow(
+        new ValidationError("Set the trip's dates before locking it in"),
+      );
+    });
+  });
+
+  it("can't lock in a trip without dates", async () => {
+    mockLockedTrip.mockReturnValue({ ...dated, startDate: null, endDate: null });
+
+    await expect(update({ status: "finalized" })).rejects.toThrow(
+      new ValidationError("Set the trip's dates before locking it in"),
+    );
   });
 });
 

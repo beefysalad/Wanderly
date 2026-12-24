@@ -9,6 +9,7 @@ import { logger } from "@/src/lib/logger";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import type { TripStatus } from "@/src/lib/utils/tripStatus";
 import type { Activity, Trip } from "@/src/shared/types";
+import { hasDates } from "../../shared/tripDates";
 import { patchActivityInCache, patchTripInCache } from "./tripCache";
 
 type TripSheet = "menu" | "status" | "delete";
@@ -35,7 +36,7 @@ export function useTripActions(groupId: string, tripId: string, trip: Trip | nul
   };
 
   const exportCalendar = async () => {
-    if (!trip) return;
+    if (!trip || !hasDates(trip)) return;
     setIsExporting(true);
     setSheet(null);
     try {

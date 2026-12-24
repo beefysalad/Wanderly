@@ -10,7 +10,7 @@ import { Title } from "../../shared/Kit/Title";
 import LoadingState from "../../shared/LoadingState";
 import { StateMessage } from "../../shared/StateMessage";
 import { blockingQuery } from "../../shared/StateMessage/loadError";
-import { allTrips, pastTrips, upcomingTrips } from "../../shared/tripDates";
+import { allTrips, pastTrips, undatedTrips, upcomingTrips } from "../../shared/tripDates";
 
 const TripsComponent = () => {
   const groupsQuery = useGroups();
@@ -18,15 +18,14 @@ const TripsComponent = () => {
   const failed = blockingQuery(groupsQuery);
   const today = useMemo(() => new Date(), []);
 
-  const { trips, upcoming, past } = useMemo(() => {
+  const { trips, upcoming, undated, past } = useMemo(() => {
     const trips = allTrips(data?.groups ?? []);
     const past = pastTrips(trips, today);
     const ahead = upcomingTrips(trips, today);
     // A cancelled trip that hasn't happened yet still deserves a place, so it is listed after the upcoming ones.
-    const cancelled = trips.filter(
-      (trip) => trip.status === "cancelled" && !past.includes(trip) && !ahead.includes(trip),
-    );
-    return { trips, past, upcoming: [...ahead, ...cancelled] };
+    const over = new Set(past.map(({ id }) => id));
+    const cancelled = trips.filter((trip) => trip.status === "cancelled" && !over.has(trip.id));
+    return { trips, past, undated: undatedTrips(trips), upcoming: [...ahead, ...cancelled] };
   }, [data, today]);
 
   return (
@@ -54,6 +53,16 @@ const TripsComponent = () => {
               <TripTicket key={trip.id} trip={trip} today={today} index={index} from='trips' />
             ))}
             {upcoming.length === 0 ? <p className='mute'>Nothing planned yet.</p> : null}
+          </div>
+        </section>
+      ) : null}
+      {undated.length > 0 ? (
+        <section className='sec'>
+          <h3>No dates yet</h3>
+          <div className='ticks'>
+            {undated.map((trip, index) => (
+              <TripTicket key={trip.id} trip={trip} today={today} index={index} from='trips' />
+            ))}
           </div>
         </section>
       ) : null}

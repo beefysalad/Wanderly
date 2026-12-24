@@ -1,9 +1,10 @@
-export type TripStatus = "planning" | "finalized" | "ongoing" | "cancelled";
+import type { StoredStatus } from "@/src/shared/types";
+
+export type TripStatus = StoredStatus;
 
 const STATUS: Record<TripStatus, string> = {
   planning: "Planning",
   finalized: "Finalized",
-  ongoing: "Ongoing",
   cancelled: "Cancelled",
 };
 

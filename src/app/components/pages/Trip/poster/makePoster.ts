@@ -1,6 +1,7 @@
 import { safeFileName } from "@/src/lib/export/download";
 import { logger } from "@/src/lib/logger";
-import type { Group, Trip } from "@/src/shared/types";
+import type { Group } from "@/src/shared/types";
+import type { Dated } from "../../../shared/tripDates";
 import { dayKey } from "../tripView";
 import { loadLogo, loadPicture } from "./artwork";
 import { posterContent } from "./content";
@@ -24,7 +25,7 @@ async function loadFamilies(): Promise<Families> {
 }
 
 /** Draws the trip's itinerary as one PNG, or several when it is long. */
-export async function makePoster(trip: Trip, group: Group): Promise<File[]> {
+export async function makePoster(trip: Dated, group: Group): Promise<File[]> {
   const today = new Date();
   const [families, picture, logo] = await Promise.all([loadFamilies(), loadPicture(group), loadLogo()]);
   const pages = layoutPoster(posterContent(trip, group.name, today), canvasMeasure(families));

@@ -4,7 +4,7 @@ import type { Group } from "@/src/shared/types";
 import { TripTicket } from "../../shared/Cards/TripTicket";
 import { BtnLink } from "../../shared/Kit/Button";
 import { EmptyCard } from "../../shared/Kit/EmptyCard";
-import { allTrips, pastTrips } from "../../shared/tripDates";
+import { allTrips, hasDates, pastTrips } from "../../shared/tripDates";
 
 interface GroupTripsProps {
   group: Group;
@@ -13,15 +13,17 @@ interface GroupTripsProps {
   base?: "/guest";
 }
 
-/** The group's trips: the ones ahead soonest first, then the past ones. */
+/** The group's trips: the ones ahead soonest first, then those without dates, then the past ones. */
 export function GroupTrips({ group, today, base }: GroupTripsProps) {
   const { ahead, past } = useMemo(() => {
     const trips = allTrips([group]);
     const past = pastTrips(trips, today);
+    const over = new Set(past.map(({ id }) => id));
     const ahead = trips
-      .filter((trip) => !past.includes(trip))
+      .filter(hasDates)
+      .filter(({ id }) => !over.has(id))
       .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-    return { ahead, past };
+    return { ahead: [...ahead, ...trips.filter((trip) => !hasDates(trip))], past };
   }, [group, today]);
   const newTripHref = base ? undefined : `/group/${group.id}/trips/create`;
   const none = ahead.length + past.length === 0;
@@ -40,7 +42,7 @@ export function GroupTrips({ group, today, base }: GroupTripsProps) {
         <EmptyCard
           scheme={group.colorScheme ?? "orange"}
           title='No trips yet'
-          body='Pick some dates and the group can start adding plans.'
+          body='Start one now. The dates can come later.'
         >
           {newTripHref ? <BtnLink href={newTripHref}>Plan the first trip</BtnLink> : null}
         </EmptyCard>

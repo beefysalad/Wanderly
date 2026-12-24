@@ -1,6 +1,7 @@
 import { cn } from "@/src/lib/utils";
 import type { Activity, Group, Trip } from "@/src/shared/types";
 import ExpensesComponent from "../../Expenses";
+import { hasDates } from "../../../shared/tripDates";
 import type { TabType } from "../tripTabs";
 import { dayKey } from "../tripView";
 import { CalendarView } from "./CalendarView";
@@ -23,11 +24,6 @@ interface TripPanelProps {
   guest?: boolean;
 }
 
-const toDate = (value: string) => {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? new Date() : date;
-};
-
 /** What the open tab shows. */
 export function TripPanel({
   group,
@@ -41,15 +37,17 @@ export function TripPanel({
   guest = false,
 }: TripPanelProps) {
   const base = `/group/${group.id}/trip/${trip.id}`;
-  const days = {
-    startDate: toDate(trip.startDate),
-    endDate: toDate(trip.endDate),
+  const days = hasDates(trip) && {
+    startDate: new Date(trip.startDate),
+    endDate: new Date(trip.endDate),
     activities: trip.activities ?? [],
     activityHref: (activity: Activity) => `${guest ? "/guest" : ""}${base}/activities/${activity.id}`,
     onToggleDone,
   };
 
   const panel = () => {
+    // Without dates there are no days to show, whatever tab a link asks for.
+    if (!days) return <ExpensesComponent groupId={group.id} tripId={trip.id} guest={guest} />;
     switch (activeTab) {
       case "expenses":
         return <ExpensesComponent groupId={group.id} tripId={trip.id} guest={guest} />;
