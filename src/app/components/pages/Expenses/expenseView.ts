@@ -1,17 +1,24 @@
-import { formatPesoExact } from "@/src/lib/utils/money";
+import { BedDouble, Car, Receipt, Ticket, Utensils, type LucideIcon } from "lucide-react";
+import { formatPesoTidy } from "@/src/lib/utils/money";
 import type { Expense, Group } from "@/src/shared/types";
-import { isExpenseSettled, isUserInvolved, shareOf, stillOwedToPayer } from "./expenseStats";
+import { isExpenseSettled, isUserInvolved, shareOf } from "./expenseStats";
 
-export type CategoryKey = "accommodation" | "activities" | "food" | "transport" | "other";
+export type CategoryKey = "food" | "accommodation" | "transport" | "activities" | "other";
 
-// Class strings are literal so Tailwind can generate them.
-export const CATEGORY_STYLE: Record<CategoryKey, { label: string; bar: string; text: string }> = {
-  accommodation: { label: "Accommodation", bar: "bg-[#38bdf8]", text: "text-[#38bdf8]" },
-  activities: { label: "Activities", bar: "bg-[#fbbf24]", text: "text-[#fbbf24]" },
-  food: { label: "Food", bar: "bg-[#fb923c]", text: "text-[#fb923c]" },
-  transport: { label: "Transport", bar: "bg-[#a78bfa]", text: "text-[#a78bfa]" },
-  other: { label: "Other", bar: "bg-[#94a3b8]", text: "text-[#94a3b8]" },
+/** In the order the forms offer them. */
+export const CATEGORY_STYLE: Record<CategoryKey, { label: string; icon: LucideIcon; color: string }> = {
+  food: { label: "Food", icon: Utensils, color: "#fb923c" },
+  accommodation: { label: "Accommodation", icon: BedDouble, color: "#38bdf8" },
+  transport: { label: "Transport", icon: Car, color: "#a78bfa" },
+  activities: { label: "Activities", icon: Ticket, color: "#fbbf24" },
+  other: { label: "Other", icon: Receipt, color: "#94a3b8" },
 };
+
+/** The categories as options for a row of pills. */
+export const CATEGORY_OPTIONS = (Object.keys(CATEGORY_STYLE) as CategoryKey[]).map((value) => ({
+  value,
+  ...CATEGORY_STYLE[value],
+}));
 
 /** Maps the stored category (any case, "transportation" or "transport") onto one of the five. */
 export function categoryKey(category?: string): CategoryKey {
@@ -20,28 +27,28 @@ export function categoryKey(category?: string): CategoryKey {
   return key in CATEGORY_STYLE ? (key as CategoryKey) : "other";
 }
 
-export type StatusTone = "owe" | "owed" | "waiting" | "muted";
+/** "due" when you still owe, "ok" when everything is paid back. */
+export type StatusTone = "due" | "ok" | undefined;
 
-/** The coloured line on the right of an expense row: what this expense means for you. */
-export function expenseStatusLine(expense: Expense, userEmail: string): { text: string; tone: StatusTone } {
-  if (expense.paidBy === userEmail) {
-    const stillOwed = stillOwedToPayer(expense);
-    return stillOwed > 0
-      ? { text: `You're owed ${formatPesoExact(stillOwed)}`, tone: "owed" }
-      : { text: "All paid back", tone: "muted" };
+/** The line under an expense's amount: what this expense means for you. */
+export function expenseStatusLine(
+  expense: Expense,
+  userEmail: string,
+  payerShort: string,
+): { text: string; tone: StatusTone } {
+  if (isExpenseSettled(expense)) return { text: "Settled", tone: "ok" };
+
+  // The payer, and a guest looking in, see how many have paid.
+  if (expense.paidBy === userEmail || !userEmail) {
+    const isIn = (member: string) => member === expense.paidBy || !!expense.paidMembers?.includes(member);
+    const done = expense.splits.filter(({ member }) => isIn(member)).length;
+    return { text: `${done} of ${expense.splits.length} in`, tone: undefined };
   }
-  if (!isUserInvolved(expense, userEmail)) return { text: "Not in split", tone: "muted" };
-  if (expense.paidMembers?.includes(userEmail)) return { text: "Settled", tone: "muted" };
-  if (expense.pendingPayments?.includes(userEmail)) return { text: "Awaiting confirmation", tone: "waiting" };
-  return { text: `You owe ${formatPesoExact(shareOf(expense, userEmail))}`, tone: "owe" };
+  if (!isUserInvolved(expense, userEmail)) return { text: "Not in split", tone: undefined };
+  if (expense.paidMembers?.includes(userEmail)) return { text: "You paid", tone: undefined };
+  if (expense.pendingPayments?.includes(userEmail)) return { text: `Waiting on ${payerShort}`, tone: undefined };
+  return { text: `You owe ${formatPesoTidy(shareOf(expense, userEmail))}`, tone: "due" };
 }
-
-export const TONE_CLASS: Record<StatusTone, string> = {
-  owe: "text-[#fb923c]",
-  owed: "text-[#34d399]",
-  waiting: "text-[#fbbf24]",
-  muted: "text-[#64748b]",
-};
 
 export interface CategorySpend {
   key: CategoryKey;
@@ -81,5 +88,3 @@ export function payerIdentity(group: Pick<Group, "memberNames" | "memberMetadata
     group.memberNames?.[paidBy] || group.memberMetadata?.[paidBy]?.name || (paidBy.includes("@") ? paidBy.split("@")[0] : paidBy);
   return { key: paidBy, name, short: isYou ? "You" : name.split(" ")[0], imageUrl: group.memberMetadata?.[paidBy]?.imageUrl, isYou };
 }
-
-export { isExpenseSettled };

@@ -1,16 +1,23 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { logger } from "@/src/lib/logger";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { useCreateExpense, useUpdateExpense } from "@/src/hooks/useExpenses";
 import type { Expense } from "@/src/shared/types";
 import { expenseSchema, type TExpenseSchema } from "./expenseSchema";
-import { LAST_STEP } from "./steps";
+
+/** Details, Split, Payment. */
+export const EXPENSE_STEPS = ["Details", "Split", "Payment"];
+const LAST_STEP = EXPENSE_STEPS.length;
 
 interface IUseExpenseFormArgs {
   tripId: string;
   groupId: string;
   members: string[];
+  /** The person filling it in, offered first as the payer. */
+  userEmail: string;
   initialData?: Expense;
   onSuccess: () => void;
 }
@@ -19,6 +26,7 @@ export function useExpenseForm({
   tripId,
   groupId,
   members,
+  userEmail,
   initialData,
   onSuccess,
 }: IUseExpenseFormArgs) {
@@ -38,7 +46,7 @@ export function useExpenseForm({
       category: "food",
       date: new Date().toISOString().split("T")[0],
       description: "",
-      paidBy: members[0] || "",
+      paidBy: members.includes(userEmail) ? userEmail : members[0] || "",
       paymentMethod: "",
       qrImage: "",
       splitWith: members, // Default to split with everyone
@@ -121,6 +129,7 @@ export function useExpenseForm({
       onSuccess();
     } catch (error) {
       logger.error("Failed to save expense", error);
+      toast.error(apiErrorMessage(error, "Couldn't save that expense. Please try again."));
     }
   };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildBioUpdate, buildProfileUpdates, parseProfileBio } from "./onboardingProfile";
+import { buildBioUpdate, buildProfileUpdates, composeProfileBio, parseProfileBio } from "./onboardingProfile";
 
 describe("buildBioUpdate", () => {
   it("leaves the bio alone when nothing was answered", () => {
@@ -66,5 +66,17 @@ describe("parseProfileBio", () => {
     expect(parseProfileBio(buildBioUpdate("", "", "Solo")).crew).toBe("Solo Traveler");
     expect(parseProfileBio(buildBioUpdate("", "", "Couple")).crew).toBe("Couple");
     expect(parseProfileBio(buildBioUpdate("", "", "Family")).crew).toBe("Family");
+  });
+});
+
+describe("composeProfileBio", () => {
+  it("rebuilds the bio onboarding wrote, so parsing it again gives the same answers", () => {
+    const bio = buildBioUpdate("Chasing waves.", "Kyoto, Japan", "Friends");
+    expect(composeProfileBio("Chasing waves.", "Kyoto, Japan", "Friends Group")).toBe(bio);
+  });
+
+  it("leaves out what was cleared", () => {
+    expect(composeProfileBio(" ", "", "Couple")).toBe("Travels as a Couple 💑");
+    expect(composeProfileBio("", "", null)).toBe("");
   });
 });

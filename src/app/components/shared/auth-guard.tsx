@@ -21,13 +21,7 @@ export function AuthGuard({ children, access }: AuthGuardProps) {
     if (redirectTo) router.replace(redirectTo);
   }, [redirectTo, router]);
 
-  if (!render) {
-    return (
-      <div className='min-h-screen bg-slate-950 p-6'>
-        <LoadingState fullScreen />
-      </div>
-    );
-  }
+  if (!render) return <LoadingState fullScreen />;
 
   return <>{children}</>;
 }

@@ -1,0 +1,571 @@
+/* What the real app needs on top of the prototype: photos, busy buttons, long lists. */
+:where(.app) .av {
+  overflow: hidden;
+}
+
+:where(.app) .av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:where(.app) .btn:disabled,
+:where(.app) .btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+:where(.app) .tk0:disabled {
+  cursor: default;
+}
+
+:where(.app) .bar i {
+  background: var(--c, var(--amber));
+  transform: scaleX(var(--p, 0));
+}
+
+:where(.app) .bars .bar i {
+  border-radius: 99px;
+}
+
+/* A card that opens a page but also holds its own links: the title's link covers the whole card. */
+:where(.app) .act > div {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+  min-height: 44px;
+  align-content: center;
+}
+
+:where(.app) .act > div > a:first-child,
+:where(.app) .act > div > button:first-child {
+  display: grid;
+  gap: 1px;
+}
+
+:where(.app) .act .place {
+  justify-self: start;
+  padding: 6px 0;
+  margin: -2px 0 -6px;
+}
+
+:where(.app) .paper-qr {
+  background: #fff;
+  border-radius: 22px;
+  padding: 12px;
+  width: min(320px, 100%);
+  margin: 0 auto;
+}
+
+:where(.app) .paper-qr img {
+  width: 100%;
+  height: auto;
+}
+
+:where(.app) .notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:where(.app) .more {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+:where(.app) .spin {
+  animation: app-spin 0.8s linear infinite;
+}
+
+@keyframes app-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+:where(.app) .sw2 .pic {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+}
+
+:where(.app) .page {
+  min-height: 100svh;
+}
+
+:where(.app) .view.solo {
+  padding-bottom: 60px;
+}
+
+@media (min-width: 900px) {
+  :where(.app) .side .nav {
+    display: grid;
+    gap: 4px;
+  }
+
+  :where(.app) .side .mine {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: none;
+    display: grid;
+    align-content: start;
+    gap: 4px;
+  }
+
+  /* Without a sidebar the logo belongs in the top bar. */
+  :where(.app) .solo .top .logo {
+    visibility: visible;
+  }
+}
+
+:where(.app) .field b.long {
+  font-size: clamp(23px, 6vw, 42px);
+}
+
+:where(.app) .tally {
+  margin-top: 12px;
+}
+
+:where(.app) .news {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+:where(.app) .news .ci,
+:where(.app) .ci.plain {
+  --c: var(--amber);
+}
+
+:where(.app) button.arow {
+  width: 100%;
+}
+
+:where(.app) .arow .ci {
+  width: 46px;
+  height: 46px;
+}
+
+:where(.app) .act .clip {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+:where(.app) .ty.lt {
+  color: #fff;
+}
+
+:where(.app) .qrshown {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
+:where(.app) .warn {
+  background: var(--amber);
+  color: var(--ink);
+  border-radius: 22px;
+  padding: 14px 18px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* On an amber ticket. */
+:where(.app) .tkt .btn.line {
+  background: none;
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+:where(.app) .tkt small a,
+:where(.app) .tkt .lnk {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+:where(.app) .tkt .fl > span:first-child {
+  color: inherit;
+}
+
+:where(.app) .tkt h1 {
+  overflow-wrap: anywhere;
+}
+
+/* Onboarding takes the whole screen: the navigation waits until it's done. */
+:where(.app):has(.onb) .side,
+:where(.app):has(.onb) .tabbar {
+  display: none;
+}
+
+:where(.app):has(.onb) .shell {
+  display: block;
+}
+
+:where(.app) .obb h1:focus {
+  outline: none;
+}
+
+:where(.app) .tour button.field {
+  text-align: left;
+  justify-content: flex-start;
+}
+
+/* Admin. */
+:where(.app) .maint {
+  display: grid;
+  gap: 12px;
+}
+
+:where(.app) .change {
+  border: 0;
+  padding: 0;
+  margin: 0 0 22px;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+:where(.app) .change .fl {
+  width: 100%;
+}
+
+:where(.app) .roomy {
+  display: grid;
+  gap: 18px;
+}
+
+:where(.app) p.big {
+  font-weight: 700;
+}
+
+/* Five faces have to fit half a narrow phone. */
+@media (max-width: 899px) {
+  :where(.app) .field .stack .av {
+    --s: 28px;
+  }
+}
+
+/* Activity rows: a quiet icon, and a route that wraps like a sentence. */
+:where(.app) .act .ty {
+  background: color-mix(in srgb, var(--c) 17%, transparent);
+  color: var(--c);
+}
+
+:where(.app) .act .ty.lt {
+  color: color-mix(in srgb, var(--c) 45%, white);
+}
+
+:where(.app) .act .way {
+  display: block;
+}
+
+:where(.app) .act .way .ic {
+  display: inline;
+  margin: 0 6px;
+  vertical-align: -2px;
+}
+
+:where(.app) .act mark {
+  background: #f9731626;
+  color: #fdba74;
+}
+
+:where(.app) .side .sw2 {
+  flex: none;
+}
+
+:where(.app) .side .gn {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  /* The bar over a page lines up with the page once the page scrolls under it. */
+  :where(.app) .top.over {
+    transition:
+      background 0.4s,
+      padding 0.4s var(--ease),
+      transform 0.4s var(--ease);
+  }
+
+  :where(.app) .top.over.on {
+    padding: 0 max(var(--gut), calc((100% - 1240px) / 2 + var(--gut)));
+  }
+
+  /* Room for the focus ring, which the scrolling list would cut off. */
+  :where(.app) .side .mine {
+    margin: 0 -6px;
+    padding: 6px;
+  }
+
+  :where(.app) .side button.new {
+    justify-content: flex-start;
+    margin: 10px 0 6px;
+    padding: 0 14px 0 10px;
+    background: none;
+    color: var(--paper);
+    box-shadow: inset 0 0 0 1.5px var(--up);
+  }
+
+  :where(.app) .side button.new:hover {
+    background: var(--deep);
+  }
+
+  :where(.app) .side .new span {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--orange);
+    color: var(--ink);
+  }
+
+  :where(.app) .side .new .ic {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2.6;
+  }
+
+  /* One day at a time, each plan on a wide row: when, then what. */
+  :where(.app) .pager {
+    gap: calc(var(--gut) * 2);
+  }
+
+  :where(.app) .pager section {
+    flex: 0 0 100%;
+  }
+
+  :where(.app) .acts {
+    gap: 12px;
+  }
+
+  :where(.app) .act {
+    gap: 18px;
+    padding: 18px 22px 18px 16px;
+    border-radius: 26px;
+  }
+
+  :where(.app) .act > div > a:first-child {
+    grid-template-columns: 88px minmax(0, 1fr);
+    column-gap: 16px;
+    row-gap: 4px;
+  }
+
+  :where(.app) .act > div > a:first-child > :not(time) {
+    grid-column: 2;
+  }
+
+  :where(.app) .act > div > :not(a:first-child) {
+    margin-left: 104px;
+  }
+
+  :where(.app) .act time {
+    grid-row: 1;
+    align-self: baseline;
+    font-size: 16px;
+    color: var(--soft);
+  }
+
+  :where(.app) .act strong {
+    align-self: baseline;
+    font-size: 21px;
+  }
+
+  :where(.app) .act small {
+    font-size: 15px;
+    color: var(--mute);
+  }
+
+  :where(.app) .act .clip {
+    max-width: 72ch;
+    -webkit-line-clamp: 2;
+  }
+
+  :where(.app) .addrow {
+    margin-top: 14px;
+    padding: 0 24px;
+  }
+
+  :where(.app) .tl {
+    grid-template-columns: 1fr;
+    gap: 44px;
+  }
+
+  :where(.app) .tl section {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+  }
+
+  :where(.app) .tld {
+    position: sticky;
+    top: 150px;
+    padding-top: 14px;
+  }
+
+  /* Sheets float on laptops, so there is no handle to drag. */
+  :where(.app) .sheet {
+    padding: 28px 28px 26px;
+  }
+
+  :where(.app) .knob {
+    display: none;
+  }
+
+  /* Opened from a button, a sheet is a small menu beside it. */
+  :where(.app) .sheet.menu {
+    inset: var(--top, 12vh) auto auto var(--left, 40vw);
+    margin: 0;
+    width: 290px;
+    max-height: calc(100vh - var(--top, 12vh) - 12px);
+    padding: 8px;
+    border-radius: 24px;
+    box-shadow:
+      inset 0 0 0 1px #f8fafc14,
+      0 24px 60px -16px #000;
+    transform-origin: top;
+  }
+
+  :where(.app) .sheet.menu[open] {
+    animation: app-menu 0.22s var(--ease);
+  }
+
+  :where(.app) .sheet.menu.bye {
+    animation: app-menuout 0.14s ease-in forwards;
+  }
+
+  :where(.app) .sheet.menu::backdrop {
+    background: none;
+  }
+
+  :where(.app) .sheet.menu h2 {
+    display: none;
+  }
+
+  :where(.app) .sheet.menu .mi {
+    min-height: 46px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 16px;
+    font-size: 16px;
+  }
+
+  :where(.app) .sheet.menu .mi:hover {
+    background: #f8fafc12;
+  }
+
+  :where(.app) .sheet.menu .mi .ic {
+    width: 19px;
+    height: 19px;
+  }
+
+  :where(.app) .sheet.menu :focus-visible {
+    outline-offset: -3px;
+  }
+
+  :where(.app) .sheet.menu:has(.adds) {
+    width: 340px;
+  }
+
+  :where(.app) .sheet.menu .adds {
+    gap: 8px;
+  }
+
+  :where(.app) .sheet.menu .adds .field {
+    min-height: 112px;
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  /* The page can't scroll away from an open menu. */
+  html:has(.app .sheet.menu[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+}
+
+@keyframes app-menu {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+@keyframes app-menuout {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Faces keep their room beside a long group name. */
+:where(.app) .gcard .stack {
+  flex: none;
+}
+
+:where(.app) .gt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  :where(.app) .side .me {
+    width: 100%;
+    margin-top: 8px;
+    padding: 0 12px 0 8px;
+    min-height: 54px;
+    text-align: left;
+  }
+
+  :where(.app) .side .me:hover {
+    background: var(--deep);
+  }
+
+  :where(.app) .side .me .gn {
+    flex: 1;
+  }
+
+  :where(.app) .side .me .ic {
+    flex: none;
+    width: 17px;
+    height: 17px;
+    color: var(--mute);
+  }
+
+  /* A new group: the picture on top, then the name and the vibe, in one column. */
+  :where(.app) .maker {
+    display: block;
+    width: min(820px, 100% - var(--gut) * 2);
+    margin: 0 auto;
+  }
+
+  :where(.app) .maker .preview {
+    height: min(34vh, 320px);
+    margin: 14px 0 0;
+  }
+
+  :where(.app) .maker .body {
+    max-width: none;
+    padding: 0;
+  }
+
+  :where(.app) .maker .form form {
+    max-width: none;
+    margin-top: 28px;
+    gap: 24px;
+  }
+
+  :where(.app) .maker .vibes {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 14px;
+  }
+
+  :where(.app) .maker .vibes .pic {
+    height: 84px;
+    border-radius: 20px;
+  }
+}

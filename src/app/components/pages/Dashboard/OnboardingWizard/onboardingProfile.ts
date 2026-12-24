@@ -69,7 +69,6 @@ export function parseProfileBio(bio: string | undefined | null) {
 
   for (const line of (bio ?? "").split("\n")) {
     const text = line.trim();
-    if (!text) continue;
     if (text.startsWith("Dreaming of ")) {
       bucketList = text.slice("Dreaming of ".length).replace(/\s*🌍$/u, "").trim() || null;
     } else if (CREW_LABEL_BY_BIO_TEXT[text]) {
@@ -79,5 +78,12 @@ export function parseProfileBio(bio: string | undefined | null) {
     }
   }
 
-  return { about: about.join("\n"), bucketList, crew };
+  return { about: about.join("\n").trim(), bucketList, crew };
+}
+
+/** The bio to save for an edited intro and bucket list, keeping the crew onboarding stored in it. */
+export function composeProfileBio(about: string, bucketList: string, crew: string | null): string {
+  const crewText = Object.keys(CREW_LABEL_BY_BIO_TEXT).find((text) => CREW_LABEL_BY_BIO_TEXT[text] === crew);
+  const lines = [about.trim(), bucketList.trim() && `Dreaming of ${bucketList.trim()} 🌍`, crewText];
+  return lines.filter(Boolean).join("\n");
 }

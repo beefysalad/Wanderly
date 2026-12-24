@@ -1,74 +1,103 @@
 "use client";
-import { AlignLeft } from "lucide-react";
+
+import { useState } from "react";
+import { Controller } from "react-hook-form";
 import type { Activity, Budget } from "@/src/shared/types";
-import { ActivityLink } from "./components/ActivityLink";
-import { AmountField } from "./components/AmountField";
-import { BUDGET_LABEL } from "./components/budgetFieldStyles";
-import { CategoryAndStatus } from "./components/CategoryAndStatus";
+import { Btn } from "../../shared/Kit/Button";
+import { ChipField } from "../../shared/Kit/ChipField";
+import { ConfirmSheet } from "../../shared/Kit/ConfirmSheet";
+import { AmountField, Field, FormDock } from "../../shared/Kit/Field";
+import { OptionField } from "../../shared/Kit/pickers/OptionField";
+import { CATEGORY_OPTIONS, categoryKey } from "../Expenses/expenseView";
 import { useBudgetForm } from "./useBudgetForm";
 
 interface BudgetFormProps {
   tripId: string;
   groupId: string;
   activities: Activity[];
-  onSuccess: () => void;
-  initialData?: Budget;
+  onSaved: () => void;
+  /** The item being edited; leave out to add one. */
+  budget?: Budget;
+  onDeleted?: () => void;
 }
 
-const BudgetForm = ({ tripId, groupId, activities, onSuccess, initialData }: BudgetFormProps) => {
-  const { form, onSubmit } = useBudgetForm({ tripId, groupId, budget: initialData, onSaved: onSuccess });
-  const { register, setValue, watch } = form;
+const PRICE_OPTIONS = [
+  { value: "estimate" as const, label: "Estimate" },
+  { value: "booked" as const, label: "Booked" },
+];
+
+/** One planned item: how much, what for, and whether the price is fixed. */
+const BudgetForm = ({ tripId, groupId, activities, onSaved, budget, onDeleted }: BudgetFormProps) => {
+  const { form, onSubmit, remove, isDeleting } = useBudgetForm({ tripId, groupId, budget, onSaved, onDeleted });
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const { control, register, setValue, watch } = form;
   const { errors, isSubmitting } = form.formState;
 
   return (
-    <form onSubmit={onSubmit} className='space-y-6'>
-      <AmountField register={register} error={errors.amount?.message} />
-
-      <div>
-        <label className={BUDGET_LABEL}>
-          Description
-        </label>
-        <div className='relative'>
-          <div className='absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none'>
-            <AlignLeft className='w-5 h-5 text-slate-500' />
-          </div>
-          <input
-            type='text'
-            {...register("description")}
-            placeholder='Ex: Food for Day 1, Flight tickets...'
-            className='w-full pl-12 pr-4 py-3 bg-slate-800/50 border border-white/10 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 transition-all font-medium'
-          />
-        </div>
-        {errors.description && (
-          <p className='mt-2 text-sm text-red-400'>
-            {errors.description.message}
-          </p>
-        )}
-      </div>
-
-      <CategoryAndStatus
-        register={register}
-        isBooked={watch("isBooked")}
-        onBookedChange={(isBooked) => setValue("isBooked", isBooked)}
+    <form onSubmit={onSubmit} noValidate>
+      <AmountField label='Amount' error={errors.amount?.message} {...register("amount")} />
+      <Field
+        label='What is it?'
+        index={1}
+        placeholder='e.g. Food for day one'
+        error={errors.description?.message}
+        {...register("description")}
       />
-
-      {activities.length > 0 && <ActivityLink register={register} activities={activities} />}
-
-      <div className='pt-4 pb-2'>
-        <button
-          type='submit'
-          disabled={isSubmitting}
-          className='w-full py-4 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white rounded-2xl font-bold shadow-lg shadow-orange-500/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50'
-        >
-          {isSubmitting ? (
-            <span className='w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin' />
-          ) : initialData ? (
-            "Update Budget"
-          ) : (
-            "Save Budget Estimate"
+      <ChipField
+        label='Category'
+        index={2}
+        options={CATEGORY_OPTIONS}
+        value={categoryKey(watch("category"))}
+        onChange={(category) => setValue("category", category, { shouldDirty: true })}
+      />
+      <ChipField
+        label='Is the price fixed?'
+        index={3}
+        options={PRICE_OPTIONS}
+        value={watch("isBooked") ? "booked" : "estimate"}
+        onChange={(price) => setValue("isBooked", price === "booked", { shouldDirty: true })}
+      />
+      {activities.length > 0 ? (
+        <Controller
+          control={control}
+          name='activityId'
+          render={({ field }) => (
+            <OptionField
+              {...field}
+              label='Link to activity'
+              index={4}
+              options={[
+                { value: "", label: "No activity linked" },
+                ...activities.map(({ id, title, date }) => ({
+                  value: id,
+                  label: `${title} (${new Date(date).toLocaleDateString()})`,
+                })),
+              ]}
+            />
           )}
-        </button>
-      </div>
+        />
+      ) : null}
+      <FormDock>
+        {budget ? (
+          <Btn tone='line' onClick={() => setConfirmingDelete(true)}>
+            Delete
+          </Btn>
+        ) : null}
+        <Btn type='submit' disabled={isSubmitting}>
+          {isSubmitting ? "Saving…" : budget ? "Save changes" : "Add item"}
+        </Btn>
+      </FormDock>
+      {budget ? (
+        <ConfirmSheet
+          open={confirmingDelete}
+          title='Delete this item?'
+          body={`${budget.description || "This item"} comes off the budget for everyone in the group.`}
+          confirmLabel='Delete item'
+          busy={isDeleting}
+          onConfirm={remove}
+          onClose={() => setConfirmingDelete(false)}
+        />
+      ) : null}
     </form>
   );
 };

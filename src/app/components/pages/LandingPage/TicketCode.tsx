@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
-import { CODE_LENGTH, cleanCode, toCodeChars } from "../GuestJoin/guestCode";
+import { CODE_LENGTH, cleanCode, toCodeChars } from "../../shared/groupCode";
 
 const SAMPLE_CODE = "7XK2QD";
 

@@ -291,15 +291,6 @@
 
 /* About */
 .site {
-  & .big3 p {
-    font: 600 clamp(30px,8.4vw,42px)/1.12 var(--disp);
-    letter-spacing: -.03em;
-  }
-
-  & .big3 span {
-    transition: opacity .25s;
-  }
-
   & .help {
     top: calc(88px + var(--i)*14px);
     border-radius: 28px;
@@ -802,10 +793,6 @@
     & .mock {
       border-radius: 36px;
       padding: 26px;
-    }
-
-    & .big3 p {
-      font-size: clamp(48px, 5.6vw, 84px);
     }
 
     & .help {

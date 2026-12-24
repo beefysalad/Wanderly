@@ -1,0 +1,20 @@
+/* In the components layer, so it beats the resets in globals.css and Tailwind utilities still beat it. */
+@import "./base.css" layer(components);
+@import "./shell.css" layer(components);
+@import "./pictures.css" layer(components);
+@import "./fields.css" layer(components);
+@import "./cards.css" layer(components);
+@import "./calendars.css" layer(components);
+@import "./trip.css" layer(components);
+@import "./money.css" layer(components);
+@import "./detail.css" layer(components);
+@import "./forms.css" layer(components);
+@import "./people.css" layer(components);
+@import "./sheets.css" layer(components);
+@import "./laptop.css" layer(components);
+@import "./extras.css" layer(components);
+@import "./pickers.css" layer(components);
+@import "./motion.css" layer(components);
+@import "./performance.css" layer(components);
+@import "./transitions.css";
+@import "./toasts.css";

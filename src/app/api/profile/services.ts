@@ -1,4 +1,5 @@
 import type { DecodedIdToken } from "firebase-admin/auth";
+import { isAdminEmail, isAdminUid } from "@/src/lib/auth/admin";
 import { userAuth } from "@/src/lib/firebase-admin";
 import { NotFoundError, UnauthorizedError, ValidationError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
@@ -9,8 +10,11 @@ import type { UpdatePasswordBody, UpdateProfileBody } from "./schemas";
 export type UpdateProfileInput = UpdateProfileBody;
 export type UpdatePasswordInput = UpdatePasswordBody;
 
+/** `isAdmin` only decides whether the profile page links to the admin pages; `assertAdmin` guards them. */
 export async function getProfileService(decodedToken: DecodedIdToken) {
-  return syncUserToDatabaseService(decodedToken, false);
+  const user = await syncUserToDatabaseService(decodedToken, false);
+  const isAdmin = isAdminUid(decodedToken.uid) || isAdminEmail(decodedToken.email, decodedToken.email_verified);
+  return { ...user, isAdmin };
 }
 
 /**

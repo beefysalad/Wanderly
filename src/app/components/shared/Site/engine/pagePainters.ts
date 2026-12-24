@@ -1,5 +1,5 @@
 import { pageTop, type Painter } from "./scrollEngine";
-import { clamp, passing, segment, type Box } from "./scrollMath";
+import { passing, type Box } from "./scrollMath";
 
 /** Within a screen of being visible. */
 const onScreen = (box: Box, y: number, height: number) =>
@@ -22,28 +22,6 @@ export function parallax(root: HTMLElement): Painter {
         // Artwork at the top of a page rests where it was drawn; anything further down is centred on its section.
         const offset = progress - (box.top < height ? height / (height + box.height) : 0.5);
         el.style.transform = `translateY(${offset * (depth - 1.6) * -130}px) scale(1.12)`;
-      });
-    },
-  };
-}
-
-/** [data-light] text brightens word by word as it is scrolled past. */
-export function litText(root: HTMLElement): Painter {
-  let texts: { words: HTMLElement[]; box: Box; lit?: number }[] = [];
-  return {
-    measure() {
-      texts = [...root.querySelectorAll<HTMLElement>("[data-light]")].map((el) => ({
-        words: [...el.children] as HTMLElement[],
-        box: { top: pageTop(el), height: el.offsetHeight },
-      }));
-    },
-    paint(y, { height }) {
-      texts.forEach((text) => {
-        const { words, box } = text;
-        const lit = segment(passing(box, y, height), 0.2, 0.66) * words.length;
-        if (lit === text.lit) return;
-        text.lit = lit;
-        words.forEach((word, index) => (word.style.opacity = String(clamp(lit - index + 0.16, 0.16, 1))));
       });
     },
   };

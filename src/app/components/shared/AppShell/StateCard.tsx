@@ -1,12 +1,11 @@
-import { AppShell } from "./AppShell";
+import type { Back } from "../Kit/TopBar";
 import { StateMessage, type StateMessageProps } from "../StateMessage";
+import { AppShell } from "./AppShell";
 
-type StateCardProps = StateMessageProps & { back: { href: string; crumb: string } };
-
-/** A `StateMessage` ("not found", "couldn't load", ...) inside the signed-in detail chrome. */
-export function StateCard({ back, ...message }: StateCardProps) {
+/** A `StateMessage` ("not found", "couldn't load", ...) as a whole signed-in page. */
+export function StateCard({ back, ...message }: StateMessageProps & { back: Back }) {
   return (
-    <AppShell level='detail' back={back}>
+    <AppShell back={back}>
       <StateMessage {...message} />
     </AppShell>
   );

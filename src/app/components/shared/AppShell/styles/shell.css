@@ -1,0 +1,207 @@
+/* Top bar, bottom tabs, sidebar and page body. */
+:where(.app) .side {
+    display: none
+}
+
+:where(.app) .tabbar {
+    position: fixed;
+    z-index: 40;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom,0px));
+    width: min(400px,100% - 24px);
+    margin-left: calc(min(400px,100% - 24px)/-2);
+    display: grid;
+    grid-template-columns: repeat(5,1fr);
+    padding: 6px;
+    border-radius: 99px;
+    background: #0f172a;
+    box-shadow: 0 18px 40px -12px #000,inset 0 0 0 1px #f8fafc1a;
+    transition: transform .7s var(--ease);
+    view-transition-name: tabs
+}
+
+:where(.app) .tabbar.off {
+    transform: translateY(160%);
+    visibility: hidden;
+    transition: transform .7s var(--ease),visibility 0s .7s
+}
+
+:where(.app) .tabbar a,
+:where(.app) .tabbar button {
+    height: 54px;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 2px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--mute);
+    position: relative;
+    z-index: 1;
+    transition: color .4s
+}
+
+:where(.app) .tabbar [aria-current] {
+    color: var(--ink)
+}
+
+:where(.app) .tabbar .plus {
+    width: 54px;
+    border-radius: 50%;
+    background: var(--orange);
+    color: var(--ink);
+    justify-self: center
+}
+
+:where(.app) .tabbar .plus .ic {
+    width: 26px;
+    height: 26px
+}
+
+:where(.app) .tabbar .blob {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 6px;
+    width: calc((100% - 12px)/5);
+    border-radius: 99px;
+    background: var(--amber);
+    transform: translateX(calc(var(--at)*100%));
+    transition: transform .7s var(--ease),opacity .3s
+}
+
+:where(.app) .view {
+    display: block;
+    min-height: 100vh;
+    padding-bottom: 120px
+}
+
+:where(.app) .top {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 68px;
+    padding: 0 var(--gut);
+    transition: background .4s
+}
+
+:where(.app) .top.over {
+    margin-bottom: -68px
+}
+
+:where(.app) .top .logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font: 700 21px var(--disp);
+    letter-spacing: -.03em
+}
+
+:where(.app) .mark {
+    width: 31px;
+    height: 31px
+}
+
+:where(.app) .crumb {
+    flex: 1;
+    font: 700 18px var(--disp);
+    letter-spacing: -.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: .5s var(--ease)
+}
+
+:where(.app) .top.on {
+    background: var(--navy)
+}
+
+:where(.app) .top.on .crumb {
+    opacity: 1;
+    transform: none
+}
+
+:where(.app) .top.on .rnd {
+    background: #f8fafc14
+}
+
+:where(.app) .top:not(.over) {
+    background: var(--navy)
+}
+
+:where(.app) .body {
+    padding: 0 var(--gut);
+    max-width: 1240px;
+    margin: auto
+}
+
+:where(.app) .body.flush {
+    padding-top: 14px
+}
+
+:where(.app) .ttl {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 16px;
+    padding: 18px 0 22px
+}
+
+:where(.app) .ttl h1 {
+    font-size: clamp(46px,8vw,92px)
+}
+
+:where(.app) .w {
+    display: inline-block;
+    overflow: hidden;
+    padding-bottom: .14em;
+    margin-bottom: -.14em;
+    vertical-align: top
+}
+
+:where(.app) .w>i {
+    display: inline-block;
+    font-style: normal
+}
+
+:where(.app) .sec {
+    margin-top: 36px
+}
+
+:where(.app) .sec.first {
+    margin-top: 0
+}
+
+:where(.app) .sec>h2,
+:where(.app) .sec>h3,
+:where(.app) .two h2 {
+    margin-bottom: 14px
+}
+
+:where(.app) .sec>h3 {
+    color: var(--mute)
+}
+
+:where(.app) .sh {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap
+}
+
+:where(.app) .sh h2 {
+    margin: 0 !important
+}
+
+:where(.app) .two {
+    display: grid;
+    gap: 36px
+}

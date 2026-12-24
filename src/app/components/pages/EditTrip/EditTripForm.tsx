@@ -1,32 +1,28 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
-import { Loader2, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useUpdateTrip } from "@/src/hooks/useTrips";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
+import { getTripStatus, type TripStatus } from "@/src/lib/utils/tripStatus";
 import type { Trip } from "@/src/shared/types";
-import { SUBMIT_BUTTON } from "../../shared/formStyles";
+import { Btn } from "../../shared/Kit/Button";
+import { FieldError, FormDock } from "../../shared/Kit/Field";
+import { TripFields } from "../../shared/TripForm/TripFields";
 import { tripDetailsSchema, type TTripDetailsSchema } from "../CreateTrip/createTripZod";
-import { TripDetailsFields } from "../../shared/TripForm/TripDetailsFields";
 import { activitiesOutside, dateInputValue } from "../Trip/tripView";
 
 const LISTED = 3;
 
-interface EditTripFormProps {
-  groupId: string;
-  trip: Trip;
-}
-
-/** The trip's name, location and dates, prefilled; warns (without blocking) when the new dates leave activities out. */
-export function EditTripForm({ groupId, trip }: EditTripFormProps) {
+/** The trip's details, prefilled; warns (without blocking) when the new dates leave activities out. */
+export function EditTripForm({ groupId, trip }: { groupId: string; trip: Trip }) {
   const router = useRouter();
   const updateTrip = useUpdateTrip(groupId, trip.id);
   const [error, setError] = useState<string | null>(null);
-
+  const [status, setStatus] = useState<TripStatus>(getTripStatus(trip.status).key);
   const form = useForm<TTripDetailsSchema>({
     resolver: zodResolver(tripDetailsSchema),
     defaultValues: {
@@ -47,50 +43,35 @@ export function EditTripForm({ groupId, trip }: EditTripFormProps) {
         location: values.location || null,
         startDate: values.startDate,
         endDate: values.endDate,
+        status,
       });
       toast.success("Trip updated");
-      router.push(`/group/${groupId}/trip/${trip.id}`);
+      router.push(`/group/${groupId}/trip/${trip.id}`, { transitionTypes: ["nav-back"] });
     } catch (err) {
       setError(apiErrorMessage(err, "Failed to update trip. Please try again."));
     }
   };
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className='flex flex-col gap-[22px]'>
-      <TripDetailsFields register={form.register} errors={form.formState.errors} />
-
+    <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+      <TripFields form={form} status={status} onStatusChange={setStatus} />
       {outside.length > 0 ? (
-        <div
-          role='status'
-          className='flex gap-3 rounded-xl border border-[rgba(251,191,36,.3)] bg-[rgba(251,191,36,.06)] px-4 py-3 text-sm text-[#fcd34d]'
-        >
-          <TriangleAlert className='mt-[2px] size-4 shrink-0' />
-          <div>
-            <p>
-              {outside.length} {outside.length === 1 ? "activity falls" : "activities fall"} outside these dates and
-              won&apos;t show on the itinerary until you move {outside.length === 1 ? "it" : "them"}.
-            </p>
-            <p className='mt-1 text-[#fde68a]/80'>
-              {outside
-                .slice(0, LISTED)
-                .map((activity) => activity.title)
-                .join(", ")}
-              {outside.length > LISTED ? ` and ${outside.length - LISTED} more` : ""}
-            </p>
-          </div>
-        </div>
+        <p className='warn' role='status'>
+          {outside.length} {outside.length === 1 ? "activity falls" : "activities fall"} outside these dates and
+          won&apos;t show on the itinerary until you move {outside.length === 1 ? "it" : "them"}:{" "}
+          {outside
+            .slice(0, LISTED)
+            .map((activity) => activity.title)
+            .join(", ")}
+          {outside.length > LISTED ? ` and ${outside.length - LISTED} more` : ""}.
+        </p>
       ) : null}
-
-      {error ? (
-        <div className='rounded-xl border border-[rgba(248,113,113,.3)] bg-[rgba(248,113,113,.08)] px-4 py-3 text-sm text-[#fecaca]'>
-          {error}
-        </div>
-      ) : null}
-
-      <button type='submit' disabled={updateTrip.isPending} className={SUBMIT_BUTTON}>
-        {updateTrip.isPending ? <Loader2 className='size-5 animate-spin' /> : null}
-        Save changes
-      </button>
+      <FieldError message={error} />
+      <FormDock>
+        <Btn type='submit' disabled={updateTrip.isPending}>
+          {updateTrip.isPending ? "Saving…" : "Save changes"}
+        </Btn>
+      </FormDock>
     </form>
   );
 }

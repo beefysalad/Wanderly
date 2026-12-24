@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canContinue, continueLabel, nextStep, previousStep, savesProfile, showsBottomBar, stepNumber } from "./onboardingSteps";
+import { canContinue, continueLabel, nextStep, previousStep, savesProfile, stepNumber } from "./onboardingSteps";
 
 const idle = { isUploading: false, isSubmitting: false, vibeCount: 0, crew: "" };
 
@@ -14,13 +14,12 @@ describe("step order", () => {
   });
 });
 
-describe("bottom bar", () => {
-  it("shows on the four middle steps only, each with its own label", () => {
-    expect(showsBottomBar("WELCOME")).toBe(false);
-    expect(showsBottomBar("ACTION")).toBe(false);
-    expect(["IDENTITY", "DNA", "CREW", "TUTORIAL"].every((s) => showsBottomBar(s as never))).toBe(true);
-    expect(continueLabel("DNA")).toBe("Next step");
-    expect(continueLabel("TUTORIAL")).toBe("I'm ready");
+describe("main button", () => {
+  it("has a main button on every step but the last", () => {
+    expect(continueLabel("WELCOME")).toBe("Begin");
+    expect(continueLabel("DNA")).toBe("Continue");
+    expect(continueLabel("TUTORIAL")).toBe("Got it");
+    expect(continueLabel("ACTION")).toBeNull();
   });
 
   it("saves the profile after identity, vibe and crew but not after the tour", () => {

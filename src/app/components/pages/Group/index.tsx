@@ -1,33 +1,28 @@
 "use client";
 
+import { EllipsisVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useCurrentUser } from "@/src/hooks/useCurrentUser";
 import { useGroup } from "@/src/hooks/useGroups";
-import { useNotifications } from "@/src/hooks/useNotifications";
+import { useMarkNotificationRead, useNotifications } from "@/src/hooks/useNotifications";
 import { useSocketGroupUpdates } from "@/src/hooks/useSocketGroupUpdates";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { StateCard } from "../../shared/AppShell/StateCard";
+import { AlertRow } from "../../shared/Cards/AlertRow";
 import LoadingState from "../../shared/LoadingState";
-import NavigationLoader from "../../shared/NavigationLoader";
 import { blockingQuery } from "../../shared/StateMessage/loadError";
-import { upcomingTrips, allTrips } from "../../shared/tripDates";
-import { GroupActivity } from "./GroupActivity";
-import { GroupHero } from "./GroupHero";
-import { GroupMenu } from "./GroupMenu";
-import { GroupModals } from "./GroupModals";
+import { GroupSheets } from "./GroupSheets";
+import { GroupFields, GroupHero } from "./GroupTop";
 import { GroupTrips } from "./GroupTrips";
 import { useGroupActions } from "./useGroupActions";
 
-interface IGroupComponent {
-  param: string;
-}
-
-const GroupComponent = ({ param }: IGroupComponent) => {
+const GroupComponent = ({ param }: { param: string }) => {
   const router = useRouter();
   const groupQuery = useGroup(param);
   const { data: groupData, isLoading } = groupQuery;
   const { data: notificationsData } = useNotifications({ limit: 80 });
+  const markRead = useMarkNotificationRead();
   const group = groupData?.group || null;
   const actions = useGroupActions(group);
   const { user } = useCurrentUser();
@@ -36,14 +31,12 @@ const GroupComponent = ({ param }: IGroupComponent) => {
   // Enable real-time updates for this group via Socket.IO
   useSocketGroupUpdates(param);
 
-  const isOwner = !!(group && user?.email && group.createdByEmail === user.email);
-
-  const back = { href: "/groups", crumb: "Groups" };
+  const back = { href: "/groups", crumb: group?.name ?? "Group" };
 
   if (isLoading) {
     return (
-      <AppShell level='detail' back={back}>
-        <LoadingState className='py-24' />
+      <AppShell back={back}>
+        <LoadingState />
       </AppShell>
     );
   }
@@ -57,53 +50,54 @@ const GroupComponent = ({ param }: IGroupComponent) => {
     return (
       <StateCard
         back={back}
-        title='Group not found'
-        body="This group doesn't exist or has been removed."
-        actionLabel='Go to Groups'
+        title="We can't find this group"
+        body="It may have been deleted, or you're no longer in it."
+        actionLabel='Go to groups'
         onAction={() => router.push("/groups")}
       />
     );
   }
 
-  const trips = group.trips ?? [];
-  const upcoming = upcomingTrips(allTrips([group]), today).length;
-  const recentActivity = (notificationsData?.notifications || [])
+  const isOwner = !!user?.email && group.createdByEmail === user.email;
+  const recent = (notificationsData?.notifications ?? [])
     .filter((notification) => notification.relatedGroupId === group.id)
     .slice(0, 5);
 
   return (
-    <AppShell level='detail' back={{ ...back, crumb: "Groups" }}>
-      <div className='flex flex-col gap-6'>
-        <GroupHero
-          group={group}
-          upcomingCount={upcoming}
-          membersHref={`/group/${group.id}/members`}
-          onCopyCode={actions.copyCode}
-          onInvite={actions.copyInviteLink}
-          menu={
-            <GroupMenu
-              isOwner={isOwner}
-              onSettings={() => actions.openModal("edit")}
-              onDelete={() => actions.openModal("delete")}
-              onLeave={() => actions.openModal("leave")}
+    <AppShell
+      back={back}
+      hero={<GroupHero group={group} />}
+      bodyClass='flush'
+      right={
+        <button id='group-menu' type='button' className='rnd' aria-haspopup='dialog' aria-label='Group actions' onClick={() => actions.openModal("menu")}>
+          <EllipsisVertical className='ic' />
+        </button>
+      }
+    >
+      <GroupFields
+        group={group}
+        membersHref={`/group/${group.id}/members`}
+        onCopyCode={actions.copyCode}
+        onInvite={actions.copyInviteLink}
+      />
+      <GroupTrips group={group} today={today} />
+      <section className='sec'>
+        <h2>Recent activity</h2>
+        <div className='list'>
+          {recent.map((notification, index) => (
+            <AlertRow
+              key={notification.id}
+              notification={notification}
+              index={index}
+              onOpen={({ id, read }) => {
+                if (!read) markRead.mutate(id);
+              }}
             />
-          }
-        />
-
-        <div className='flex flex-wrap items-start gap-6'>
-          <GroupTrips
-            trips={trips}
-            today={today}
-            tripHref={(tripId) => `/group/${group.id}/trip/${tripId}`}
-            newTripHref={`/group/${group.id}/trips/create`}
-          />
-          <GroupActivity notifications={recentActivity} />
+          ))}
+          {recent.length === 0 ? <p className='mute'>Nothing new in this group.</p> : null}
         </div>
-      </div>
-
-      <GroupModals group={group} actions={actions} />
-
-      {actions.isNavigating ? <NavigationLoader message='Loading' /> : null}
+      </section>
+      <GroupSheets group={group} isOwner={isOwner} actions={actions} />
     </AppShell>
   );
 };

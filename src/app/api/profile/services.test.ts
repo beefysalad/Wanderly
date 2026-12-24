@@ -35,6 +35,8 @@ const decodedToken = {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("NEXT_PUBLIC_FIREBASE_API_KEY", "test-key");
+  vi.stubEnv("ADMIN_EMAILS", "");
+  vi.stubEnv("ADMIN_UIDS", "");
   vi.stubGlobal("fetch", vi.fn());
 });
 
@@ -45,7 +47,15 @@ describe("getProfileService", () => {
     const result = await getProfileService(decodedToken);
 
     expect(mockSyncUserToDatabaseService).toHaveBeenCalledWith(decodedToken, false);
-    expect(result).toEqual({ id: "user-1" });
+    expect(result).toEqual({ id: "user-1", isAdmin: false });
+  });
+
+  it("marks an account on the admin allowlist, but only with a verified email", async () => {
+    vi.stubEnv("ADMIN_EMAILS", "user@example.com");
+    mockSyncUserToDatabaseService.mockResolvedValue({ id: "user-1" });
+
+    expect((await getProfileService(decodedToken)).isAdmin).toBe(false);
+    expect((await getProfileService({ ...decodedToken, email_verified: true })).isAdmin).toBe(true);
   });
 });
 

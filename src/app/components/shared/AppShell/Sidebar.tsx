@@ -1,95 +1,69 @@
 "use client";
 
-import { Plus } from "lucide-react";
-import Image from "next/image";
+import { Bell, Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useMemo } from "react";
 import { useGroups } from "@/src/hooks/useGroups";
-import { cn } from "@/src/lib/utils";
-import { getGroupTheme } from "@/src/lib/utils/groupTheme";
-import { UserAvatar } from "../UserAvatar";
-import { NotificationsMenu } from "./NotificationsMenu";
-import { NAV_ITEMS, activeGroupId, activeNavKey } from "./nav";
-import { useShellUser } from "./useShellUser";
+import { useUnreadCount } from "@/src/hooks/useNotifications";
+import { VibePicture } from "../Kit/art/VibePicture";
+import { SunbirdMark } from "../Site/SiteLogo";
+import { AccountMenu } from "./AccountMenu";
+import { newestFirst } from "./groupOrder";
+import { NAV_ITEMS, activeGroupId, activeNavKey, navDirection } from "./nav";
 
-/** Desktop navigation: logo, the five pages, your groups, and you. Hidden below md (the tab bar takes over). */
-export function Sidebar() {
+/** The navigation on laptops: pages, alerts, Add, your groups, and you. */
+export function Sidebar({ onAdd }: { onAdd: () => void }) {
   const pathname = usePathname() ?? "";
-  const activeKey = activeNavKey(pathname);
+  const active = activeNavKey(pathname);
   const openGroupId = activeGroupId(pathname);
-  const { data: groupsData } = useGroups();
-  const user = useShellUser();
-
-  const groups = [...(groupsData?.groups ?? [])].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
+  const { data } = useGroups();
+  const unread = useUnreadCount().data?.count ?? 0;
+  const groups = useMemo(() => newestFirst(data?.groups ?? []), [data]);
 
   return (
-    <aside className='sticky top-0 z-[20] hidden h-screen w-[236px] flex-none flex-col gap-[26px] border-r border-white/[.06] bg-[rgba(2,6,23,.72)] px-[14px] py-5 md:flex'>
-      <div className='flex items-center justify-between gap-2 px-2'>
-        <Link href='/dashboard' className='flex items-center gap-[10px] text-inherit'>
-          <Image src='/wanderly.svg' alt='' width={28} height={28} className='size-7 object-contain' />
-          <span className='text-lg font-extrabold tracking-[-.02em]'>Wanderly</span>
-        </Link>
-        <NotificationsMenu align='left' />
-      </div>
-
-      <div className='flex min-h-0 flex-1 flex-col gap-[26px] overflow-y-auto [scrollbar-width:none]'>
-        <nav className='flex flex-col gap-[2px]'>
-          {NAV_ITEMS.map(({ key, label, href, icon: Icon }) => (
-            <Link
-              key={key}
-              href={href}
-              aria-current={activeKey === key ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-[10px] text-sm font-semibold",
-                activeKey === key ? "bg-white/[.06] text-[#f8fafc]" : "text-[#94a3b8] hover:text-[#f8fafc]",
-              )}
-            >
-              <Icon className='size-[18px]' />
-              <span className='flex-1'>{label}</span>
-            </Link>
-          ))}
-        </nav>
-
-        <div className='flex flex-col gap-[6px]'>
-          <span className='px-3 font-mono text-[10px] uppercase tracking-[.16em] text-[#475569]'>Your groups</span>
-          {groups.map((group) => {
-            const open = openGroupId === group.id;
-            return (
-              <Link
-                key={group.id}
-                href={`/group/${group.id}`}
-                className={cn(
-                  "flex items-center gap-[10px] rounded-[10px] px-3 py-[7px] text-[13px] font-medium",
-                  open ? "bg-white/[.06] text-[#f8fafc]" : "text-[#94a3b8] hover:text-[#f8fafc]",
-                )}
-              >
-                <span className={cn("size-2 flex-none rounded-full", getGroupTheme(group.colorScheme).dot)} />
-                <span className='truncate'>{group.name}</span>
-              </Link>
-            );
-          })}
-          <Link
-            href='/group/create'
-            className='flex items-center gap-[10px] rounded-[10px] px-3 py-[7px] text-[13px] font-semibold text-[#fbbf24]'
-          >
-            <Plus className='size-[14px]' strokeWidth={2.4} />
-            New group
-          </Link>
-        </div>
-      </div>
-
-      <Link
-        href='/profile'
-        className='flex items-center gap-[10px] rounded-[14px] border border-white/[.06] bg-[rgba(15,23,42,.6)] p-[10px] text-inherit'
-      >
-        <UserAvatar name={user.name} colorKey={user.email} imageUrl={user.imageUrl} className='size-[34px] text-xs' />
-        <span className='flex min-w-0 flex-col gap-[2px]'>
-          <span className='truncate text-[13px] font-bold'>{user.name}</span>
-          <span className='truncate text-[11px] text-[#64748b]'>{user.email}</span>
+    <aside className='side'>
+      <Link className='logo' href='/dashboard'>
+        <span className='mark'>
+          <SunbirdMark />
         </span>
+        Wanderly
       </Link>
+      <nav className='nav' aria-label='Main'>
+        {NAV_ITEMS.map(({ key, label, href, icon: Icon }) => (
+          <Link
+            key={key}
+            href={href}
+            transitionTypes={[navDirection(active, key)]}
+            aria-current={active === key && !openGroupId ? "page" : undefined}
+          >
+            <Icon className='ic' />
+            {label}
+          </Link>
+        ))}
+        <Link href='/notifications' aria-current={pathname.startsWith("/notifications") ? "page" : undefined}>
+          <Bell className='ic' />
+          Alerts{unread > 0 ? ` (${unread})` : ""}
+        </Link>
+      </nav>
+      <button id='add-menu' type='button' className='new' aria-haspopup='dialog' onClick={onAdd}>
+        <span>
+          <Plus className='ic' />
+        </span>
+        Add
+      </button>
+      {groups.length > 0 ? <h3>Your groups</h3> : null}
+      <div className='mine'>
+        {groups.map((group) => (
+          <Link key={group.id} href={`/group/${group.id}`} aria-current={openGroupId === group.id ? "page" : undefined}>
+            <span className='sw2'>
+              <VibePicture scheme={group.colorScheme} />
+            </span>
+            <span className='gn'>{group.name}</span>
+          </Link>
+        ))}
+      </div>
+      <AccountMenu />
     </aside>
   );
 }
