@@ -1,8 +1,7 @@
 import { z } from "zod";
 
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5MB
-
-// The only folders the app uploads to; arbitrary client-chosen paths are not accepted.
+// The only kinds of photo this route takes. Group covers have their own route.
 export const UPLOAD_FOLDERS = ["expenses/qr-codes", "users/avatars"] as const;
+export type UploadFolder = (typeof UPLOAD_FOLDERS)[number];
 
 export const uploadFolderSchema = z.enum(UPLOAD_FOLDERS).default("expenses/qr-codes");

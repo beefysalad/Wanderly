@@ -1,18 +1,19 @@
 import { useCallback, useState, type ChangeEvent } from "react";
-import { MAX_IMAGE_BYTES, type UPLOAD_FOLDERS } from "@/src/app/api/upload/image/schemas";
+import type { UploadFolder } from "@/src/app/api/upload/image/schemas";
 import api from "@/src/lib/axios";
 import { logger } from "@/src/lib/logger";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
+import { MAX_IMAGE_BYTES } from "@/src/lib/utils/imageLimits";
 
 /** Why this file can't be uploaded, or null when it can. */
 export function imageFileProblem(file: Pick<File, "type" | "size">): string | null {
   if (!file.type.startsWith("image/")) return "File must be an image";
-  if (file.size > MAX_IMAGE_BYTES) return "File size must be less than 5MB";
+  if (file.size > MAX_IMAGE_BYTES) return "Photos must be smaller than 4MB";
   return null;
 }
 
 interface UseImageUploadOptions {
-  folder: (typeof UPLOAD_FOLDERS)[number];
+  folder: UploadFolder;
   /** Called with a valid file before it is sent, e.g. to show a preview. */
   onStart?: (file: File) => void;
   onUploaded: (url: string) => void;
