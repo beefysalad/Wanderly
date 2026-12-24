@@ -51,16 +51,16 @@ export function countTripActivities(tripId: string, tx: Prisma.TransactionClient
 }
 
 /** A trip's cover and the QR codes on its expenses, which are deleted with it. */
-export async function listTripImages(tripId: string): Promise<string[]> {
+export async function listTripImages(tripId: string, tx: Prisma.TransactionClient = prisma): Promise<string[]> {
   const [trips, expenses] = await Promise.all([
-    prisma.trip.findMany({ where: { id: tripId }, select: { coverImage: true } }),
-    prisma.expense.findMany({ where: { tripId, qrImage: { not: null } }, select: { qrImage: true } }),
+    tx.trip.findMany({ where: { id: tripId }, select: { coverImage: true } }),
+    tx.expense.findMany({ where: { tripId, qrImage: { not: null } }, select: { qrImage: true } }),
   ]);
   return [...trips.map(({ coverImage }) => coverImage), ...expenses.map(({ qrImage }) => qrImage)].flatMap(
     (url) => url ?? [],
   );
 }
 
-export function deleteTripRow(tripId: string) {
-  return prisma.trip.delete({ where: { id: tripId } });
+export function deleteTripRow(tripId: string, tx: Prisma.TransactionClient = prisma) {
+  return tx.trip.delete({ where: { id: tripId } });
 }

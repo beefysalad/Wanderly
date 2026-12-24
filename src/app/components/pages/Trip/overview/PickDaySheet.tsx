@@ -9,11 +9,12 @@ import { dayKey, tripDays } from "../tripView";
 interface PickDaySheetProps {
   trip: Dated;
   idea: TripIdea | null;
+  open: boolean;
   onClose: () => void;
 }
 
 /** Asks which of the trip's days an idea goes on. */
-export function PickDaySheet({ trip, idea, onClose }: PickDaySheetProps) {
+export function PickDaySheet({ trip, idea, open, onClose }: PickDaySheetProps) {
   const planIdea = usePlanIdea(trip.id, trip.groupId);
 
   const pick = async (date: Date) => {
@@ -29,7 +30,7 @@ export function PickDaySheet({ trip, idea, onClose }: PickDaySheetProps) {
   };
 
   return (
-    <BottomSheet open={!!idea} onClose={onClose} label='Pick a day' busy={planIdea.isPending}>
+    <BottomSheet open={open} onClose={onClose} label='Pick a day' busy={planIdea.isPending}>
       <h2>{idea?.title}</h2>
       <p className='lead'>Which day?</p>
       <div className='pickday'>

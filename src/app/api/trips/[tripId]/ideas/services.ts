@@ -31,8 +31,8 @@ async function findIdeaInTrip(tx: Prisma.TransactionClient, tripId: string, idea
   return idea;
 }
 
-const ideaChanged = (trip: LockedTrip, itemId: string, actorId: string) =>
-  publishToGroup({ type: "idea:changed", groupId: trip.groupId, tripId: trip.id, itemId, actorId });
+const ideaChanged = (trip: LockedTrip, itemId: string, actorId?: string) =>
+  publishToGroup({ type: "idea:changed", groupId: trip.groupId, tripId: trip.id, itemId, ...(actorId && { actorId }) });
 
 export async function addIdeaService(token: DecodedIdToken, tripId: string, { title }: CreateIdeaBody) {
   const user = await syncUserToDatabaseService(token);
@@ -53,7 +53,8 @@ export async function voteService(token: DecodedIdToken, tripId: string, ideaId:
     await (voted ? saveVote : removeVote)(tx, ideaId, user.id);
     return trip;
   });
-  ideaChanged(trip, ideaId, user.id);
+  // Without who did it: people only get to see how many voted, and guests hear this too.
+  ideaChanged(trip, ideaId);
 }
 
 /** Turns an idea into a normal activity on one of the trip's days. Only the first of two people doing so succeeds. */

@@ -7,14 +7,17 @@ import type { StoredStatus } from "@/src/shared/types";
  */
 const HOUR = 3_600_000;
 
+/** The stored day's UTC midnight. Dates sent straight to the API can carry a time. */
+const midnight = (date: Date) => Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+
 /** The first day has begun somewhere. From then on, what people answered is kept when they leave. */
 export function tripStarted(startDate: Date | null, now: Date): boolean {
-  return !!startDate && now.getTime() >= startDate.getTime() - 14 * HOUR;
+  return !!startDate && now.getTime() >= midnight(startDate) - 14 * HOUR;
 }
 
 /** The last day is over everywhere. */
 export function tripEnded(endDate: Date | null, now: Date): boolean {
-  return !!endDate && now.getTime() >= endDate.getTime() + 36 * HOUR;
+  return !!endDate && now.getTime() >= midnight(endDate) + 36 * HOUR;
 }
 
 /** Answers, ideas and votes are only for a trip that is still going to happen, or happening. */

@@ -115,7 +115,9 @@ describe("voting", () => {
 
     await voteService(token, "t1", "i1", { voted: false });
     expect(rows.removeVote).toHaveBeenCalledWith("tx", "i1", "u1");
-    expect(publish).toHaveBeenCalledWith(changed);
+    // Without who did it: guests and members only see how many voted.
+    const anonymous = { type: "idea:changed", groupId: "g1", tripId: "t1", itemId: "i1" };
+    expect(publish.mock.calls).toEqual([[anonymous], [anonymous]]);
   });
 });
 

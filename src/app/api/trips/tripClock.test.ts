@@ -21,6 +21,12 @@ describe("tripEnded", () => {
   });
 });
 
+it("counts from the picked day when a stored date has a time", () => {
+  const evening = new Date("2027-02-12T18:00:00.000Z");
+  expect(tripStarted(evening, new Date("2027-02-11T10:00:00.000Z"))).toBe(true);
+  expect(tripEnded(evening, new Date("2027-02-13T12:00:00.000Z"))).toBe(true);
+});
+
 describe("assertTripOpen", () => {
   it("refuses changes to a cancelled or finished trip", () => {
     const later = new Date("2027-03-01");

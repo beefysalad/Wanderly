@@ -121,9 +121,13 @@ export async function updateActivityService(
     }
   }
 
+  const { date } = data;
+  const moves = date !== undefined && pickedDay(date) !== pickedDay(existing.date);
+
   const changes = {
     ...(data.title !== undefined && { title: data.title }),
-    ...(data.date !== undefined && { date: data.date }),
+    // Left out when it's the same day, so a stale form can't undo someone else's move.
+    ...(moves && { date }),
     ...(data.startTime !== undefined && { startTime: data.startTime || null }),
     ...(data.endTime !== undefined && { endTime: data.endTime || null }),
     ...(data.location !== undefined && { location: data.location || null }),
@@ -137,14 +141,12 @@ export async function updateActivityService(
     ...(data.dropoffLocation !== undefined && { dropoffLocation: data.dropoffLocation || null }),
   };
   // Only a move is checked: an activity the trip's new dates left outside stays editable in place.
-  const { date } = data;
-  const activity =
-    date !== undefined && pickedDay(date) !== pickedDay(existing.date)
-      ? await withTripLock(tripId, user.id, async (tx, current) => {
-          assertWithinTrip(date, current);
-          return updateActivityRow(activityId, changes, tx);
-        })
-      : await updateActivityRow(activityId, changes);
+  const activity = moves
+    ? await withTripLock(tripId, user.id, async (tx, current) => {
+        assertWithinTrip(date, current);
+        return updateActivityRow(activityId, changes, tx);
+      })
+    : await updateActivityRow(activityId, changes);
   publishToGroup({ type: "activity:updated", groupId: trip.groupId, tripId, itemId: activity.id, actorId: user.id });
 
   // Only title/date changes are considered significant enough to notify; every change is

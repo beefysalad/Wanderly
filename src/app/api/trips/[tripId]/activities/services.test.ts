@@ -210,7 +210,8 @@ describe("updateActivityService", () => {
       date: new Date("2026-10-09"),
     });
 
-    expect(mockUpdateActivityRow).toHaveBeenCalledTimes(1);
+    // The day it was sent with is left out: someone may have moved it since this one was read.
+    expect(mockUpdateActivityRow).toHaveBeenCalledExactlyOnceWith("a", { title: "Renamed" });
   });
 
   it("rejects an end time before the stored start time", async () => {

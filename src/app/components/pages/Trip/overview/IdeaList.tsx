@@ -30,8 +30,9 @@ export function IdeaList({ trip, group, title, openOnly = false, me }: IdeaListP
   const ideasQuery = useTripIdeas(trip.id, me ? "member" : "guest");
   const vote = useVoteIdea(trip.id);
   const removeIdea = useDeleteIdea(trip.id);
-  const [planning, setPlanning] = useState<TripIdea | null>(null);
-  const [deleting, setDeleting] = useState<TripIdea | null>(null);
+  // The idea stays when its sheet closes, so the text doesn't vanish while the sheet slides away.
+  const [picked, setPicked] = useState<TripIdea | null>(null);
+  const [sheet, setSheet] = useState<"plan" | "delete" | null>(null);
   const list = useRef<HTMLUListElement>(null);
 
   const ideas = (ideasQuery.data?.ideas ?? []).filter((idea) => !openOnly || !idea.activity);
@@ -42,14 +43,19 @@ export function IdeaList({ trip, group, title, openOnly = false, me }: IdeaListP
 
   useFlip(list, ideas.map(({ id }) => id).join());
 
+  const show = (idea: TripIdea, next: "plan" | "delete") => {
+    setPicked(idea);
+    setSheet(next);
+  };
+
   const remove = async () => {
-    if (!deleting) return;
+    if (!picked) return;
     try {
-      await removeIdea.mutateAsync(deleting.id);
+      await removeIdea.mutateAsync(picked.id);
     } catch (error) {
       toast.error(apiErrorMessage(error, "Couldn't delete that idea. Please try again."));
     }
-    setDeleting(null);
+    setSheet(null);
   };
 
   const content = () => {
@@ -76,7 +82,7 @@ export function IdeaList({ trip, group, title, openOnly = false, me }: IdeaListP
               idea.activity &&
               `${me ? "" : "/guest"}/group/${group.id}/trip/${trip.id}/activities/${idea.activity.id}`
             }
-            onPlan={me && dated ? () => setPlanning(idea) : undefined}
+            onPlan={me && dated ? () => show(idea, "plan") : undefined}
             onVote={
               me &&
               (() =>
@@ -85,7 +91,7 @@ export function IdeaList({ trip, group, title, openOnly = false, me }: IdeaListP
                   { onError: (error) => toast.error(apiErrorMessage(error, "Couldn't save your vote. Please try again.")) },
                 ))
             }
-            onDelete={isMe(idea.createdById) || isMe(ownerId) ? () => setDeleting(idea) : undefined}
+            onDelete={isMe(idea.createdById) || isMe(ownerId) ? () => show(idea, "delete") : undefined}
           />
         ))}
       </ul>
@@ -98,15 +104,15 @@ export function IdeaList({ trip, group, title, openOnly = false, me }: IdeaListP
       {content()}
       {me && !failed ? <AddIdea tripId={trip.id} /> : null}
       {me && !dated && ideas.length > 0 ? <p className='mute'>Set the dates to put ideas on a day.</p> : null}
-      {dated ? <PickDaySheet trip={trip} idea={planning} onClose={() => setPlanning(null)} /> : null}
+      {dated ? <PickDaySheet trip={trip} idea={picked} open={sheet === "plan"} onClose={() => setSheet(null)} /> : null}
       <ConfirmSheet
-        open={!!deleting}
+        open={sheet === "delete"}
         title='Delete this idea?'
-        body={`"${deleting?.title ?? ""}" and its votes go away.${deleting?.activity ? " It stays on the plan." : ""}`}
+        body={`"${picked?.title ?? ""}" and its votes go away.${picked?.activity ? " It stays on the plan." : ""}`}
         confirmLabel='Delete idea'
         busy={removeIdea.isPending}
         onConfirm={remove}
-        onClose={() => setDeleting(null)}
+        onClose={() => setSheet(null)}
       />
     </section>
   );

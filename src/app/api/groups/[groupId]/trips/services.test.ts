@@ -16,7 +16,6 @@ const mockLockedTrip = vi.fn();
 vi.mock("@/src/app/api/trips/lockTrip", () => ({
   withTripLock: async (_tripId: string, _userId: string, work: (tx: unknown, trip: unknown) => unknown) =>
     work("tx", mockLockedTrip()),
-  withDeadlockRetry: (work: () => unknown) => work(),
 }));
 
 const mockCountActivities = vi.fn();
@@ -58,6 +57,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockSyncUserToDatabaseService.mockResolvedValue(user);
   mockNotifyMembers.mockResolvedValue(undefined);
+  mockFindTripById.mockResolvedValue({ id: "trip-1", groupId: "group-1" });
 });
 
 describe("createTripService", () => {
@@ -159,10 +159,11 @@ describe("updateTripService", () => {
   });
 
   it("throws NotFoundError when the trip doesn't belong to this group", async () => {
-    mockLockedTrip.mockReturnValue({ ...dated, groupId: "other-group" });
+    // Found before the lock, whose membership check would answer differently for a trip that exists.
+    mockFindTripById.mockResolvedValue({ id: "trip-1", groupId: "other-group" });
 
     await expect(update({ status: "cancelled" })).rejects.toThrow(NotFoundError);
-    expect(mockUpdateTripRow).not.toHaveBeenCalled();
+    expect(mockLockedTrip).not.toHaveBeenCalled();
   });
 
   it("saves only what was sent, within the lock", async () => {
@@ -348,9 +349,10 @@ describe("deleteTripService", () => {
 
     await deleteTripService(token, "group-1", "trip-1");
 
-    expect(mockDeleteTripRow).toHaveBeenCalledWith("trip-1");
+    expect(mockDeleteTripRow).toHaveBeenCalledWith("trip-1", "tx");
     // The expenses go with the trip, so their QR codes have to be read before it.
     expect(callOrder).toEqual(["read images", "delete", "publish", "notify"]);
+    expect(mockListTripImages).toHaveBeenCalledWith("trip-1", "tx");
     expect(mockDeleteUnused).toHaveBeenCalledWith(["https://img.test/qr"]);
     expect(mockNotifyMembers.mock.calls[0][2]).not.toHaveProperty("relatedTripId");
   });
@@ -374,7 +376,7 @@ describe("deleteTripService", () => {
 
     await deleteTripService(token, "group-1", "trip-1");
 
-    expect(mockDeleteTripRow).toHaveBeenCalledWith("trip-1");
+    expect(mockDeleteTripRow).toHaveBeenCalledWith("trip-1", "tx");
   });
 
   it("does not let other members delete a trip whose creator's account was deleted", async () => {

@@ -8,7 +8,7 @@ import { publishToGroup } from "../../../realtime/publish";
 import { deleteUnusedImages } from "@/src/app/api/upload/image/unused";
 import { findGroupMembership, findGroupOwnership } from "../../repository";
 import { FORMER_MEMBER, personName } from "../../transformers";
-import { withDeadlockRetry, withTripLock, type LockedTrip } from "@/src/app/api/trips/lockTrip";
+import { withTripLock, type LockedTrip } from "@/src/app/api/trips/lockTrip";
 import { countTripActivities, createTripRow, deleteTripRow, findTripById, listTripImages, updateTripRow } from "./repository";
 import type { CreateTripBody, UpdateTripBody } from "./schemas";
 
@@ -108,9 +108,9 @@ export async function updateTripService(
 ) {
   const { user } = await verifyGroupMembership(token, groupId);
 
+  await verifyTripInGroup(groupId, tripId);
+
   const { trip, justLocked } = await withTripLock(tripId, user.id, async (tx, current) => {
-    // Same message as a missing trip, so callers can't probe whether an ID exists in some other group.
-    if (current.groupId !== groupId) throw new NotFoundError("Trip not found");
     await assertDatesFit(current, updates, tx);
 
     const trip = await updateTripRow(
@@ -156,9 +156,12 @@ export async function deleteTripService(
     throw new ForbiddenError("Only the trip creator can delete this trip");
   }
 
-  // Read first: the expenses are deleted with the trip.
-  const images = await listTripImages(tripId);
-  await withDeadlockRetry(() => deleteTripRow(tripId));
+  // Read first, as the expenses are deleted with the trip, and under the lock, so a cover saved meanwhile counts.
+  const images = await withTripLock(tripId, user.id, async (tx) => {
+    const images = await listTripImages(tripId, tx);
+    await deleteTripRow(tripId, tx);
+    return images;
+  });
   await deleteUnusedImages(images);
   publishToGroup({ type: "trip:deleted", groupId, tripId, actorId: user.id });
 
