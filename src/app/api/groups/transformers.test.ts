@@ -135,7 +135,9 @@ describe("a trip's answers", () => {
       { answer: "no", userId: null, tempName: "Dee", user: null },
       { answer: "maybe", userId: null, tempName: null, user: null },
     ];
-    const row = { ...tripRow, answers, activities: [] };
+    const row = { ...tripRow, answers, activities: [], coverImage: "https://img.test/trip" };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expect(transformTrip(row as any).coverImage).toBe("https://img.test/trip");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const result = transformTrip(row as any).answers;
 

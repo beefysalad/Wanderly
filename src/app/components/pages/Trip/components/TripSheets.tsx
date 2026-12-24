@@ -1,4 +1,4 @@
-import { Calendar, ImageIcon, Lock, LockOpen, Pencil, RotateCcw, Trash2, X } from "lucide-react";
+import { Calendar, Camera, ImageIcon, Lock, LockOpen, Pencil, RotateCcw, Trash2, X } from "lucide-react";
 import type { Group, Trip } from "@/src/shared/types";
 import { BottomSheet } from "../../../shared/Kit/BottomSheet";
 import { ConfirmSheet } from "../../../shared/Kit/ConfirmSheet";
@@ -9,6 +9,7 @@ import { ItineraryImageSheet } from "../poster/ItineraryImageSheet";
 import type { ItineraryImage } from "../poster/useItineraryImage";
 import type { TripActions } from "../useTripActions";
 import { StageSheets } from "./StageSheets";
+import { TripCoverSheet } from "./TripCoverSheet";
 
 interface TripSheetsProps {
   trip: Trip;
@@ -32,6 +33,9 @@ export function TripSheets({ trip, group, currentUserId, editHref, canDelete, ac
         <h2>{trip.name}</h2>
         <SheetItem icon={Pencil} href={editHref} onClick={closeSheet}>
           Edit trip
+        </SheetItem>
+        <SheetItem icon={Camera} onClick={() => openSheet("cover")}>
+          {trip.coverImage ? "Change cover photo" : "Add a cover photo"}
         </SheetItem>
         {stage === "deciding" && hasDates(trip) ? (
           <SheetItem icon={Lock} onClick={() => openSheet("lock")}>
@@ -77,6 +81,7 @@ export function TripSheets({ trip, group, currentUserId, editHref, canDelete, ac
         ) : null}
       </BottomSheet>
       <StageSheets trip={trip} group={group} currentUserId={currentUserId} actions={actions} />
+      <TripCoverSheet trip={trip} group={group} actions={actions} />
       <ItineraryImageSheet image={image} />
       <ConfirmSheet
         open={sheet === "delete"}

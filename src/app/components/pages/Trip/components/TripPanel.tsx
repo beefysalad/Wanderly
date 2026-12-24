@@ -2,6 +2,7 @@ import { cn } from "@/src/lib/utils";
 import type { Activity, Group, Trip } from "@/src/shared/types";
 import ExpensesComponent from "../../Expenses";
 import { hasDates } from "../../../shared/tripDates";
+import { tripScheme } from "../../../shared/tripScheme";
 import type { TabType } from "../tripTabs";
 import { dayKey } from "../tripView";
 import { CalendarView } from "./CalendarView";
@@ -52,7 +53,7 @@ export function TripPanel({
       case "expenses":
         return <ExpensesComponent groupId={group.id} tripId={trip.id} guest={guest} />;
       case "calendar":
-        return <CalendarView {...days} scheme={group.colorScheme} onPickDay={onPickDay} />;
+        return <CalendarView {...days} scheme={tripScheme(trip.id, group.colorScheme)} onPickDay={onPickDay} />;
       case "schedule":
         return <TimelineView {...days} onUpdateActivity={onUpdateActivity} />;
       default:

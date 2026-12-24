@@ -48,6 +48,7 @@ export interface Trip {
   createdAt: string;
   location?: string; // Added optional location field
   status?: StoredStatus;
+  coverImage?: string;
   answers?: TripAnswer[];
   createdBy?: string; // Creator name or email
   createdById?: string; // Creator user ID

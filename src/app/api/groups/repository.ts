@@ -48,6 +48,7 @@ export const GROUP_LIST_TRIP_SELECT = {
   endDate: true,
   location: true,
   status: true,
+  coverImage: true,
   createdAt: true,
   _count: { select: { activities: true } },
   answers: TRIP_ANSWERS,
@@ -179,16 +180,19 @@ export function updateGroupRow(groupId: string, data: UpdateGroupRow) {
 /** The covers of these groups and the QR codes on their expenses, which are deleted with them. */
 export async function listGroupImages(groupIds: string[]): Promise<string[]> {
   if (groupIds.length === 0) return [];
-  const [groups, expenses] = await Promise.all([
+  const [groups, trips, expenses] = await Promise.all([
     prisma.group.findMany({ where: { id: { in: groupIds } }, select: { coverImage: true } }),
+    prisma.trip.findMany({
+      where: { groupId: { in: groupIds }, coverImage: { not: null } },
+      select: { coverImage: true },
+    }),
     prisma.expense.findMany({
       where: { groupId: { in: groupIds }, qrImage: { not: null } },
       select: { qrImage: true },
     }),
   ]);
-  return [...groups.map((group) => group.coverImage), ...expenses.map((expense) => expense.qrImage)].flatMap(
-    (url) => url ?? [],
-  );
+  const covers = [...groups, ...trips].map(({ coverImage }) => coverImage);
+  return [...covers, ...expenses.map(({ qrImage }) => qrImage)].flatMap((url) => url ?? []);
 }
 
 export function deleteGroupRow(groupId: string) {

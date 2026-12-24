@@ -1,8 +1,8 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { logger } from "@/src/lib/logger";
-import type { Group } from "@/src/shared/types";
 import { VibePicture } from "../../../shared/Kit/art/VibePicture";
+import type { Picture } from "../../../shared/tripScheme";
 import { COVER_HEIGHT, POSTER_WIDTH } from "./posterLayout";
 
 async function loadImage(src: string): Promise<HTMLImageElement> {
@@ -24,7 +24,7 @@ async function loadCover(url: string): Promise<HTMLImageElement> {
   }
 }
 
-/** The group's landscape, drawn by the same component the app shows. */
+/** The trip's landscape, drawn by the same component the app shows. */
 async function loadLandscape(scheme?: string | null): Promise<HTMLImageElement> {
   const holder = document.createElement("div");
   const root = createRoot(holder);
@@ -37,16 +37,16 @@ async function loadLandscape(scheme?: string | null): Promise<HTMLImageElement> 
   return loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`);
 }
 
-/** The group's cover photo, or its landscape when there is none or it can't be loaded. */
-export async function loadPicture(group: Pick<Group, "colorScheme" | "coverImage">): Promise<HTMLImageElement> {
-  if (group.coverImage) {
+/** The trip's cover photo, or its landscape when there is none or it can't be loaded. */
+export async function loadPicture({ colorScheme, coverImage }: Picture): Promise<HTMLImageElement> {
+  if (coverImage) {
     try {
-      return await loadCover(group.coverImage);
+      return await loadCover(coverImage);
     } catch (error) {
       logger.warn("Failed to load the cover for the itinerary image", { error });
     }
   }
-  return loadLandscape(group.colorScheme);
+  return loadLandscape(colorScheme);
 }
 
 export const loadLogo = () => loadImage("/wanderly.svg");

@@ -11,7 +11,7 @@ import type { Activity, StoredStatus, Trip } from "@/src/shared/types";
 import { hasDates } from "../../shared/tripDates";
 import { patchActivityInCache } from "./tripCache";
 
-type TripSheet = "menu" | "lock" | "cancel" | "delete";
+type TripSheet = "menu" | "lock" | "cancel" | "cover" | "remove-cover" | "delete";
 
 /** All of the trip page's mutations (activities, stage, export, delete), and which sheet is open. */
 export function useTripActions(groupId: string, tripId: string, trip: Trip | null) {

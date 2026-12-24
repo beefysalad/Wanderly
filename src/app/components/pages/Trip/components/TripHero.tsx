@@ -8,6 +8,7 @@ import { RisingWords } from "../../../shared/Kit/Title";
 import { AvatarStack } from "../../../shared/UserAvatar";
 import { fullRange } from "../../../shared/tripDates";
 import { tripPeople } from "../../../shared/tripPeople";
+import { tripPicture } from "../../../shared/tripScheme";
 
 interface TripHeroProps {
   trip: Trip;
@@ -19,9 +20,10 @@ interface TripHeroProps {
 /** The trip's landscape with its stage, name, place, dates and who's coming. */
 export function TripHero({ trip, group, isMine = false }: TripHeroProps) {
   const today = useMemo(() => new Date(), []);
+  const { colorScheme, coverImage } = tripPicture(trip, group);
 
   return (
-    <Hero scheme={group.colorScheme} cover={group.coverImage} morphId={`trip-${trip.id}`}>
+    <Hero scheme={colorScheme} cover={coverImage} morphId={`trip-${trip.id}`}>
       <StatusPill trip={trip} today={today} />
       <h1 className={cn("big", trip.name.length > 14 && "md")}>
         <RisingWords text={trip.name} />
