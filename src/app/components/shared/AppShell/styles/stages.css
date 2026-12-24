@@ -278,3 +278,154 @@
     font: 500 13px var(--font-geist-sans), sans-serif;
     color: var(--soft)
 }
+
+/* Today. */
+:where(.app) .nowcards {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 8px
+}
+
+:where(.app) .nowcard {
+    border-radius: 28px;
+    background: var(--orange);
+    color: var(--ink);
+    padding: 20px
+}
+
+:where(.app) .nowcard>span,
+:where(.app) .nextcard>span {
+    font-weight: 600;
+    font-size: 15px
+}
+
+:where(.app) .nowcard h2 {
+    margin: 6px 0 4px;
+    font: 700 clamp(34px,9.4vw,54px)/.95 var(--disp);
+    letter-spacing: -.045em;
+    overflow-wrap: anywhere
+}
+
+:where(.app) .nowcard p {
+    font-weight: 500
+}
+
+:where(.app) .nowcard .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px
+}
+
+:where(.app) .nextcard {
+    display: grid;
+    gap: 3px;
+    border-radius: 24px;
+    background: var(--deep);
+    padding: 16px 20px
+}
+
+:where(.app) .nextcard>span {
+    color: var(--amber)
+}
+
+:where(.app) .nextcard strong {
+    font: 700 24px/1.1 var(--disp);
+    letter-spacing: -.03em;
+    overflow-wrap: anywhere
+}
+
+:where(.app) .nextcard small {
+    color: var(--soft);
+    font-size: 15px
+}
+
+:where(.app) button.field {
+    text-align: left
+}
+
+:where(.app) .quick {
+    display: grid;
+    gap: 18px
+}
+
+:where(.app) .quick+.lnk {
+    margin: 14px auto 0
+}
+
+/* Recap. */
+:where(.app) .recap {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    min-height: 560px;
+    border-radius: 32px;
+    background: var(--deep)
+}
+
+:where(.app) .recap>.shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(0deg,#020617f2 28%,#02061799 62%,#02061726)
+}
+
+:where(.app) .wrapped {
+    position: absolute;
+    top: 24px;
+    right: 20px;
+    padding: 8px 16px;
+    border-radius: 12px;
+    background: var(--amber);
+    color: var(--ink);
+    font: 700 19px/1.1 var(--disp);
+    transform: rotate(-7deg)
+}
+
+:where(.app) .rtxt {
+    position: relative;
+    width: 100%;
+    padding: 120px 20px 22px
+}
+
+:where(.app) .rtxt p {
+    font-weight: 500;
+    color: var(--soft)
+}
+
+:where(.app) .rtxt h1 {
+    margin: 4px 0 8px;
+    font: 700 clamp(44px,13vw,84px)/.9 var(--disp);
+    letter-spacing: -.055em;
+    overflow-wrap: anywhere
+}
+
+:where(.app) .sums {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 12px;
+    margin: 22px 0 18px
+}
+
+:where(.app) .sums b {
+    display: block;
+    color: var(--amber);
+    font: 700 clamp(28px,8vw,44px)/1 var(--disp);
+    letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums
+}
+
+:where(.app) .sums span {
+    font-size: 15px;
+    color: var(--soft)
+}
+
+:where(.app) .sums .sk {
+    grid-column: 1/-1;
+    margin: 0
+}
+
+:where(.app) .recapend {
+    margin-top: 28px
+}

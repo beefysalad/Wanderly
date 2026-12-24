@@ -66,7 +66,11 @@ const TripComponent = ({ groupId, tripId }: { tripId: string; groupId: string })
   return (
     <AppShell
       back={back}
-      hero={<TripHero trip={trip} group={group} view={view} isMine={!!currentUserId && trip.createdById === currentUserId} />}
+      hero={
+        view.showsHero ? (
+          <TripHero trip={trip} group={group} view={view} isMine={!!currentUserId && trip.createdById === currentUserId} />
+        ) : undefined
+      }
       below={<TripTabs tabs={view.tabs} activeTab={view.activeTab} onChange={view.changeTab} />}
       right={
         <button id='trip-menu' type='button' className='rnd' aria-haspopup='dialog' aria-label='Trip actions' onClick={() => actions.openSheet("menu")}>

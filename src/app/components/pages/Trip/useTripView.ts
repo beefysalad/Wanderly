@@ -22,6 +22,8 @@ export function useTripView(trip: Trip | null) {
     activeTab,
     direction,
     changeTab,
+    /** The recap brings its own picture, so the page goes without a hero. */
+    showsHero: !(stage === "wrapped" && activeTab === "overview"),
     /** The day (0-based) the days open on: the one tapped in the calendar, or today. */
     dayIndex: pickedDay ?? today,
     pickDay: (day: number) => {

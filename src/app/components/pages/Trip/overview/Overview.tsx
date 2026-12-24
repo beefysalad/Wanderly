@@ -1,14 +1,16 @@
 import type { Group, Trip } from "@/src/shared/types";
 import { Btn } from "../../../shared/Kit/Button";
 import { EmptyCard } from "../../../shared/Kit/EmptyCard";
+import { hasDates } from "../../../shared/tripDates";
 import { tripScheme } from "../../../shared/tripScheme";
-import { DayView, type DaysProps } from "../components/DayView";
+import type { DaysProps } from "../components/DayView";
 import type { TripActions } from "../useTripActions";
 import type { TripView } from "../useTripView";
 import type { Me } from "./AnswerPicker";
 import { Deciding } from "./Deciding";
 import { LockedIn } from "./LockedIn";
-import { WhosIn } from "./WhosIn";
+import { Recap } from "./Recap";
+import { Today } from "./Today";
 
 export interface OverviewProps {
   trip: Trip;
@@ -23,7 +25,7 @@ export interface OverviewProps {
 
 /** The first tab, which leads with whatever matters at the trip's stage. */
 export function Overview(props: OverviewProps) {
-  const { trip, group, view, days, me, actions } = props;
+  const { trip, group, view, actions } = props;
 
   switch (view.stage) {
     case "deciding":
@@ -44,18 +46,9 @@ export function Overview(props: OverviewProps) {
           ) : null}
         </EmptyCard>
       );
-    default:
-      return (
-        <>
-          {days ? <DayView {...days} /> : null}
-          <WhosIn
-            trip={trip}
-            group={group}
-            now={view.now}
-            title="Who's going"
-            me={actions && view.stage === "live" ? me : undefined}
-          />
-        </>
-      );
+    case "live":
+      return <Today {...props} />;
+    case "wrapped":
+      return hasDates(trip) ? <Recap {...props} trip={trip} /> : null;
   }
 }

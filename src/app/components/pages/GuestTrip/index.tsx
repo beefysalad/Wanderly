@@ -48,7 +48,7 @@ const GuestTripComponent = ({ groupId, tripId }: { tripId: string; groupId: stri
     <GuestShell
       group={group}
       back={back}
-      hero={<TripHero trip={trip} group={group} view={view} />}
+      hero={view.showsHero ? <TripHero trip={trip} group={group} view={view} /> : undefined}
       below={<TripTabs tabs={view.tabs} activeTab={view.activeTab} onChange={view.changeTab} />}
     >
       <TripPanel group={group} trip={trip} view={view} />
