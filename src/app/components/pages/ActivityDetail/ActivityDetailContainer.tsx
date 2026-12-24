@@ -9,6 +9,7 @@ import { useExpenses } from "@/src/hooks/useExpenses";
 import { useDeleteActivity, useUpdateActivity } from "@/src/hooks/useActivities";
 import { useQueryClient } from "@tanstack/react-query";
 import ConfirmDeleteModal from "../../shared/Modal/ConfirmDeleteModal";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { StateCard } from "../../shared/AppShell/StateCard";
 import LoadingState from "../../shared/LoadingState";
@@ -81,7 +82,7 @@ const ActivityDetailContainer = ({
     deleteActivity.mutate(activityId, {
       onSuccess: () => router.push(`/group/${groupId}/trip/${tripId}?tab=daily`),
       onError: (err) => {
-        alert(err.message || "Failed to delete activity. Please try again.");
+        alert(apiErrorMessage(err, "Failed to delete activity. Please try again."));
         setShowDeleteModal(false);
       },
     });

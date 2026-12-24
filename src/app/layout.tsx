@@ -1,4 +1,4 @@
-import { isDev } from "@/src/lib/helper";
+import { isDev } from "@/src/lib/app-info";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { QueryProvider } from "./components/shared/query-provider";

@@ -6,6 +6,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import { auth } from "@/src/lib/firebase";
+import { errorCode } from "@/src/lib/utils/errorCode";
 import { EASE, useRevealDistance } from "../Site/motion";
 
 import { FIELD_LABEL, INPUT, SUBMIT_BUTTON } from "../formStyles";
@@ -128,9 +129,8 @@ export function GoogleButton({ onSuccess, onError }: GoogleButtonProps) {
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
       onSuccess();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
-      const known = err?.code in GOOGLE_ERRORS ? GOOGLE_ERRORS[err.code] : undefined;
+    } catch (err) {
+      const known = GOOGLE_ERRORS[errorCode(err) ?? ""];
       if (known !== null) onError(known ?? "Couldn't sign in with Google. Please try again.");
     } finally {
       setLoading(false);
