@@ -13,6 +13,7 @@
 @import "./sheets.css" layer(components);
 @import "./laptop.css" layer(components);
 @import "./extras.css" layer(components);
+@import "./sidebar.css" layer(components);
 @import "./pickers.css" layer(components);
 @import "./motion.css" layer(components);
 @import "./performance.css" layer(components);
