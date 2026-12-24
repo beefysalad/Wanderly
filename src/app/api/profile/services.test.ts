@@ -50,37 +50,38 @@ describe("getProfileService", () => {
 });
 
 describe("updateProfileService", () => {
-  it("updates Firebase Auth fields when name/photoURL are provided", async () => {
-    mockSyncUserToDatabaseService.mockResolvedValue({ id: "user-1", name: "New Name" });
-
-    await updateProfileService(decodedToken, { name: "New Name" });
-
-    expect(mockUpdateUser).toHaveBeenCalledWith("user-1", { displayName: "New Name" });
-    expect(mockUpdateUserMetadataByFirebaseId).not.toHaveBeenCalled();
-    expect(mockSyncUserToDatabaseService).toHaveBeenCalledWith(decodedToken, true);
+  beforeEach(() => {
+    mockSyncUserToDatabaseService.mockResolvedValue({ id: "user-1" });
+    mockUpdateUserMetadataByFirebaseId.mockResolvedValue({ id: "user-1", bio: "Hello" });
   });
 
-  it("updates Prisma metadata when bio/travelStyle are provided", async () => {
-    mockSyncUserToDatabaseService.mockResolvedValue({ id: "user-1" });
+  it("saves the name and photo to Firebase, then refreshes the database row from it", async () => {
+    const photoURL = "https://res.cloudinary.com/demo/x.jpg";
+    await updateProfileService(decodedToken, { name: "New Name", photoURL });
 
-    await updateProfileService(decodedToken, { bio: "Hello", travelStyle: "Adventure" });
+    expect(mockUpdateUser).toHaveBeenCalledWith("user-1", { displayName: "New Name", photoURL });
+    expect(mockSyncUserToDatabaseService).toHaveBeenCalledWith(decodedToken, true);
+    expect(mockUpdateUserMetadataByFirebaseId).not.toHaveBeenCalled();
+  });
+
+  it("saves database-only fields without touching Firebase", async () => {
+    const fields = { bio: "Hello", hasCompletedOnboarding: true, lastSeenWhatsNew: "v2", referralSource: null };
+    const result = await updateProfileService(decodedToken, fields);
 
     expect(mockUpdateUser).not.toHaveBeenCalled();
-    expect(mockUpdateUserMetadataByFirebaseId).toHaveBeenCalledWith("user-1", {
-      bio: "Hello",
-      travelStyle: "Adventure",
-    });
+    expect(mockSyncUserToDatabaseService).toHaveBeenCalledWith(decodedToken, false);
+    expect(mockUpdateUserMetadataByFirebaseId).toHaveBeenCalledWith("user-1", fields);
+    expect(result).toEqual({ id: "user-1", bio: "Hello" });
   });
 
-  it("updates both Firebase and Prisma fields when both are provided", async () => {
-    mockSyncUserToDatabaseService.mockResolvedValue({ id: "user-1" });
-
+  it("makes sure the user has a row before updating it", async () => {
     await updateProfileService(decodedToken, { name: "New Name", bio: "Hello" });
 
     expect(mockUpdateUser).toHaveBeenCalledWith("user-1", { displayName: "New Name" });
-    expect(mockUpdateUserMetadataByFirebaseId).toHaveBeenCalledWith("user-1", {
-      bio: "Hello",
-    });
+    expect(mockUpdateUserMetadataByFirebaseId).toHaveBeenCalledWith("user-1", { bio: "Hello" });
+    expect(mockSyncUserToDatabaseService.mock.invocationCallOrder[0]).toBeLessThan(
+      mockUpdateUserMetadataByFirebaseId.mock.invocationCallOrder[0],
+    );
   });
 });
 

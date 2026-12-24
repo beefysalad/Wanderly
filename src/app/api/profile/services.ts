@@ -13,43 +13,39 @@ export async function getProfileService(decodedToken: DecodedIdToken) {
   return syncUserToDatabaseService(decodedToken, false);
 }
 
+/**
+ * Firebase owns the name and photo: they are saved there first and the database row is refreshed
+ * from it, so a later sync can't bring back an old value. Everything else lives only in our row.
+ */
 export async function updateProfileService(
   decodedToken: DecodedIdToken,
-  input: UpdateProfileInput,
+  { name, photoURL, ...metadata }: UpdateProfileInput,
 ) {
-  const { name, photoURL, bio, travelStyle } = input;
-
-  if (!userAuth) {
-    throw new Error("Firebase admin not initialized");
-  }
-
   const uid = decodedToken.uid;
+  const firebaseUpdate = {
+    ...(name !== undefined && { displayName: name }),
+    ...(photoURL !== undefined && { photoURL }),
+  };
+  const changesFirebase = Object.keys(firebaseUpdate).length > 0;
 
-  if (name !== undefined || photoURL !== undefined) {
-    const firebaseUpdate: { displayName?: string; photoURL?: string } = {};
-    if (name !== undefined) firebaseUpdate.displayName = name;
-    if (photoURL !== undefined) firebaseUpdate.photoURL = photoURL;
-
+  if (changesFirebase) {
+    if (!userAuth) {
+      throw new Error("Firebase admin not initialized");
+    }
     await userAuth.updateUser(uid, firebaseUpdate);
-    logger.info("Firebase Auth profile updated", {
-      uid,
-      updates: Object.keys(firebaseUpdate),
-    });
   }
 
-  if (bio !== undefined || travelStyle !== undefined) {
-    await updateUserMetadataByFirebaseId(uid, {
-      ...(bio !== undefined && { bio }),
-      ...(travelStyle !== undefined && { travelStyle }),
-    });
-    logger.info("Prisma profile metadata updated", {
-      uid,
-      hasBio: bio !== undefined,
-      hasTravelStyle: travelStyle !== undefined,
-    });
+  // Also creates the row for a user who hasn't synced yet.
+  let user = await syncUserToDatabaseService(decodedToken, changesFirebase);
+  if (Object.keys(metadata).length > 0) {
+    user = await updateUserMetadataByFirebaseId(uid, metadata);
   }
 
-  return syncUserToDatabaseService(decodedToken, true);
+  logger.info("Profile updated", {
+    uid,
+    fields: [...Object.keys(firebaseUpdate), ...Object.keys(metadata)],
+  });
+  return user;
 }
 
 export async function updatePasswordService(

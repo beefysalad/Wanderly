@@ -72,7 +72,7 @@ function useWhatsNew(user: User | null) {
     if (!version) return;
 
     try {
-      await api.patch("/user/profile", { lastSeenWhatsNew: version });
+      await api.patch("/profile", { lastSeenWhatsNew: version });
     } catch (err) {
       console.error("Failed to update WhatsNew status:", err);
     }

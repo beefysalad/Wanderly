@@ -77,7 +77,7 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
       });
 
       if (Object.keys(updates).length > 0) {
-        await api.patch("/user/profile", updates);
+        await api.patch("/profile", updates);
         queryClient.invalidateQueries({ queryKey: queryKeys.currentUser });
       }
 
@@ -94,7 +94,7 @@ export function useOnboardingWizard(user: User, onComplete: () => void) {
   ) => {
     try {
       setIsSubmitting(true);
-      await api.patch("/user/profile", {
+      await api.patch("/profile", {
         hasCompletedOnboarding: true,
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.currentUser });

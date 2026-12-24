@@ -41,7 +41,7 @@ export function buildProfileUpdates(currentBio: string, answers: OnboardingAnswe
   const updates: Record<string, string> = {};
 
   if (answers.displayName) updates.name = answers.displayName;
-  if (answers.imageUrl) updates.imageUrl = answers.imageUrl;
+  if (answers.imageUrl) updates.photoURL = answers.imageUrl;
   if (answers.selectedVibes.length > 0) updates.travelStyle = answers.selectedVibes.join(", ");
 
   const bioUpdate = buildBioUpdate(currentBio, answers.bucketList, answers.selectedCrew);
