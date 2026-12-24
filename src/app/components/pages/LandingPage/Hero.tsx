@@ -2,12 +2,12 @@ import { SeaScene } from "../../shared/Site/art/SeaScene";
 import { SiteLink } from "../../shared/Site/SiteLink";
 import { RisingTitle } from "../../shared/Site/text";
 
-/** Opens on a sunset bay that zooms out, as you scroll, into the screen of a phone. */
+/** Opens on a moonlit bay that zooms out, as you scroll, into the screen of a phone. */
 export function Hero() {
   return (
     <section id='top'>
       <div className='stage'>
-        <SeaScene id='scene' time='sunset' />
+        <SeaScene id='scene' time='moonlight' />
         <div className='phone' id='phone'>
           <h3>
             Siargao,
