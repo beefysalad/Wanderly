@@ -34,19 +34,14 @@ export function useTripActions(groupId: string, tripId: string, trip: Trip | nul
     }
   };
 
-  const exportSchedule = async (format: "png" | "ics") => {
+  const exportCalendar = async () => {
     if (!trip) return;
     setIsExporting(true);
     setSheet(null);
     try {
-      // Dynamic imports keep the exporters, only needed on click, out of the Trip bundle.
-      if (format === "png") {
-        const { exportScheduleToPNG } = await import("@/src/lib/export/exportSchedulePng");
-        await exportScheduleToPNG({ trip, activities: trip.activities || [] });
-      } else {
-        const { exportScheduleToICS } = await import("@/src/lib/export/exportScheduleIcs");
-        await exportScheduleToICS({ trip, activities: trip.activities || [] });
-      }
+      // A dynamic import keeps the exporter, only needed on click, out of the Trip bundle.
+      const { exportScheduleToICS } = await import("@/src/lib/export/exportScheduleIcs");
+      await exportScheduleToICS({ trip, activities: trip.activities || [] });
     } catch (error) {
       logger.error("Failed to export schedule", error);
       toast.error(apiErrorMessage(error, "Failed to export schedule. Please try again."));
@@ -92,7 +87,7 @@ export function useTripActions(groupId: string, tripId: string, trip: Trip | nul
     isDeleting: removeTrip.isPending,
     isExporting,
     deleteTrip,
-    exportSchedule,
+    exportCalendar,
     changeActivity,
     toggleDone,
     changeStatus,
