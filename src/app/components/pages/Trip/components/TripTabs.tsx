@@ -1,45 +1,65 @@
-import { cn } from "@/src/lib/utils";
-import type { TabType } from "../tripTabs";
+"use client";
 
-// The order and names on the tab row; "daily" and "schedule" are the ids the ?tab= link uses.
-const TABS: { id: TabType; label: string }[] = [
-  { id: "daily", label: "Day" },
-  { id: "schedule", label: "Timeline" },
-  { id: "calendar", label: "Calendar" },
-  { id: "expenses", label: "Expenses" },
-  { id: "budget", label: "Budget" },
-];
+import { useLayoutEffect, useRef } from "react";
+import { prefersStill } from "../../../shared/Site/engine/scrollEngine";
+import type { TRIP_TABS, TabType } from "../tripTabs";
 
 interface TripTabsProps {
+  tabs: typeof TRIP_TABS;
   activeTab: TabType;
   onChange: (tab: TabType) => void;
-  /** Which tabs to show; a guest has no Budget tab. */
-  tabs?: TabType[];
 }
 
-/** A sticky, sideways-scrolling pill row at the top of the trip, in place of the old floating icon bar. */
-export function TripTabs({ activeTab, onChange, tabs }: TripTabsProps) {
+/** The row of tabs that sticks under the top bar, with an amber pill that slides to the open one. */
+export function TripTabs({ tabs, activeTab, onChange }: TripTabsProps) {
+  const bar = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const pill = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const list = row.current;
+    if (!list) return;
+    const place = () => {
+      const tab = list.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (!tab || !pill.current) return;
+      pill.current.style.width = `${tab.offsetWidth}px`;
+      pill.current.style.transform = `translateX(${tab.offsetLeft}px)`;
+      list.scrollTo({
+        left: tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2,
+        behavior: prefersStill() ? "auto" : "smooth",
+      });
+    };
+    place();
+    const resized = new ResizeObserver(place);
+    resized.observe(list);
+    return () => resized.disconnect();
+  }, [activeTab]);
+
+  const choose = (tab: TabType) => {
+    onChange(tab);
+    // Deep in a long tab, the next one should start at its top.
+    const hero = bar.current?.previousElementSibling as HTMLElement | null;
+    const start = hero ? hero.offsetTop + hero.offsetHeight - 66 : 0;
+    if (window.scrollY > start) window.scrollTo({ top: start, behavior: "instant" });
+  };
+
   return (
-    <div className='sticky top-0 z-[4] -mx-1 bg-[rgba(2,6,23,.85)] px-1 py-2 backdrop-blur-[18px]'>
-      <div
-        role='tablist'
-        className='box-border flex w-max max-w-full gap-1 overflow-x-auto rounded-full border border-white/[.08] bg-[rgba(15,23,42,.6)] p-1 [scrollbar-width:none]'
-      >
-        {TABS.filter((tab) => !tabs || tabs.includes(tab.id)).map((tab) => (
+    <div className='tabs' ref={bar}>
+      <div role='tablist' ref={row}>
+        {tabs.map(({ id, label }) => (
           <button
-            key={tab.id}
+            key={id}
             type='button'
             role='tab'
-            aria-selected={activeTab === tab.id}
-            onClick={() => onChange(tab.id)}
-            className={cn(
-              "flex-none cursor-pointer rounded-full px-4 py-[9px] text-sm font-semibold",
-              activeTab === tab.id ? "bg-[#f8fafc] text-[#020617]" : "text-[#94a3b8] hover:text-[#f8fafc]",
-            )}
+            id={`tab-${id}`}
+            aria-selected={activeTab === id}
+            aria-controls='trip-panel'
+            onClick={() => choose(id)}
           >
-            {tab.label}
+            {label}
           </button>
         ))}
+        <i className='ind' ref={pill} />
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ import { guardOutcome, routeAccess } from "./routeAccess";
 const user = { uid: "u1" } as User;
 
 describe("routeAccess", () => {
-  it.each(["/", "/about", "/faq", "/reviews", "/how-to", "/features", "/how-it-works"])(
+  it.each(["/", "/about", "/faq", "/reviews", "/how-to", "/features", "/how-it-works", "/privacy", "/terms"])(
     "treats the marketing page %s as public",
     (path) => {
       expect(routeAccess(path)).toBe("public");

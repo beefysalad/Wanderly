@@ -1,18 +1,25 @@
-import { SiteShell } from "../../shared/Site/SiteShell";
-import { FeatureCards } from "./FeatureCards";
-import { FinalCta } from "./FinalCta";
+import { SitePage } from "../../shared/Site/SitePage";
+import { ClosingSection } from "./ClosingSection";
+import { CodeSection } from "./CodeSection";
+import { CostsSection } from "./CostsSection";
+import { DaysSection } from "./DaysSection";
 import { Hero } from "./Hero";
-import { LandingFooter } from "./LandingFooter";
+import { LandingMotion } from "./LandingMotion";
+import { ProblemSection } from "./ProblemSection";
 import { PromiseSection } from "./PromiseSection";
 
 const LandingPage = () => {
   return (
-    <SiteShell roomyNav footer={<LandingFooter />}>
+    <SitePage>
       <Hero />
-      <FeatureCards />
+      <ProblemSection />
+      <DaysSection />
+      <CostsSection />
+      <CodeSection />
       <PromiseSection />
-      <FinalCta />
-    </SiteShell>
+      <ClosingSection />
+      <LandingMotion />
+    </SitePage>
   );
 };
 

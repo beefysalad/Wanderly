@@ -1,18 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { UpdatePasswordBody, UpdateProfileBody } from "@/src/app/api/profile/schemas";
 import api from "@/src/lib/axios";
 import { queryKeys } from "./queryKeys";
-
-interface UpdateProfileRequest {
-  name?: string;
-  photoURL?: string;
-  bio?: string;
-  travelStyle?: string;
-}
-
-interface UpdatePasswordRequest {
-  currentPassword: string;
-  newPassword: string;
-}
 
 interface ProfileResponse {
   message: string;
@@ -27,12 +16,12 @@ interface ProfileResponse {
 }
 
 /**
- * Mutation hook to update user profile (name and photo)
+ * Mutation hook to update the user's profile, onboarding answers or last seen "What's new"
  */
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
 
-  return useMutation<ProfileResponse, Error, UpdateProfileRequest>({
+  return useMutation<ProfileResponse, Error, UpdateProfileBody>({
     mutationFn: async (data) => {
       const response = await api.patch<ProfileResponse>("/profile", data);
       return response.data;
@@ -50,7 +39,7 @@ export function useUpdateProfile() {
  * Mutation hook to update user password
  */
 export function useUpdatePassword() {
-  return useMutation<void, Error, UpdatePasswordRequest>({
+  return useMutation<void, Error, UpdatePasswordBody>({
     mutationFn: async (data) => {
       await api.patch("/profile/password", data);
     },

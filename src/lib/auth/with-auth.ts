@@ -34,12 +34,12 @@ function authErrorResponse(error: unknown): NextResponse {
       : "";
 
   if (code === "auth/id-token-revoked" || code === "auth/user-disabled") {
-    return NextResponse.json({ message: "Token has been revoked" }, { status: 401 });
+    return NextResponse.json({ error: "Token has been revoked" }, { status: 401 });
   }
   if (code === "auth/id-token-expired" || (error instanceof Error && /token/i.test(error.message))) {
-    return NextResponse.json({ message: "Invalid or expired token" }, { status: 401 });
+    return NextResponse.json({ error: "Invalid or expired token" }, { status: 401 });
   }
-  return NextResponse.json({ message: "Authentication failed" }, { status: 401 });
+  return NextResponse.json({ error: "Authentication failed" }, { status: 401 });
 }
 
 /**
@@ -62,18 +62,18 @@ export function withAuth<
   ): Promise<NextResponse> => {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const token = authHeader.split("Bearer ")[1];
     if (!token) {
-      return NextResponse.json({ message: "No token provided" }, { status: 401 });
+      return NextResponse.json({ error: "No token provided" }, { status: 401 });
     }
 
     if (!userAuth) {
       logger.error("Firebase Admin not initialized");
       return NextResponse.json(
-        { message: "Authentication service unavailable" },
+        { error: "Authentication service unavailable" },
         { status: 503 },
       );
     }
@@ -116,6 +116,8 @@ export interface OptionalAuthContext extends AuthContext {
   isGuest: boolean;
   /** Set only for guests: the group their verified token was issued for. */
   guestGroupId?: string;
+  /** Set only for guests: when their token expires, in epoch seconds. */
+  guestExpiresAt?: number;
 }
 
 /**
@@ -170,18 +172,19 @@ export function withOptionalAuth<
     if (guestToken) {
       const verified = verifyGuestToken(guestToken);
       if (!verified) {
-        return NextResponse.json({ message: "Invalid or expired guest token" }, { status: 401 });
+        return NextResponse.json({ error: "Invalid or expired guest token" }, { status: 401 });
       }
       return run({
         uid: "guest",
         isGuest: true,
         guestGroupId: verified.groupId,
+        guestExpiresAt: verified.expiresAt,
         decodedToken: {} as DecodedIdToken,
       });
     }
 
     return NextResponse.json(
-      { message: "Unauthorized - authentication or a guest token is required" },
+      { error: "Unauthorized - authentication or a guest token is required" },
       { status: 401 },
     );
   };

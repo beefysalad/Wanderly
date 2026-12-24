@@ -1,98 +1,71 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useGroupAsGuest } from "@/src/hooks/useGroups";
-import { useSocketGroupUpdates } from "@/src/hooks/useSocketGroupUpdates";
-import type { Activity, Trip } from "@/src/shared/types";
+import { useGroupUpdates } from "@/src/hooks/useGroupUpdates";
+import type { Trip } from "@/src/shared/types";
 import { GuestShell } from "../../shared/AppShell/GuestShell";
 import LoadingState from "../../shared/LoadingState";
 import { StateMessage } from "../../shared/StateMessage";
 import { blockingQuery } from "../../shared/StateMessage/loadError";
 import { TripHero } from "../Trip/components/TripHero";
-import { TripTabContent } from "../Trip/components/TripTabContent";
+import { TripPanel } from "../Trip/components/TripPanel";
 import { TripTabs } from "../Trip/components/TripTabs";
-import { parseTabParam, type TabType } from "../Trip/tripTabs";
+import { GUEST_TABS } from "../Trip/tripTabs";
+import { useTripTab } from "../Trip/useTripTab";
 
-interface IGuestTripComponent {
-  tripId: string;
-  groupId: string;
-}
-
-const GUEST_TABS: TabType[] = ["daily", "schedule", "calendar", "expenses"];
-
-const GuestTripComponent = ({ groupId, tripId }: IGuestTripComponent) => {
+const GuestTripComponent = ({ groupId, tripId }: { tripId: string; groupId: string }) => {
   const router = useRouter();
   const groupQuery = useGroupAsGuest(groupId);
-  const { data: group, isLoading: loading } = groupQuery;
+  const { data: group, isLoading } = groupQuery;
   const trip = group?.trips?.find((t: Trip) => t.id === tripId) || null;
-  const searchParams = useSearchParams();
-  const [activeTab, setActiveTab] = useState<TabType>(() => {
-    const tab = parseTabParam(searchParams.get("tab"));
-    return tab && GUEST_TABS.includes(tab) ? tab : "daily";
-  });
+  const { activeTab, direction, changeTab } = useTripTab(GUEST_TABS);
   const [dayIndex, setDayIndex] = useState(0);
 
-  // Enable real-time updates for this group via Socket.IO
-  useSocketGroupUpdates(groupId);
+  useGroupUpdates(groupId);
 
-  const back = { href: `/guest/group/${groupId}`, crumb: `${group?.name ?? "Group"} · Trips` };
-
-  if (loading) {
-    return (
-      <GuestShell group={group} back={back}>
-        <LoadingState className='py-24' />
-      </GuestShell>
-    );
-  }
-
+  const back = { href: `/guest/group/${groupId}`, crumb: trip?.name ?? "Trip" };
   const failed = blockingQuery(groupQuery);
-  if (failed) {
+
+  if (isLoading || failed || !trip || !group) {
     return (
       <GuestShell group={group} back={back}>
-        <StateMessage variant='error' query={failed} what='this trip' signInHref='/guest/join' />
+        {isLoading ? (
+          <LoadingState />
+        ) : failed ? (
+          <StateMessage variant='error' query={failed} what='this trip' signInHref='/guest/join' />
+        ) : (
+          <StateMessage
+            title="We can't find this trip"
+            body='It may have been deleted.'
+            actionLabel='Back to the group'
+            onAction={() => router.push(`/guest/group/${groupId}`)}
+          />
+        )}
       </GuestShell>
     );
   }
-
-  if (!trip || !group) {
-    return (
-      <GuestShell group={group} back={back}>
-        <StateMessage
-          title='Trip not found'
-          body="This trip doesn't exist or has been removed."
-          actionLabel='Back to the group'
-          onAction={() => router.push(`/guest/group/${groupId}`)}
-        />
-      </GuestShell>
-    );
-  }
-
-  const handleViewActivity = (activity: Activity) => {
-    router.push(`/guest/group/${groupId}/trip/${tripId}/activities/${activity.id}`);
-  };
 
   return (
-    <GuestShell group={group} back={back}>
-      <div className='flex flex-col gap-[18px]'>
-        <TripHero trip={trip} group={group} />
-        <TripTabs activeTab={activeTab} onChange={setActiveTab} tabs={GUEST_TABS} />
-        <TripTabContent
-          activeTab={activeTab}
-          groupId={groupId}
-          tripId={tripId}
-          startDate={new Date(trip.startDate)}
-          endDate={new Date(trip.endDate)}
-          activities={trip.activities || []}
-          dayIndex={dayIndex}
-          onPickDay={(day) => {
-            setDayIndex(day);
-            setActiveTab("daily");
-          }}
-          handleViewActivity={handleViewActivity}
-          guest
-        />
-      </div>
+    <GuestShell
+      group={group}
+      back={back}
+      hero={<TripHero trip={trip} group={group} />}
+      below={<TripTabs tabs={GUEST_TABS} activeTab={activeTab} onChange={changeTab} />}
+    >
+      <TripPanel
+        group={group}
+        trip={trip}
+        activeTab={activeTab}
+        direction={direction}
+        dayIndex={dayIndex}
+        onPickDay={(day) => {
+          setDayIndex(day);
+          changeTab("daily");
+        }}
+        guest
+      />
     </GuestShell>
   );
 };

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { logger } from "./logger";
 
 const GUEST_SESSION_KEY = "wanderly_guest_session";
 
@@ -44,7 +45,7 @@ export function getGuestSession(): GuestSession | null {
     const session = JSON.parse(stored) as GuestSession;
     return session;
   } catch (error) {
-    console.error("Failed to parse guest session:", error);
+    logger.error("Failed to parse guest session", error);
     return null;
   }
 }
@@ -77,6 +78,8 @@ export async function refreshGuestToken(): Promise<string | null> {
   try {
     const { data } = await axios.post("/api/groups/validate-code", { code: session.groupCode });
     if (!data?.guestToken) return null;
+    // They may have opened another group, or cleared the session, in the meantime.
+    if (getGuestSession()?.groupCode !== session.groupCode) return null;
     localStorage.setItem(
       GUEST_SESSION_KEY,
       JSON.stringify({ ...session, guestToken: data.guestToken }),

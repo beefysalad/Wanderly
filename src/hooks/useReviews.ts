@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { PostReviewBody } from "@/src/app/api/reviews/schemas";
 import api from "@/src/lib/axios";
 import type { Review } from "@/src/shared/types";
 import { queryKeys } from "./queryKeys";
@@ -13,13 +14,6 @@ interface ReviewsResponse {
 
 interface ReviewResponse {
   review: Review;
-}
-
-interface CreateReviewRequest {
-  rating: number;
-  comment: string;
-  name?: string;
-  email?: string;
 }
 
 /**
@@ -54,7 +48,7 @@ export function useReviews(
 export function useCreateReview() {
   const queryClient = useQueryClient();
 
-  return useMutation<ReviewResponse, Error, CreateReviewRequest>({
+  return useMutation<ReviewResponse, Error, PostReviewBody>({
     mutationFn: async (data) => {
       const response = await api.post<ReviewResponse>("/reviews", data);
       return response.data;

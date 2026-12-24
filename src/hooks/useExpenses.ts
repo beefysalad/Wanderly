@@ -80,7 +80,7 @@ export function useCreateExpense(tripId: string, groupId: string) {
       queryClient.invalidateQueries({ queryKey: queryKeys.expenses.trip(tripId) });
       // Also invalidate group query to ensure consistency
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.detail(groupId) });
-      // Toast will be shown via Socket.IO event to avoid duplicates
+      // The other members get their toast from the live update
     },
   });
 }
@@ -108,7 +108,7 @@ export function useUpdateExpense(
       queryClient.invalidateQueries({ queryKey: queryKeys.expenses.trip(tripId) });
       // Also invalidate group query to ensure consistency
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.detail(groupId) });
-      // Toast will be shown via Socket.IO event to avoid duplicates
+      // The other members get their toast from the live update
     },
   });
 }
@@ -134,7 +134,7 @@ export function useDeleteExpense(
       queryClient.invalidateQueries({ queryKey: queryKeys.paymentLogs.trip(tripId) });
       // Also invalidate group query to ensure consistency
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.detail(groupId) });
-      // Toast will be shown via Socket.IO event to avoid duplicates
+      // The other members get their toast from the live update
     },
   });
 }

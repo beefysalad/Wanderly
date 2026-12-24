@@ -1,24 +1,20 @@
 import { imageUrlSchema } from "@/src/lib/utils/imageUrl";
 import { z } from "zod";
 
+/** Every field is optional and unknown ones are ignored; `null` clears a nullable field. */
 export const updateProfileSchema = z
   .object({
-    name: z.string().min(1).max(200).optional(),
+    name: z.string().trim().min(1, "Name cannot be empty").max(200).optional(),
     photoURL: imageUrlSchema.optional(),
-    bio: z.string().max(500).optional(),
-    travelStyle: z.string().max(50).optional(),
+    bio: z.string().max(2000).nullish(),
+    travelStyle: z.string().max(200).nullish(),
+    lastSeenWhatsNew: z.string().nullish(),
+    hasCompletedOnboarding: z.boolean().optional(),
+    referralSource: z.string().max(200).nullish(),
   })
-  .refine(
-    (data) =>
-      data.name !== undefined ||
-      data.photoURL !== undefined ||
-      data.bio !== undefined ||
-      data.travelStyle !== undefined,
-    {
-      message:
-        "At least one field (name, photoURL, bio, or travelStyle) must be provided",
-    },
-  );
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: "At least one profile field must be provided",
+  });
 
 export type UpdateProfileBody = z.infer<typeof updateProfileSchema>;
 

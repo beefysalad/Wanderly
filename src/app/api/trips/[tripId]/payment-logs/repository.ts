@@ -1,4 +1,5 @@
 import prisma from "@/src/lib/prisma";
+import { isUniqueConstraintError } from "@/src/lib/prisma-errors";
 import { Prisma, type PaymentMethod } from "@prisma/client";
 
 const PAYMENT_LOG_INCLUDE = {
@@ -31,10 +32,6 @@ export interface CreatePaymentLogRow {
   paymentMethod: PaymentMethod | null;
 }
 
-function isUniqueConstraintViolation(err: unknown): boolean {
-  return typeof err === "object" && err !== null && (err as { code?: unknown }).code === "P2002";
-}
-
 /** Creates the log for a member's share, or returns null if that share already has one. */
 export async function createPaymentLogRow(data: CreatePaymentLogRow) {
   try {
@@ -43,7 +40,7 @@ export async function createPaymentLogRow(data: CreatePaymentLogRow) {
       include: PAYMENT_LOG_INCLUDE,
     });
   } catch (err) {
-    if (isUniqueConstraintViolation(err)) return null;
+    if (isUniqueConstraintError(err)) return null;
     throw err;
   }
 }

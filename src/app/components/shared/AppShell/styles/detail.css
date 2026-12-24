@@ -1,0 +1,194 @@
+/* Activity and expense pages. */
+:where(.app) .slab {
+    position: relative;
+    background: var(--c);
+    height: clamp(300px,46svh,460px);
+    overflow: hidden;
+    border-radius: 0 0 34px 34px
+}
+
+:where(.app) .slab[data-ink=d] {
+    color: var(--ink)
+}
+
+:where(.app) .slab.k-amber {
+    background: var(--amber)
+}
+
+:where(.app) .mega {
+    position: absolute;
+    right: -6%;
+    top: -4%;
+    opacity: .17;
+    transform: rotate(-10deg)
+}
+
+:where(.app) .mega .ic {
+    width: min(74vw,440px);
+    height: min(74vw,440px);
+    stroke-width: 1.5
+}
+
+:where(.app) .slab .big {
+    font-variant-numeric: tabular-nums
+}
+
+:where(.app) .slab .big:not(.md) {
+    font-size: clamp(62px,17vw,170px)
+}
+
+:where(.app) .tm {
+    font-size: 20px;
+    font-weight: 600
+}
+
+:where(.app) .slab+.body {
+    padding-top: 14px
+}
+
+:where(.app) .top:has(+.slab):not(.on) .rnd {
+    color: var(--paper)
+}
+
+:where(.app) .route {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 14px;
+    align-items: center;
+    background: var(--deep);
+    border-radius: 26px;
+    padding: 20px;
+    margin-bottom: 10px
+}
+
+:where(.app) .route small {
+    color: var(--mute);
+    font-size: 14px
+}
+
+:where(.app) .route b {
+    display: block;
+    font: 700 clamp(21px,6vw,38px)/1.05 var(--disp);
+    letter-spacing: -.03em
+}
+
+:where(.app) .route div:last-child {
+    text-align: end
+}
+
+:where(.app) .rl {
+    height: 3px;
+    background: repeating-linear-gradient(90deg,#64748b 0 7px,#0000 7px 14px);
+    position: relative
+}
+
+:where(.app) .rl i {
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    margin-left: -20px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--amber);
+    color: var(--ink);
+    animation: app-ride 1.6s var(--ease) .25s both
+}
+
+:where(.app) .dock {
+    position: fixed;
+    z-index: 35;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 26px var(--gut) calc(16px + env(safe-area-inset-bottom,0px));
+    background: linear-gradient(0deg,var(--navy) 66%,#02061700);
+    display: flex;
+    gap: 10px
+}
+
+:where(.app) .dock .btn {
+    flex: 1
+}
+
+:where(.app) .dock.in {
+    position: sticky;
+    margin: 8px calc(var(--gut)*-1) -120px;
+    padding-bottom: 20px
+}
+
+:where(.app) .dock .btn.line {
+    flex: .6;
+    background: var(--navy)
+}
+
+:where(.app) .xgrid {
+    display: grid;
+    gap: 24px
+}
+
+:where(.app) .cover {
+    margin-bottom: 16px
+}
+
+:where(.app) .cover b {
+    font: 700 24px var(--disp)
+}
+
+:where(.app) .stamp {
+    font-weight: 700;
+    font-size: 14px;
+    padding: 6px 13px;
+    border-radius: 99px;
+    background: var(--up)
+}
+
+:where(.app) .st-paid {
+    background: var(--amber);
+    color: var(--ink)
+}
+
+:where(.app) .st-confirmed {
+    background: #34d399;
+    color: #022c1d
+}
+
+:where(.app) .st-pending {
+    background: #fde68a;
+    color: var(--ink)
+}
+
+:where(.app) .st-rejected {
+    background: #f87171;
+    color: #220505
+}
+
+:where(.app) .pop {
+    animation: app-stamp .7s var(--ease)
+}
+
+:where(.app) .sharebox {
+    background: var(--paper);
+    color: var(--navy);
+    border-radius: 26px;
+    padding: 20px;
+    display: grid;
+    gap: 4px
+}
+
+:where(.app) .sharebox b {
+    font: 700 46px/1 var(--disp);
+    letter-spacing: -.045em
+}
+
+:where(.app) .paywith {
+    margin-top: 18px;
+    display: grid;
+    gap: 10px
+}
+
+:where(.app) .paywith .erow {
+    flex-wrap: wrap
+}

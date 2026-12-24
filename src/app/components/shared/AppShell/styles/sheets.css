@@ -1,0 +1,107 @@
+/* Bottom sheets. */
+:where(.app) .sheet {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0 auto;
+    width: min(560px,100%);
+    max-width: none;
+    max-height: 88svh;
+    border: 0;
+    padding: 0 20px calc(26px + env(safe-area-inset-bottom,0px));
+    border-radius: 32px 32px 0 0;
+    background: #111c33;
+    color: var(--paper);
+    overflow: auto;
+    overscroll-behavior: contain
+}
+
+:where(.app) .sheet::backdrop {
+    background: #020617b8
+}
+
+:where(.app) .sheet h2 {
+    margin-bottom: 14px
+}
+
+:where(.app) .knob {
+    height: 34px;
+    display: grid;
+    place-items: center;
+    touch-action: none;
+    cursor: grab;
+    position: sticky;
+    top: 0;
+    background: #111c33;
+    z-index: 2
+}
+
+:where(.app) .knob i {
+    width: 44px;
+    height: 5px;
+    border-radius: 9px;
+    background: #64748b
+}
+
+:where(.app) .mi {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    font-weight: 600;
+    font-size: 17px
+}
+
+:where(.app) .mi span:nth-child(2) {
+    flex: 1
+}
+
+:where(.app) .mi+.mi {
+    border-top: 1px solid #f8fafc17
+}
+
+:where(.app) .mi.bad {
+    color: #fca5a5
+}
+
+:where(.app) .adds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px
+}
+
+:where(.app) .adds .field {
+    min-height: 136px
+}
+
+:where(.app) .adds .ic {
+    position: absolute;
+    right: 16px;
+    top: 16px;
+    width: 28px;
+    height: 28px
+}
+
+:where(.app) .adds .field b {
+    margin-top: auto
+}
+
+:where(.app) .sheet form {
+    display: grid;
+    gap: 18px
+}
+
+:where(.app) .sheet .pic {
+    height: 180px;
+    border-radius: 24px;
+    margin-bottom: 18px
+}
+
+:where(.app) .sheet .vibes .pic {
+    height: 104px;
+    margin: 0
+}
+
+:where(.app) .sheet .lead {
+    margin-bottom: 16px
+}

@@ -1,94 +1,87 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { isAxiosError } from "axios";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { createReviewSchema, type CreateReviewBody } from "@/src/app/api/reviews/schemas";
 import { useCreateReview } from "@/src/hooks/useReviews";
-import { reviewsSchema, type TReviewsSchema } from "./reviewsZod";
+import { cn } from "@/src/lib/utils";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
+import { Turnstile } from "../../shared/Turnstile";
+import { useTurnstile } from "../../shared/Turnstile/useTurnstile";
 
-const LABEL = "font-mono text-[10px] uppercase tracking-[.16em] text-[#94a3b8]";
-const FIELD =
-  "w-full rounded-xl border border-white/[.1] bg-[rgba(2,6,23,.6)] px-[15px] py-[13px] text-[15px] text-[#f8fafc] transition-[border-color,box-shadow] duration-[180ms] placeholder:text-[#475569] focus:border-[rgba(251,191,36,.55)] focus:outline-none focus:shadow-[0_0_0_3px_rgba(251,191,36,.12)]";
-
-/** "Used it for a trip? Say so." — posts a real review. */
-export function ReviewForm() {
+/** Posts a real review. */
+export function ReviewForm({ onPosted }: { onPosted: () => void }) {
   const createReview = useCreateReview();
-  const [sent, setSent] = useState(false);
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
+  const { token, renew, widget } = useTurnstile();
 
-  const form = useForm<TReviewsSchema>({
-    resolver: zodResolver(reviewsSchema),
+  const form = useForm<CreateReviewBody>({
+    resolver: zodResolver(createReviewSchema),
     defaultValues: { rating: 0, name: "", comment: "", email: "" },
   });
   const rating = form.watch("rating");
   const errors = form.formState.errors;
 
-  const onSubmit = async (values: TReviewsSchema) => {
-    setServerError(null);
+  const onSubmit = async (values: CreateReviewBody) => {
+    if (!token) return;
+    setMessage("");
     try {
-      await createReview.mutateAsync({ rating: values.rating, comment: values.comment, name: values.name || undefined });
+      await createReview.mutateAsync({
+        rating: values.rating,
+        comment: values.comment,
+        name: values.name || undefined,
+        turnstileToken: token,
+      });
       form.reset();
-      setSent(true);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
-      setServerError(
-        err?.response?.status === 429
+      setMessage("Thanks, it's posted.");
+      onPosted();
+    } catch (err) {
+      setMessage(
+        isAxiosError(err) && err.response?.status === 429
           ? "You've submitted too many reviews. Please try again later."
-          : err?.response?.data?.error || "Failed to submit review. Please try again.",
+          : apiErrorMessage(err, "Failed to submit review. Please try again."),
       );
+    } finally {
+      renew();
     }
   };
 
-  const label = createReview.isPending ? "Posting…" : sent ? "Thanks — sent" : "Post review";
-
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className='flex flex-col gap-[14px]'>
-      <div className='flex items-center gap-3'>
-        <span className={LABEL}>Rating</span>
-        <div className='flex gap-1'>
-          {[1, 2, 3, 4, 5].map((star) => (
-            <button
-              key={star}
-              type='button'
-              aria-label={`${star} ${star === 1 ? "star" : "stars"}`}
-              onClick={() => {
-                form.setValue("rating", star, { shouldValidate: true });
-                setSent(false);
-              }}
-              className={`cursor-pointer p-[2px] text-2xl leading-none ${rating >= star ? "text-[#fbbf24]" : "text-[#334155]"}`}
-            >
-              ★
-            </button>
-          ))}
-        </div>
-      </div>
-      {errors.rating ? <p className='text-[13px] text-[#f87171]'>{errors.rating.message}</p> : null}
-
-      <label className='flex flex-col gap-[7px]'>
-        <span className={LABEL}>Your name</span>
-        <input {...form.register("name")} type='text' placeholder='Maya J.' className={FIELD} />
+    <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+      <fieldset aria-label='Rating'>
+        {[1, 2, 3, 4, 5].map((star) => (
+          <button
+            key={star}
+            type='button'
+            className={cn(rating >= star && "lit")}
+            aria-pressed={rating === star}
+            aria-label={`${star} ${star === 1 ? "star" : "stars"}`}
+            onClick={() => {
+              form.setValue("rating", star, { shouldValidate: true });
+              setMessage("");
+            }}
+          >
+            ★
+          </button>
+        ))}
+      </fieldset>
+      {errors.rating ? <p className='err'>{errors.rating.message}</p> : null}
+      <label>
+        Your name
+        <input {...form.register("name")} type='text' autoComplete='name' placeholder='Maya J.' />
       </label>
-
-      <label className='flex flex-col gap-[7px]'>
-        <span className={LABEL}>Your review</span>
-        <textarea
-          {...form.register("comment")}
-          rows={4}
-          placeholder="What worked, what didn't."
-          className={`${FIELD} resize-y leading-[1.6]`}
-        />
-        {errors.comment ? <span className='text-[13px] text-[#f87171]'>{errors.comment.message}</span> : null}
+      <label>
+        Your review
+        <textarea {...form.register("comment")} placeholder="What worked, what didn't." />
+        {errors.comment ? <span className='err'>{errors.comment.message}</span> : null}
       </label>
-
-      {serverError ? <p className='text-[13px] text-[#f87171]'>{serverError}</p> : null}
-
-      <button
-        type='submit'
-        disabled={createReview.isPending}
-        className='flex w-full cursor-pointer items-center justify-center gap-[10px] rounded-xl bg-[linear-gradient(100deg,#fbbf24,#f97316)] p-4 text-base font-extrabold text-[#160c02] shadow-[0_18px_40px_-18px_rgba(251,146,60,.9)] disabled:cursor-not-allowed disabled:opacity-60'
-      >
-        {label}
+      <Turnstile action='review' {...widget} />
+      <button type='submit' className='btn' disabled={createReview.isPending || !token}>
+        {createReview.isPending ? "Posting…" : "Post review"}
       </button>
+      <p aria-live='polite'>{message}</p>
     </form>
   );
 }

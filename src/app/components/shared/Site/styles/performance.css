@@ -1,0 +1,50 @@
+/*
+ * What the page may spend. Only sections on or near the screen ([data-live]) animate and get their own
+ * GPU layers; devices that can't keep up get the same design without blurs and idle motion ([data-lite],
+ * set by engine/deviceFit.ts).
+ */
+.site {
+  & [data-live] .drift, & [data-live] .bob {
+    animation-play-state: running;
+  }
+
+  & [data-live] .scene > div, & [data-live] .pic > div, & [data-live] .art > div, & [data-live] .track,
+  & [data-live] .card, & [data-live] .ticket {
+    will-change: transform;
+  }
+
+  /* The boat's rocking redraws its picture, which phones can do without. */
+  @media (hover: none) {
+    & .bob {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 860px) {
+    & header.small {
+      backdrop-filter: none;
+      background: #0f172af2;
+    }
+  }
+
+  &[data-lite] {
+    & .drift, & .bob {
+      animation: none;
+    }
+
+    & header.small {
+      backdrop-filter: none;
+      background: #0f172af2;
+    }
+
+    & [data-in="blur"], & .foot > *, & .ph .lead, & .ph .find, & .forms form > * {
+      filter: none !important;
+    }
+  }
+
+  &[data-lite="software"] {
+    & .scene > div, & .pic > div, & .art > div, & .track, & .card, & .ticket {
+      will-change: auto !important;
+    }
+  }
+}

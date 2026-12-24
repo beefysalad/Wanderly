@@ -4,7 +4,9 @@ import { ConflictError, NotFoundError, ValidationError } from "@/src/lib/errors"
 
 const mockVerifyTripAccess = vi.fn();
 const mockVerifyGuestTripAccess = vi.fn();
+const mockIsPublicDemoTrip = vi.fn();
 vi.mock("../../access", () => ({
+  isPublicDemoTrip: (...a: unknown[]) => mockIsPublicDemoTrip(...a),
   verifyTripAccess: (...a: unknown[]) => mockVerifyTripAccess(...a),
   verifyGuestTripAccess: (...a: unknown[]) => mockVerifyGuestTripAccess(...a),
 }));
@@ -28,6 +30,9 @@ vi.mock("../../../notifications/services", () => ({
   createNotificationService: (...a: unknown[]) => mockNotify(...a),
 }));
 
+const mockPublish = vi.fn();
+vi.mock("../../../realtime/publish", () => ({ publishToGroup: (...a: unknown[]) => mockPublish(...a) }));
+
 vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
 const { createPaymentLogService, listPaymentLogsForGuestService, listPaymentLogsService } =
@@ -44,6 +49,7 @@ const log = {
 beforeEach(() => {
   vi.clearAllMocks();
   mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" }, user: { id: "u1" } });
+  mockIsPublicDemoTrip.mockResolvedValue(false);
   mockFindExpense.mockResolvedValue({ id: "e1", tripId: "t1", paymentMethod: "gcash" });
   mockFindUserId.mockImplementation(async (email: string) => ({ id: `id-${email}` }));
   mockCreateRow.mockResolvedValue(log);
@@ -56,6 +62,14 @@ describe("list services", () => {
 
     expect(await listPaymentLogsService(token, "t1")).toEqual([{ id: "l" }]);
     expect(mockVerifyTripAccess).toHaveBeenCalledWith(token, "t1");
+  });
+
+  it("member list skips the membership check for the public demo trip", async () => {
+    mockIsPublicDemoTrip.mockResolvedValue(true);
+    mockList.mockResolvedValue([{ id: "l" }]);
+
+    expect(await listPaymentLogsService(token, "t1")).toEqual([{ id: "l" }]);
+    expect(mockVerifyTripAccess).not.toHaveBeenCalled();
   });
 
   it("guest list re-verifies the group code against the trip", async () => {
@@ -107,6 +121,13 @@ describe("createPaymentLogService", () => {
       "id-b@x.com",
       expect.objectContaining({ message: "Alice paid you ₱50.00 for Dinner", relatedGroupId: "g1" }),
     );
+    expect(mockPublish).toHaveBeenCalledWith({
+      type: "expense:updated",
+      groupId: "g1",
+      tripId: "t1",
+      itemId: "e1",
+      actorId: "u1",
+    });
   });
 
   it("still returns the log when the notification fails", async () => {
@@ -120,5 +141,6 @@ describe("createPaymentLogService", () => {
 
     await expect(createPaymentLogService(token, "t1", body)).rejects.toThrow(ConflictError);
     expect(mockNotify).not.toHaveBeenCalled();
+    expect(mockPublish).not.toHaveBeenCalled();
   });
 });
