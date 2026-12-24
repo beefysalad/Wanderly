@@ -10,17 +10,7 @@ import {
   updateUserFromFirebase,
   type FirebaseProfile,
 } from "./repository";
-import { DEMO_OWNER_EMAIL } from "../groups/demoTrip";
-
-// Shared across every account seeded before this feature was removed (see issue #237). Kept as a
-// guard until scripts/cleanup-legacy-seeded-data.ts has actually been run against production and
-// these rows no longer exist; safe to delete this check afterward.
-const LEGACY_SEEDED_EMAILS = new Set([
-  "eleven.dummy@example.com",
-  "mike.dummy@example.com",
-  "steve.dummy@example.com",
-  DEMO_OWNER_EMAIL,
-]);
+import { isReservedEmail } from "./reservedEmails";
 
 /**
  * Returns the database user for a Firebase token, creating or refreshing it from Firebase when
@@ -29,6 +19,9 @@ const LEGACY_SEEDED_EMAILS = new Set([
  * Rows are matched by Firebase uid. An existing row is attached to a different Firebase account
  * through its email only when Firebase has verified that the caller owns that email; otherwise
  * anyone could register an unverified account with someone else's email and take over their row.
+ *
+ * An unverified account with no row is refused: sign-up creates the row itself after the bot check
+ * (auth/register), so such an account was made by calling Firebase directly.
  */
 export async function syncUserToDatabaseService(
   token: DecodedIdToken,
@@ -70,12 +63,18 @@ export async function syncUserToDatabaseService(
 }
 
 async function createOrLinkUser(firebaseId: string, profile: FirebaseProfile, emailVerified: boolean) {
-  if (LEGACY_SEEDED_EMAILS.has(profile.email.toLowerCase())) {
+  if (isReservedEmail(profile.email)) {
     throw new ForbiddenError("This email address can't be used");
   }
 
   const emailOwner = await findUserByEmail(profile.email);
   if (!emailOwner) {
+    if (!emailVerified) {
+      logger.warn("Refused an unverified Firebase account that didn't come through sign-up", { firebaseId });
+      throw new ForbiddenError(
+        "We couldn't confirm this email address. Log out, choose Forgot on the login page, then use the emailed link.",
+      );
+    }
     try {
       return await createUserFromFirebase(firebaseId, profile);
     } catch (error) {

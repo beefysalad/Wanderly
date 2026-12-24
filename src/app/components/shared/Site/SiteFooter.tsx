@@ -1,4 +1,4 @@
-import { FOOTER_EXPLORE, FOOTER_START } from "./nav";
+import { FOOTER_EXPLORE, FOOTER_LEGAL, FOOTER_START } from "./nav";
 import { SiteLink } from "./SiteLink";
 import { SiteLogo } from "./SiteLogo";
 
@@ -21,7 +21,14 @@ export function SiteFooter() {
             </div>
           ))}
         </div>
-        <small>© 2026 Wanderly</small>
+        <div className='legal-row'>
+          <small>© 2026 Wanderly</small>
+          {FOOTER_LEGAL.map((link) => (
+            <SiteLink key={link.href} href={link.href}>
+              {link.label}
+            </SiteLink>
+          ))}
+        </div>
       </div>
     </footer>
   );

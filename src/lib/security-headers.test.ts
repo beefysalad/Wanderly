@@ -30,6 +30,13 @@ describe("securityHeaders", () => {
     expect(csp).toContain("object-src 'none'");
   });
 
+  it("allows the Turnstile script and its frame", () => {
+    const csp = byKey(securityHeaders())["Content-Security-Policy-Report-Only"];
+
+    expect(csp).toMatch(/script-src [^;]*https:\/\/challenges\.cloudflare\.com/);
+    expect(csp).toMatch(/frame-src [^;]*https:\/\/challenges\.cloudflare\.com/);
+  });
+
   it("reports violations to the CSP report endpoint", () => {
     const csp = byKey(securityHeaders())["Content-Security-Policy-Report-Only"];
 
