@@ -1,3 +1,4 @@
+import { sendWelcomeEmail } from "@/src/lib/email/welcome";
 import { userAuth } from "@/src/lib/firebase-admin";
 import { AppError, ConflictError, ForbiddenError, ValidationError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
@@ -43,6 +44,7 @@ export async function registerService({ name, email, password }: Omit<RegisterBo
       disabled: false,
     });
     logger.info("User registered", { userId: user.id });
+    sendWelcomeEmail(user);
     return user;
   } catch (error) {
     // Without a row the account is unusable and its email taken, so undo it and let them try again.

@@ -1,13 +1,16 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
+import { isAxiosError } from "axios";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useForgotPassword } from "@/src/hooks/useForgotPassword";
 import { auth } from "@/src/lib/firebase";
 import { logger } from "@/src/lib/logger";
 import { cn } from "@/src/lib/utils";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { errorCode } from "@/src/lib/utils/errorCode";
 import { stagger } from "../Site/stagger";
 import { signInSchema, type TSignInSchema } from "./authSchema";
@@ -40,6 +43,7 @@ export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignI
     defaultValues: { email: "", password: "" },
   });
   const errors = form.formState.errors;
+  const forgotPassword = useForgotPassword();
   const google = useGoogleSignIn(onAuthSuccess, setError);
 
   const onSubmit = async (values: TSignInSchema) => {
@@ -66,8 +70,12 @@ export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignI
       return;
     }
     try {
-      await sendPasswordResetEmail(auth, email);
+      await forgotPassword.mutateAsync(email);
     } catch (err) {
+      if (isAxiosError(err)) {
+        setError(apiErrorMessage(err, "Too many requests. Please try again later."));
+        return;
+      }
       // Deliberately not surfaced: the message below is the same whether or not the account exists.
       logger.error("Password reset failed", err);
     }
@@ -96,7 +104,7 @@ export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignI
         error={errors.password?.message}
         style={stagger(4)}
         action={
-          <button type='button' className='lnk' onClick={onForgotPassword}>
+          <button type='button' className='lnk' onClick={onForgotPassword} disabled={forgotPassword.isPending}>
             Forgot?
           </button>
         }

@@ -17,6 +17,9 @@ vi.mock("../../sync/repository", () => ({
 }));
 vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
+const mockWelcome = vi.fn();
+vi.mock("@/src/lib/email/welcome", () => ({ sendWelcomeEmail: (...a: unknown[]) => mockWelcome(...a) }));
+
 const { registerService } = await import("./services");
 
 const input = { name: "Maya", email: "Maya@X.com", password: "password1" };
@@ -25,13 +28,14 @@ beforeEach(() => {
   vi.resetAllMocks();
   mockFindByEmail.mockResolvedValue(null);
   mockCreateUser.mockResolvedValue({ uid: "f1", email: "maya@x.com" });
-  mockCreateRow.mockResolvedValue({ id: "u1" });
+  mockCreateRow.mockResolvedValue({ id: "u1", email: "maya@x.com", name: "Maya" });
   mockDeleteUser.mockResolvedValue(undefined);
 });
 
 describe("registerService", () => {
   it("creates the Firebase account and its row", async () => {
-    await expect(registerService(input)).resolves.toEqual({ id: "u1" });
+    await expect(registerService(input)).resolves.toMatchObject({ id: "u1" });
+    expect(mockWelcome).toHaveBeenCalledWith(expect.objectContaining({ email: "maya@x.com", name: "Maya" }));
 
     expect(mockCreateUser).toHaveBeenCalledWith({ email: "Maya@X.com", password: "password1", displayName: "Maya" });
     expect(mockCreateRow).toHaveBeenCalledWith("f1", {
@@ -71,5 +75,6 @@ describe("registerService", () => {
 
     await expect(registerService(input)).rejects.toThrow("db down");
     expect(mockDeleteUser).toHaveBeenCalledWith("f1");
+    expect(mockWelcome).not.toHaveBeenCalled();
   });
 });

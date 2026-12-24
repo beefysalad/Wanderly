@@ -23,6 +23,9 @@ vi.mock("./repository", () => ({
 
 vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
+const mockWelcome = vi.fn();
+vi.mock("@/src/lib/email/welcome", () => ({ sendWelcomeEmail: (...a: unknown[]) => mockWelcome(...a) }));
+
 const { syncUserToDatabaseService } = await import("./syncService");
 
 const token = { uid: "f1" } as DecodedIdToken;
@@ -41,6 +44,18 @@ beforeEach(() => {
 });
 
 describe("syncUserToDatabaseService", () => {
+  it("welcomes a brand new account, and nobody else", async () => {
+    mockFind.mockResolvedValue(null);
+    mockCreate.mockResolvedValue({ id: "u1" });
+    await syncUserToDatabaseService(token);
+    expect(mockWelcome).toHaveBeenCalledWith(expect.objectContaining({ email: "a@x.com", name: "Al" }));
+
+    mockWelcome.mockClear();
+    mockFind.mockResolvedValue({ id: "u1" });
+    await syncUserToDatabaseService(token, true);
+    expect(mockWelcome).not.toHaveBeenCalled();
+  });
+
   it("throws when Firebase admin isn't initialised", async () => {
     firebase.userAuth = null;
 

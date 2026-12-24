@@ -51,8 +51,8 @@ export function PrivacyPolicy() {
       <h2>How we use it</h2>
       <p>
         To run Wanderly: signing you in, showing your trips to your group, working out splits, sending in-app
-        notifications, stopping bots and fixing problems. We email you only about your account, such as a password reset
-        you asked for. We don&apos;t sell your information or show ads.
+        notifications, stopping bots and fixing problems. We email you only about your account: a welcome when you join and
+        a password reset when you ask for one. We don&apos;t sell your information or show ads.
       </p>
 
       <h2>Who can see your trips</h2>
@@ -70,7 +70,7 @@ export function PrivacyPolicy() {
       <p>These companies process data so that Wanderly can work. Some of them may store it outside your country.</p>
       <ul>
         <li>
-          <b>Google Firebase</b> for sign-in, account emails and usage analytics.
+          <b>Google Firebase</b> for sign-in and usage analytics, and as a backup for password reset emails.
         </li>
         <li>
           <b>Vercel</b> for hosting the app and counting page visits.
@@ -90,7 +90,12 @@ export function PrivacyPolicy() {
           details such as your IP address. It doesn&apos;t get names, amounts or payment details.
         </li>
         <li>
-          <b>Upstash</b> for limiting repeated requests, using your IP address or account ID.
+          <b>Resend</b> for sending account emails. It gets your email address and what the email says, including your
+          first name.
+        </li>
+        <li>
+          <b>Upstash</b> for limiting repeated requests, using your IP address, account ID or a scrambled form
+          of your email address.
         </li>
         <li>
           <b>Cloudflare Turnstile</b> for the bot check when you sign up or post a review. It looks at signals from your
