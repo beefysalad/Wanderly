@@ -2,22 +2,26 @@ import { describe, expect, it } from "vitest";
 import { wrapText } from "./canvasText";
 
 // Every character is one unit wide.
-const ctx = { measureText: (text: string) => ({ width: text.length }) } as CanvasRenderingContext2D;
+const measure = (text: string) => text.length;
 
 describe("wrapText", () => {
   it("breaks between words to fit the width", () => {
-    expect(wrapText(ctx, "one two three", 7)).toEqual(["one two", "three"]);
+    expect(wrapText(measure, "one two three", 7)).toEqual(["one two", "three"]);
   });
 
-  it("returns one empty line for blank text", () => {
-    expect(wrapText(ctx, "  ", 10)).toEqual([""]);
+  it("returns nothing for blank text", () => {
+    expect(wrapText(measure, "  ", 10)).toEqual([]);
   });
 
-  it("marks text cut off by the line limit", () => {
-    const lines = wrapText(ctx, "aaa bbb ccc ddd eee", 7, 2);
+  it("breaks a word that is too long by itself, such as a link", () => {
+    expect(wrapText(measure, "see abcdefghij ok", 4)).toEqual(["see", "abcd", "efgh", "ij", "ok"]);
+  });
 
-    expect(lines).toHaveLength(2);
-    expect(lines[1]).toMatch(/\.\.\.$/);
-    expect(lines.every((line) => line.length <= 7)).toBe(true);
+  it("marks text cut off by the line limit, within the width", () => {
+    expect(wrapText(measure, "aaa bbb ccc ddd eee", 7, 2)).toEqual(["aaa bbb", "ccc dd…"]);
+  });
+
+  it("leaves text that exactly fills the limit alone", () => {
+    expect(wrapText(measure, "aaa bbb ccc ddd", 7, 2)).toEqual(["aaa bbb", "ccc ddd"]);
   });
 });

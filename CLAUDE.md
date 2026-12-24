@@ -16,7 +16,7 @@ Single Next.js 15 App Router app (Node 22.12+), not a monorepo. No workspaces, n
 - `src/hooks/` — TanStack Query hooks (`useTrips`, `useExpenses`, ...). Imported as `@/src/hooks/...`.
 - `src/shared/types/` — shared TS types. Imported as `@/src/shared/types`.
 - `src/components/` — app-wide providers only (`auth-provider.tsx`, `realtime-provider.tsx`). Imported as `@/src/components/...`.
-- `src/lib/` — singletons and utilities: `prisma.ts`, `firebase.ts`, `firebase-admin.ts`, `axios.ts`, `logger.ts`, `rate-limit.ts`, `prisma-errors.ts`, `guest-session.ts`, `pending-invite.ts`, `app-info.ts`, `auth/with-auth.ts`, `auth/get-token.ts`; `utils.ts` holds only `cn()`. Small pure helpers go in `utils/<purpose>.ts` (`time.ts`, `redirect.ts`, `apiErrorMessage.ts`, `errorCode.ts`, ...), one purpose per file, and the schedule PNG/ICS exporters are in `export/`. Imported as `@/src/lib/...`.
+- `src/lib/` — singletons and utilities: `prisma.ts`, `firebase.ts`, `firebase-admin.ts`, `axios.ts`, `logger.ts`, `rate-limit.ts`, `prisma-errors.ts`, `guest-session.ts`, `pending-invite.ts`, `app-info.ts`, `auth/with-auth.ts`, `auth/get-token.ts`; `utils.ts` holds only `cn()`. Small pure helpers go in `utils/<purpose>.ts` (`time.ts`, `redirect.ts`, `apiErrorMessage.ts`, `errorCode.ts`, ...), one purpose per file, and the `.ics` exporter is in `export/` (the itinerary image is made in `pages/Trip/poster/`: plain text in `content.ts`, positions in `posterLayout.ts`, painting in `draw.ts`). Imported as `@/src/lib/...`.
 - `prisma/` — `schema.prisma` and migrations.
 - `scripts/` — one-off maintenance scripts run with `tsx`, not part of the app runtime, plus `build.mjs` (the `npm run build` entry point).
 
