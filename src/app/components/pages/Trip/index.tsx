@@ -68,7 +68,7 @@ const TripComponent = ({ groupId, tripId }: { tripId: string; groupId: string })
   return (
     <AppShell
       back={back}
-      hero={<TripHero trip={trip} group={group} isMine={!!currentUserId && trip.createdById === currentUserId} onChangeStatus={() => actions.openSheet("status")} />}
+      hero={<TripHero trip={trip} group={group} isMine={!!currentUserId && trip.createdById === currentUserId} />}
       below={<TripTabs tabs={TRIP_TABS} activeTab={activeTab} onChange={changeTab} />}
       right={
         <button id='trip-menu' type='button' className='rnd' aria-haspopup='dialog' aria-label='Trip actions' onClick={() => actions.openSheet("menu")}>
@@ -92,6 +92,8 @@ const TripComponent = ({ groupId, tripId }: { tripId: string; groupId: string })
       />
       <TripSheets
         trip={trip}
+        group={group}
+        currentUserId={currentUserId}
         editHref={`/group/${groupId}/trip/${tripId}/edit`}
         canDelete={canDelete}
         actions={actions}

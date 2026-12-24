@@ -4,8 +4,9 @@ import { GroupPicture } from "../Kit/art/GroupPicture";
 import { cssVars } from "../Kit/cssVars";
 import { MorphLink } from "../Kit/MorphPicture";
 import { AvatarStack } from "../UserAvatar";
-import { groupPeople } from "../groupPeople";
 import { fullRange, tripWhen, type TripWithGroup } from "../tripDates";
+import { tripPeople } from "../tripPeople";
+import { answeredCount, tripStage } from "../tripStage";
 import { StatusPill } from "./StatusPill";
 
 interface TripTicketProps {
@@ -19,8 +20,10 @@ interface TripTicketProps {
   base?: string;
 }
 
-/** A trip as a torn ticket: its landscape on the stub, then status, place, dates and who's coming. */
+/** A trip as a torn ticket: its landscape on the stub, then stage, place, dates and who's coming. */
 export function TripTicket({ trip, today, index, from, past = false, base = "" }: TripTicketProps) {
+  const { answered, total } = answeredCount(trip, trip.group);
+
   return (
     <MorphLink
       className={cn("tick", past && "old")}
@@ -32,7 +35,7 @@ export function TripTicket({ trip, today, index, from, past = false, base = "" }
     >
       <span className='tk'>
         <span className='tkh'>
-          <StatusPill status={trip.status} />
+          <StatusPill trip={trip} today={today} />
           <em>{tripWhen(trip, today)}</em>
         </span>
         <strong>{trip.name}</strong>
@@ -45,8 +48,11 @@ export function TripTicket({ trip, today, index, from, past = false, base = "" }
           {fullRange(trip, today)}
         </small>
         <span className='tkf'>
-          <AvatarStack people={groupPeople(trip.group)} />
-          <small>{trip.group.name}</small>
+          <AvatarStack people={tripPeople(trip, trip.group, today)} />
+          <small>
+            {trip.group.name}
+            {tripStage(trip, today) === "deciding" ? `, ${answered} of ${total} answered` : ""}
+          </small>
         </span>
       </span>
     </MorphLink>

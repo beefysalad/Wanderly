@@ -7,6 +7,7 @@ import { notifyGroupMembers } from "../../../notifications/notifyMembers";
 import { publishToGroup } from "../../../realtime/publish";
 import { deleteUnusedImages } from "@/src/app/api/upload/image/unused";
 import { findGroupMembership, findGroupOwnership } from "../../repository";
+import { FORMER_MEMBER, personName } from "../../transformers";
 import { withDeadlockRetry, withTripLock, type LockedTrip } from "@/src/app/api/trips/lockTrip";
 import { countTripActivities, createTripRow, deleteTripRow, findTripById, listTripImages, updateTripRow } from "./repository";
 import type { CreateTripBody, UpdateTripBody } from "./schemas";
@@ -107,12 +108,12 @@ export async function updateTripService(
 ) {
   const { user } = await verifyGroupMembership(token, groupId);
 
-  const trip = await withTripLock(tripId, user.id, async (tx, current) => {
+  const { trip, justLocked } = await withTripLock(tripId, user.id, async (tx, current) => {
     // Same message as a missing trip, so callers can't probe whether an ID exists in some other group.
     if (current.groupId !== groupId) throw new NotFoundError("Trip not found");
     await assertDatesFit(current, updates, tx);
 
-    return updateTripRow(
+    const trip = await updateTripRow(
       tripId,
       {
         ...(updates.name !== undefined && { name: updates.name }),
@@ -123,9 +124,20 @@ export async function updateTripService(
       },
       tx,
     );
+    // Judged under the lock, so two people locking it in at once send one notice.
+    return { trip, justLocked: updates.status === "finalized" && current.status !== "finalized" };
   });
 
-  publishToGroup({ type: "trip:updated", groupId, tripId, actorId: user.id });
+  publishToGroup({ type: justLocked ? "trip:locked" : "trip:updated", groupId, tripId, actorId: user.id });
+
+  if (justLocked) {
+    await notifyGroupMembers(groupId, user.id, {
+      type: NotificationType.trip_updated,
+      title: "Trip locked in",
+      message: `${personName(user) ?? FORMER_MEMBER} locked in '${trip.name}'`,
+      relatedTripId: tripId,
+    });
+  }
 
   logger.info("Trip updated", { tripId, groupId });
   return trip;

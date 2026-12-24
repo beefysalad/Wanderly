@@ -14,6 +14,7 @@ export function staleKeys(event: RealtimeEvent): QueryKey[] {
     case "group:left":
     case "trip:created":
     case "trip:updated":
+    case "trip:locked":
     case "trip:deleted":
     case "answer:changed":
       return [queryKeys.groups.all];

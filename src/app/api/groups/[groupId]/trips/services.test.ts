@@ -247,6 +247,69 @@ describe("updateTripService", () => {
   });
 });
 
+describe("locking a trip in", () => {
+  const planned = {
+    id: "trip-1",
+    groupId: "group-1",
+    name: "Siargao",
+    startDate: new Date("2027-02-11"),
+    endDate: new Date("2027-02-15"),
+    status: "planning",
+    groupOwnerId: "user-1",
+  };
+  const lock = () => updateTripService(token, "group-1", "trip-1", { status: "finalized" });
+
+  beforeEach(() => {
+    mockFindGroupMembership.mockResolvedValue(membership);
+    mockFindGroupOwnership.mockResolvedValue(ownership);
+    mockLockedTrip.mockReturnValue(planned);
+    mockUpdateTripRow.mockResolvedValue({ id: "trip-1", name: "Siargao" });
+  });
+
+  it("tells the group who did it, once", async () => {
+    await lock();
+
+    expect(mockNotifyMembers.mock.calls).toEqual([
+      [
+        "group-1",
+        "user-1",
+        {
+          type: "trip_updated",
+          title: "Trip locked in",
+          message: "Alice locked in 'Siargao'",
+          relatedTripId: "trip-1",
+        },
+      ],
+    ]);
+    expect(mockPublish.mock.calls).toEqual([
+      [{ type: "trip:locked", groupId: "group-1", tripId: "trip-1", actorId: "user-1" }],
+    ]);
+  });
+
+  it("never puts a whole email in the notice", async () => {
+    mockSyncUserToDatabaseService.mockResolvedValue({ ...user, name: "" });
+    await lock();
+
+    expect(mockNotifyMembers.mock.calls[0][2].message).toBe("alice locked in 'Siargao'");
+  });
+
+  it("sends nothing when someone else had already done it by the time the row was locked", async () => {
+    mockLockedTrip.mockReturnValue({ ...planned, status: "finalized" });
+    await lock();
+
+    expect(mockNotifyMembers).not.toHaveBeenCalled();
+    expect(mockPublish).toHaveBeenCalledWith(expect.objectContaining({ type: "trip:updated" }));
+  });
+
+  it("sends no notice for other changes, or for opening it up again", async () => {
+    mockLockedTrip.mockReturnValue({ ...planned, status: "finalized" });
+    await updateTripService(token, "group-1", "trip-1", { status: "planning" });
+    await updateTripService(token, "group-1", "trip-1", { name: "Cebu" });
+
+    expect(mockNotifyMembers).not.toHaveBeenCalled();
+  });
+});
+
 describe("deleteTripService", () => {
   it("throws ForbiddenError when the user isn't the trip creator", async () => {
     mockFindGroupMembership.mockResolvedValue(membership);

@@ -82,6 +82,13 @@ describe("toasts", () => {
     ]);
   });
 
+  it("says who locked a trip in", async () => {
+    await handle({ type: "trip:locked", ...ids });
+
+    expect(show).toHaveBeenCalledWith({ tone: "success", message: "Ana locked in a trip", description: "Trip t1" });
+    expect(staleKeys({ type: "trip:locked", ...ids })).toEqual([queryKeys.groups.all]);
+  });
+
   it("stays quiet for your own change, and a group that isn't open, but still refetches", async () => {
     const page = openPage(queryKeys.expenses.trip("t1"), () => expenses("Dinner"));
     await settle();
