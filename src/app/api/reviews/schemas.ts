@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { turnstileTokenSchema } from "@/src/lib/turnstile-token";
 
 export const listReviewsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -18,3 +19,7 @@ export const createReviewSchema = z.object({
   email: z.string().optional(),
 });
 export type CreateReviewBody = z.infer<typeof createReviewSchema>;
+
+/** What the browser posts: the form plus its bot check token. */
+export const postReviewSchema = createReviewSchema.extend({ turnstileToken: turnstileTokenSchema });
+export type PostReviewBody = z.infer<typeof postReviewSchema>;

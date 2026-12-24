@@ -11,6 +11,7 @@ import { cn } from "@/src/lib/utils";
 import { errorCode } from "@/src/lib/utils/errorCode";
 import { stagger } from "../Site/stagger";
 import { signInSchema, type TSignInSchema } from "./authSchema";
+import { GoogleButton } from "./GoogleButton";
 import { PasswordField } from "./PasswordField";
 import { useGoogleSignIn } from "./useGoogleSignIn";
 
@@ -77,9 +78,7 @@ export default function SignInForm({ onAuthSuccess, signUpHref, active }: ISignI
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate className={cn(!active && "off")}>
       <h1 style={stagger(0)}>Welcome back.</h1>
       <p style={stagger(1)}>Your trips are right where you left them.</p>
-      <button type='button' className='btn line' onClick={google.signIn} disabled={google.loading} style={stagger(2)}>
-        Continue with Google
-      </button>
+      <GoogleButton onClick={google.signIn} disabled={google.loading} style={stagger(2)} />
       <label style={stagger(3)}>
         Email
         <input

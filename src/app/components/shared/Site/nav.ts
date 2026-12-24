@@ -23,7 +23,12 @@ export const FOOTER_START = [
   { href: "/guest/join", label: "Join with a code" },
 ];
 
-const SWEPT = new Set([...MENU_LINKS.map((link) => link.href), "/login", "/register"]);
+export const FOOTER_LEGAL = [
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+];
+
+const SWEPT = new Set([...[...MENU_LINKS, ...FOOTER_LEGAL].map((link) => link.href), "/login", "/register"]);
 
 /** Whether going from one path to another plays the amber sweep: only between two different public pages. */
 export function sweepsTo(from: string, href: string) {

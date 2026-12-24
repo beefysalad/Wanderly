@@ -1,16 +1,20 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { signInWithEmailAndPassword } from "firebase/auth";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useRegister } from "@/src/hooks/useRegister";
 import { auth } from "@/src/lib/firebase";
 import { logger } from "@/src/lib/logger";
 import { cn } from "@/src/lib/utils";
-import { errorCode } from "@/src/lib/utils/errorCode";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { stagger } from "../Site/stagger";
+import { Turnstile } from "../Turnstile";
+import { useTurnstile } from "../Turnstile/useTurnstile";
 import { passwordStrength, signUpSchema, type TSignUpSchema } from "./authSchema";
+import { GoogleButton } from "./GoogleButton";
 import { PasswordField } from "./PasswordField";
 import { useGoogleSignIn } from "./useGoogleSignIn";
 
@@ -22,15 +26,11 @@ interface ISignUpFormProps {
   active: boolean;
 }
 
-const SIGN_UP_ERRORS: Record<string, string> = {
-  "auth/email-already-in-use": "Email is already in use.",
-  "auth/weak-password": "Password is too weak.",
-  "auth/invalid-email": "Invalid email address.",
-};
-
 export default function SignUpForm({ onAuthSuccess, loginHref, active }: ISignUpFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const register = useRegister();
+  const { token, renew, widget } = useTurnstile();
 
   const form = useForm<TSignUpSchema>({
     resolver: zodResolver(signUpSchema),
@@ -41,17 +41,25 @@ export default function SignUpForm({ onAuthSuccess, loginHref, active }: ISignUp
   const password = form.watch("password");
 
   const onSubmit = async (values: TSignUpSchema) => {
+    if (!token) return;
     setLoading(true);
     setError(null);
     try {
-      const credential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      if (credential.user) {
-        await updateProfile(credential.user, { displayName: values.name });
-      }
-      onAuthSuccess();
+      await register.mutateAsync({ ...values, turnstileToken: token });
     } catch (err) {
       logger.error("Sign up failed", err);
-      setError(SIGN_UP_ERRORS[errorCode(err) ?? ""] ?? "Failed to create account. Please try again.");
+      setError(apiErrorMessage(err, "Failed to create account. Please try again."));
+      setLoading(false);
+      renew();
+      return;
+    }
+    try {
+      await signInWithEmailAndPassword(auth, values.email, values.password);
+      onAuthSuccess();
+    } catch (err) {
+      logger.error("Sign in after sign up failed", err);
+      setError("Your account is ready, but we couldn't sign you in. Please log in.");
+      renew();
     } finally {
       setLoading(false);
     }
@@ -61,9 +69,7 @@ export default function SignUpForm({ onAuthSuccess, loginHref, active }: ISignUp
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate className={cn(!active && "off")}>
       <h1 style={stagger(0)}>Start free.</h1>
       <p style={stagger(1)}>Two minutes to your first trip. No card needed.</p>
-      <button type='button' className='btn line' onClick={google.signIn} disabled={google.loading} style={stagger(2)}>
-        Continue with Google
-      </button>
+      <GoogleButton onClick={google.signIn} disabled={google.loading} style={stagger(2)} />
       <label style={stagger(3)}>
         Your name
         <input
@@ -98,20 +104,29 @@ export default function SignUpForm({ onAuthSuccess, loginHref, active }: ISignUp
         <i />
         <i />
       </div>
-      <button type='submit' className='btn sun' disabled={loading} style={stagger(7)}>
+      <Turnstile action='signup' active={active} {...widget} style={stagger(7)} />
+      <button type='submit' className='btn sun' disabled={loading || !token} style={stagger(8)}>
         {loading ? "Creating account…" : "Create my account"}
       </button>
-      <p className='note err' role='alert' style={stagger(8)}>
+      <p className='note err' role='alert' style={stagger(9)}>
         {error}
       </p>
-      <p className='alt' style={stagger(9)}>
+      <p className='alt' style={stagger(10)}>
         <span>
           Already have an account? <Link href={loginHref}>Login</Link>
         </span>
         <Link href='/guest/join'>Just have a code?</Link>
       </p>
-      <p className='fine' style={stagger(10)}>
-        By signing up you agree to the terms and the privacy policy. We email you about your trips, and nothing else.
+      <p className='fine' style={stagger(11)}>
+        By signing up you agree to the{" "}
+        <Link href='/terms' target='_blank'>
+          terms
+        </Link>{" "}
+        and the{" "}
+        <Link href='/privacy' target='_blank'>
+          privacy policy
+        </Link>
+        . We only email you about your account.
       </p>
     </form>
   );

@@ -235,6 +235,16 @@
     line-height: 1.5;
   }
 
+  & .google {
+    gap: 12px;
+  }
+
+  & .google svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+
   & .forms .note:empty {
     display: none;
   }

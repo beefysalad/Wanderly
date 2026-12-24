@@ -613,6 +613,64 @@
   }
 }
 
+/* Privacy and terms */
+.site {
+  & .legal {
+    color: var(--soft);
+    width: min(720px, 100% - 40px);
+    margin-inline: auto;
+    padding: clamp(120px, 18vh, 180px) 0 96px;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+
+  & .legal h1 {
+    color: var(--paper);
+    font-size: clamp(44px, 7vw, 76px);
+  }
+
+  & .legal .when {
+    color: var(--mute);
+    margin: 14px 0 32px;
+    font-size: 15px;
+  }
+
+  & .legal h2 {
+    color: var(--paper);
+    margin: 48px 0 12px;
+    font-size: clamp(25px, 3vw, 32px);
+  }
+
+  & .legal p + p, & .legal ul + p, & .legal p + ul {
+    margin-top: 14px;
+  }
+
+  & .legal ul {
+    padding-left: 20px;
+    list-style: disc;
+  }
+
+  & .legal li + li {
+    margin-top: 10px;
+  }
+
+  & .legal li::marker {
+    color: var(--amber);
+  }
+
+  & .legal b {
+    color: var(--paper);
+    font-weight: 600;
+  }
+
+  & .legal a {
+    color: var(--amber);
+    overflow-wrap: anywhere;
+    text-underline-offset: 3px;
+    text-decoration: underline;
+  }
+}
+
 /* How to */
 .site {
   & .guide {

@@ -7,6 +7,7 @@ const LIMITERS = {
   "validate-code": { requests: 10, window: "1 m" },
   "guest-join": { requests: 20, window: "1 m" },
   reviews: { requests: 10, window: "1 h" },
+  register: { requests: 10, window: "1 h" },
   "admin-signin": { requests: 10, window: "10 m" },
   health: { requests: 30, window: "1 m" },
   upload: { requests: 20, window: "1 h" },
