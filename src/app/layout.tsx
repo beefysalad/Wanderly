@@ -1,4 +1,4 @@
-import { Toaster } from "@/src/components/ui/sonner";
+import { Toaster } from "./components/shared/Toaster";
 import { isDev } from "@/src/lib/app-info";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
