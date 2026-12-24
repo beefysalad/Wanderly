@@ -9,7 +9,6 @@ vi.mock("../sync/syncService", () => ({
 }));
 
 const mockCreateRow = vi.fn();
-const mockFindFirebaseId = vi.fn();
 const mockList = vi.fn();
 const mockFindById = vi.fn();
 const mockMarkRead = vi.fn();
@@ -17,7 +16,6 @@ const mockMarkAll = vi.fn();
 const mockCount = vi.fn();
 vi.mock("./repository", () => ({
   createNotificationRow: (...a: unknown[]) => mockCreateRow(...a),
-  findUserFirebaseId: (...a: unknown[]) => mockFindFirebaseId(...a),
   listNotificationsByUser: (...a: unknown[]) => mockList(...a),
   findNotificationById: (...a: unknown[]) => mockFindById(...a),
   markNotificationRead: (...a: unknown[]) => mockMarkRead(...a),
@@ -25,12 +23,8 @@ vi.mock("./repository", () => ({
   countUnreadNotifications: (...a: unknown[]) => mockCount(...a),
 }));
 
-const mockEmitUser = vi.fn();
-const mockEmitGroup = vi.fn();
-vi.mock("@/src/lib/socket-events", () => ({
-  emitNotificationToUser: (...a: unknown[]) => mockEmitUser(...a),
-  emitNotificationChangedToGroup: (...a: unknown[]) => mockEmitGroup(...a),
-}));
+const mockPublishToUsers = vi.fn();
+vi.mock("../realtime/publish", () => ({ publishToUsers: (...a: unknown[]) => mockPublishToUsers(...a) }));
 
 vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
@@ -49,13 +43,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockSync.mockResolvedValue({ id: "u1" });
   mockCreateRow.mockResolvedValue({ id: "n1" });
-  mockFindFirebaseId.mockResolvedValue({ firebaseId: "fb-u2" });
-  mockEmitUser.mockResolvedValue(undefined);
-  mockEmitGroup.mockResolvedValue(undefined);
 });
 
 describe("createNotificationService", () => {
-  it("stores missing related ids as null and emits to the user's room", async () => {
+  it("stores missing related ids as null and signals only the recipient, without the text", async () => {
     await createNotificationService("u2", base);
 
     expect(mockCreateRow).toHaveBeenCalledWith(
@@ -67,24 +58,7 @@ describe("createNotificationService", () => {
         relatedActivityId: null,
       }),
     );
-    expect(mockEmitUser).toHaveBeenCalledWith("fb-u2", { id: "n1" });
-    expect(mockEmitGroup).not.toHaveBeenCalled();
-  });
-
-  it("pings the group room (no notification body) for group-related notifications", async () => {
-    await createNotificationService("u2", { ...base, relatedGroupId: "g1" });
-
-    expect(mockEmitGroup).toHaveBeenCalledWith("g1");
-  });
-
-  it("skips the user emit when the user has no firebase id, and survives emit failures", async () => {
-    mockFindFirebaseId.mockResolvedValue({ firebaseId: null });
-    mockEmitGroup.mockRejectedValue(new Error("socket down"));
-
-    await expect(
-      createNotificationService("u2", { ...base, relatedGroupId: "g1" }),
-    ).resolves.toEqual({ id: "n1" });
-    expect(mockEmitUser).not.toHaveBeenCalled();
+    expect(mockPublishToUsers).toHaveBeenCalledWith(["u2"], { type: "notifications:changed" });
   });
 });
 

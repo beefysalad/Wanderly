@@ -1,14 +1,13 @@
 import { NotFoundError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
-import { emitNotificationChangedToGroup, emitNotificationToUser } from "@/src/lib/socket-events";
 import type { NotificationType } from "@prisma/client";
 import type { DecodedIdToken } from "firebase-admin/auth";
+import { publishToUsers } from "../realtime/publish";
 import { syncUserToDatabaseService } from "../sync/syncService";
 import {
   countUnreadNotifications,
   createNotificationRow,
   findNotificationById,
-  findUserFirebaseId,
   listNotificationsByUser,
   markAllNotificationsRead,
   markNotificationRead,
@@ -38,20 +37,7 @@ export async function createNotificationService(
     relatedActivityId: data.relatedActivityId || null,
   });
 
-  // Real-time delivery is best-effort: a socket failure never fails the creation.
-  const user = await findUserFirebaseId(userId);
-  if (user?.firebaseId) {
-    emitNotificationToUser(user.firebaseId, notification).catch((err) => {
-      logger.error("Failed to emit notification to user", { error: err });
-    });
-  }
-
-  if (data.relatedGroupId) {
-    // Bodyless: the room is told to refetch, not handed this member's private notification text.
-    emitNotificationChangedToGroup(data.relatedGroupId).catch((err) => {
-      logger.error("Failed to emit notification to group", { error: err });
-    });
-  }
+  publishToUsers([userId], { type: "notifications:changed" });
 
   logger.info("Notification created", {
     notificationId: notification.id,

@@ -22,14 +22,8 @@ vi.mock("./repository", () => ({
   deleteBudgetRow: (...a: unknown[]) => mockDeleteBudgetRow(...a),
 }));
 
-const mockEmitCreated = vi.fn();
-const mockEmitUpdated = vi.fn();
-const mockEmitDeleted = vi.fn();
-vi.mock("@/src/lib/socket-events", () => ({
-  emitBudgetCreated: (...a: unknown[]) => mockEmitCreated(...a),
-  emitBudgetUpdated: (...a: unknown[]) => mockEmitUpdated(...a),
-  emitBudgetDeleted: (...a: unknown[]) => mockEmitDeleted(...a),
-}));
+const mockPublish = vi.fn();
+vi.mock("../../../realtime/publish", () => ({ publishToGroup: (...a: unknown[]) => mockPublish(...a) }));
 
 const {
   createBudgetService,
@@ -43,9 +37,6 @@ const token = { uid: "firebase-1" } as DecodedIdToken;
 beforeEach(() => {
   vi.clearAllMocks();
   mockVerifyTripAccess.mockResolvedValue({ trip: { id: "trip-1", groupId: "group-1" }, user: { id: "user-1" } });
-  mockEmitCreated.mockResolvedValue(undefined);
-  mockEmitUpdated.mockResolvedValue(undefined);
-  mockEmitDeleted.mockResolvedValue(undefined);
 });
 
 describe("listBudgetsService", () => {
@@ -84,7 +75,13 @@ describe("createBudgetService", () => {
       activityId: null,
       isBooked: false,
     });
-    expect(mockEmitCreated).toHaveBeenCalledWith("group-1", { id: "b1", tripId: "trip-1", amount: 10 });
+    expect(mockPublish).toHaveBeenCalledWith({
+      type: "budget:changed",
+      groupId: "group-1",
+      tripId: "trip-1",
+      itemId: "b1",
+      actorId: "user-1",
+    });
   });
 
   it("links a valid activity from the same trip", async () => {
@@ -146,7 +143,13 @@ describe("updateBudgetService", () => {
     await updateBudgetService(token, "trip-1", "b1", { amount: 99, isBooked: true });
 
     expect(mockUpdateBudgetRow).toHaveBeenCalledWith("b1", { amount: 99, isBooked: true });
-    expect(mockEmitUpdated).toHaveBeenCalledWith("group-1", { id: "b1", tripId: "trip-1", amount: 99 });
+    expect(mockPublish).toHaveBeenCalledWith({
+      type: "budget:changed",
+      groupId: "group-1",
+      tripId: "trip-1",
+      itemId: "b1",
+      actorId: "user-1",
+    });
   });
 });
 
@@ -164,6 +167,12 @@ describe("deleteBudgetService", () => {
     await deleteBudgetService(token, "trip-1", "b1");
 
     expect(mockDeleteBudgetRow).toHaveBeenCalledWith("b1");
-    expect(mockEmitDeleted).toHaveBeenCalledWith("group-1", "b1", "trip-1");
+    expect(mockPublish).toHaveBeenCalledWith({
+      type: "budget:changed",
+      groupId: "group-1",
+      tripId: "trip-1",
+      itemId: "b1",
+      actorId: "user-1",
+    });
   });
 });

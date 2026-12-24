@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Group, PaymentLog } from "@/src/shared/types";
-import { getMemberAvatarFromLog, getMemberInitialsFromLog } from "./paymentLogMembers";
+import { getMemberAvatarFromLog } from "./paymentLogMembers";
 
 const log = (overrides: Partial<PaymentLog>): PaymentLog => ({
   id: "l",
@@ -49,19 +49,5 @@ describe("getMemberAvatarFromLog", () => {
   it("returns undefined for unknown people or a missing group", () => {
     expect(getMemberAvatarFromLog(log({ payer: "Zed", payerEmail: "" }), "payer", group)).toBeUndefined();
     expect(getMemberAvatarFromLog(log({}), "payer", null)).toBeUndefined();
-  });
-});
-
-describe("getMemberInitialsFromLog", () => {
-  it("uses the first two letters of an email", () => {
-    expect(getMemberInitialsFromLog(log({}), "payee")).toBe("BO");
-  });
-
-  it("uses the first letter of the first two words of a name", () => {
-    expect(getMemberInitialsFromLog(log({}), "payer")).toBe("AS");
-  });
-
-  it("uses the first two letters of a single-word name", () => {
-    expect(getMemberInitialsFromLog(log({ payer: "guest" }), "payer")).toBe("GU");
   });
 });

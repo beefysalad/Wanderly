@@ -1,0 +1,217 @@
+/* Group cards, trip tickets and rows. */
+:where(.app) .rail {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: var(--gut);
+    margin: 0 calc(var(--gut)*-1);
+    padding: 0 var(--gut);
+    scrollbar-width: none
+}
+
+:where(.app) .rail>* {
+    flex: none;
+    width: min(72vw,290px);
+    scroll-snap-align: start
+}
+
+:where(.app) .gcard {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    height: min(88vw,350px);
+    border-radius: 28px;
+    overflow: hidden;
+    padding: 18px;
+    isolation: isolate
+}
+
+:where(.app) .gcard>.pic {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    transition: transform 1.2s var(--ease)
+}
+
+:where(.app) .gcard>.shade {
+    z-index: -1
+}
+
+:where(.app) .gcard:hover>.pic {
+    transform: scale(1.05)
+}
+
+:where(.app) .gt {
+    display: grid
+}
+
+:where(.app) .gt small {
+    font-weight: 500
+}
+
+:where(.app) .gt strong {
+    font: 700 30px/1 var(--disp);
+    letter-spacing: -.035em
+}
+
+:where(.app) .gt em {
+    font-style: normal;
+    color: var(--soft);
+    font-size: 14px;
+    margin-top: 6px
+}
+
+:where(.app) .gcard .av {
+    --s: 30px
+}
+
+:where(.app) .gcard.add {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--deep);
+    width: 150px
+}
+
+:where(.app) .gcard.add strong {
+    font: 700 19px var(--disp)
+}
+
+:where(.app) .stackg {
+    display: grid;
+    gap: 14px
+}
+
+:where(.app) .stackg .gcard {
+    height: min(66svh,420px);
+    position: sticky;
+    top: calc(80px + var(--i)*16px)
+}
+
+:where(.app) .stackg .gt strong {
+    font-size: clamp(38px,10vw,56px)
+}
+
+:where(.app) .ticks {
+    display: grid;
+    gap: 14px
+}
+
+:where(.app) .tick {
+    display: grid;
+    grid-template-columns: 38% 1fr;
+    background: var(--deep);
+    border-radius: 28px;
+    overflow: hidden;
+    min-height: 204px;
+    transition: transform .6s var(--ease)
+}
+
+:where(.app) .tick:active {
+    transform: scale(.98)
+}
+
+:where(.app) .tick .pic {
+    height: 100%
+}
+
+:where(.app) .tk {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border-left: 3px dotted var(--navy)
+}
+
+:where(.app) .tk>strong {
+    font: 700 clamp(27px,6.6vw,38px)/1 var(--disp);
+    letter-spacing: -.04em;
+    margin-top: 4px
+}
+
+:where(.app) .tk small {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--soft);
+    font-size: 14px
+}
+
+:where(.app) .tk small .ic {
+    width: 15px;
+    height: 15px
+}
+
+:where(.app) .tkh,
+:where(.app) .tkf {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap
+}
+
+:where(.app) .tkh em {
+    font-style: normal;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--amber)
+}
+
+:where(.app) .tkf {
+    margin-top: auto
+}
+
+:where(.app) .tkf .av {
+    --s: 27px;
+    box-shadow: 0 0 0 2.5px var(--deep)
+}
+
+:where(.app) .tick.old {
+    opacity: .72
+}
+
+:where(.app) .trow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--deep);
+    border-radius: 22px;
+    padding: 8px 16px 8px 8px;
+    transition: transform .5s var(--ease)
+}
+
+:where(.app) .trow .pic {
+    width: 62px;
+    height: 62px;
+    border-radius: 16px
+}
+
+:where(.app) .trow span {
+    flex: 1;
+    display: grid
+}
+
+:where(.app) .trow strong {
+    font: 700 19px/1.15 var(--disp)
+}
+
+:where(.app) .trow small {
+    color: var(--mute);
+    font-size: 14px
+}
+
+:where(.app) .trow em {
+    font-style: normal;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--amber)
+}
+
+:where(.app) .list {
+    display: grid;
+    gap: 8px
+}

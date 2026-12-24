@@ -18,17 +18,17 @@ export interface VibeInfo {
 }
 
 export const VIBES: Record<ColorScheme, VibeInfo> = {
-  orange: {
-    name: "Adventure",
-    emoji: "🎒",
-    description: "For the thrill-seekers and explorers.",
-    colorScheme: "orange",
-  },
   blue: {
     name: "Seaside",
     emoji: "🏖️",
     description: "Beach trips and ocean breezes.",
     colorScheme: "blue",
+  },
+  orange: {
+    name: "Adventure",
+    emoji: "🎒",
+    description: "For the thrill-seekers and explorers.",
+    colorScheme: "orange",
   },
   green: {
     name: "Forest",

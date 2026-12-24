@@ -2,16 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { Group, Trip } from "@/src/shared/types";
 import {
   allTrips,
-  buildMonthCells,
-  dateEyebrow,
-  dateTile,
   dayDiff,
+  daysBetween,
+  daysToGo,
   fullRange,
+  monthCells,
   nextTripLine,
   pastTrips,
   shortRange,
-  tripCountdown,
-  tripMeta,
+  tripLength,
   tripWhen,
   upcomingTrips,
 } from "./tripDates";
@@ -52,60 +51,77 @@ describe("upcoming and past trips", () => {
   });
 });
 
-describe("tripWhen and tripCountdown", () => {
-  it("says past, now, tomorrow or in N days", () => {
-    expect(tripWhen(batangas, TODAY)).toBe("Past");
-    expect(tripWhen(now, TODAY)).toBe("Happening now");
+describe("tripWhen and daysToGo", () => {
+  it("counts down, then says which day it is", () => {
+    expect(tripWhen(siargao, TODAY)).toBe("In 12 days");
     expect(tripWhen(trip("t", [2026, 8, 27], [2026, 8, 28]), TODAY)).toBe("Tomorrow");
-    expect(tripWhen(siargao, TODAY)).toBe("in 12 days");
+    expect(tripWhen(now, TODAY)).toBe("Day 3 of 5");
   });
 
-  it("gives the countdown tile its number and caption", () => {
-    expect(tripCountdown(siargao, TODAY)).toEqual({ big: "12", small: " days to go" });
-    expect(tripCountdown(trip("t", [2026, 8, 27], [2026, 8, 28]), TODAY)).toEqual({ big: "1", small: " day to go" });
-    expect(tripCountdown(now, TODAY)).toEqual({ big: "Now", small: " happening" });
+  it("says how long ago a trip ended", () => {
+    const ended = (month: number, day: number, year = 2026) =>
+      tripWhen(trip("t", [year, month, day], [year, month, day]), TODAY);
+    expect(ended(8, 25)).toBe("1 day ago");
+    expect(ended(8, 19)).toBe("1 week ago");
+    expect(tripWhen(batangas, TODAY)).toBe("8 weeks ago");
+    expect(ended(4, 26)).toBe("4 months ago");
+    expect(ended(8, 1, 2024)).toBe("2 years ago");
+  });
+
+  it("gives the days left, and none once the trip has started", () => {
+    expect(daysToGo(siargao, TODAY)).toBe(12);
+    expect(daysToGo(now, TODAY)).toBe(0);
   });
 });
 
 describe("date formatting", () => {
-  it("formats ranges within and across months", () => {
-    expect(shortRange(siargao)).toBe("Oct 8 – 12");
-    expect(shortRange(trip("x", [2026, 9, 30], [2026, 10, 2]))).toBe("Oct 30 – Nov 2");
-    expect(fullRange(siargao)).toBe("Oct 8 – 12, 2026");
+  it("formats ranges within and across months, and single days", () => {
+    expect(shortRange(siargao)).toBe("Oct 8 to 12");
+    expect(shortRange(trip("x", [2026, 9, 30], [2026, 10, 2]))).toBe("Oct 30 to Nov 2");
+    expect(shortRange(trip("x", [2026, 9, 30], [2026, 9, 30]))).toBe("Oct 30");
+    expect(fullRange(siargao, TODAY)).toBe("Oct 8 to 12");
+    expect(fullRange(siargao, new Date(2028, 0, 1))).toBe("Oct 8 to 12, 2026");
   });
 
-  it("describes length and activities", () => {
-    expect(tripMeta(siargao)).toBe("5 days · 0 activities");
-    expect(tripMeta({ ...siargao, activities: [{ id: "a" } as never] })).toBe("5 days · 1 activity");
-  });
-
-  it("formats the header date and the agenda tile", () => {
-    expect(dateEyebrow(TODAY)).toBe("Saturday · Sep 26");
-    expect(dateTile(siargao)).toEqual({ month: "OCT", day: 8 });
+  it("counts the first and last day", () => {
+    expect(tripLength(siargao)).toBe(5);
     expect(dayDiff(TODAY, siargao.startDate as unknown as Date)).toBe(12);
   });
 });
 
-describe("buildMonthCells", () => {
-  it("pads to the first weekday and marks today and trip days", () => {
-    const cells = buildMonthCells(2026, 8, all, TODAY); // September 2026 starts on a Tuesday
-    expect(cells.filter((c) => c.day === null)).toHaveLength(2);
-    const today = cells.find((c) => c.isToday);
-    expect(today?.day).toBe(26);
-    expect(today?.schemes).toEqual(["cyan"]); // "now" covers Sep 24–28
-    expect(cells.find((c) => c.day === 1)?.schemes).toEqual([]);
+describe("monthCells", () => {
+  const cells = monthCells(2026, 8, all, TODAY); // September 2026 starts on a Tuesday
+  const day = (n: number) => cells.find((cell) => cell?.date.getDate() === n);
+
+  it("pads to the first weekday and marks today", () => {
+    expect(cells.filter((cell) => cell === null)).toHaveLength(2);
+    expect(cells.filter((cell) => cell?.isToday)).toEqual([day(26)]);
   });
 
-  it("caps the bars at three trips per day", () => {
-    const many = allTrips([group([1, 2, 3, 4].map((n) => trip(`t${n}`, [2026, 8, 20], [2026, 8, 30])))]);
-    expect(buildMonthCells(2026, 8, many, TODAY).find((c) => c.day === 25)?.schemes).toHaveLength(3);
+  it("gives each day its trip and marks the ends of the band", () => {
+    expect(day(1)?.trip).toBeUndefined();
+    expect(day(24)).toMatchObject({ starts: true, ends: false, trip: { id: "now" } });
+    expect(day(26)).toMatchObject({ starts: false, ends: false, trip: { id: "now" } });
+    expect(day(28)).toMatchObject({ starts: false, ends: true, trip: { id: "now" } });
   });
 });
 
 describe("nextTripLine", () => {
   it("names the soonest unfinished trip, or says there is none", () => {
-    expect(nextTripLine([coron, siargao], TODAY)).toBe("Next · siargao, Oct 8");
-    expect(nextTripLine([batangas, cancelled], TODAY)).toBe("No upcoming trips");
-    expect(nextTripLine([], TODAY)).toBe("No upcoming trips");
+    expect(nextTripLine([coron, siargao], TODAY)).toBe("siargao, in 12 days");
+    expect(nextTripLine([batangas, cancelled], TODAY)).toBe("No trip coming up");
+    expect(nextTripLine([], TODAY)).toBe("No trips yet");
+  });
+});
+
+describe("daysBetween", () => {
+  it("counts both ends", () => {
+    expect(daysBetween("2026-10-08", "2026-10-12")).toBe(5);
+    expect(daysBetween("2026-10-08", "2026-10-08")).toBe(1);
+  });
+
+  it("is null while a date is missing or they're the wrong way round", () => {
+    expect(daysBetween("", "2026-10-12")).toBeNull();
+    expect(daysBetween("2026-10-12", "2026-10-08")).toBeNull();
   });
 });

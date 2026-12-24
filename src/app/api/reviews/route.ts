@@ -1,10 +1,10 @@
 import { logger } from "@/src/lib/logger";
 import { NextRequest, NextResponse } from "next/server";
-import { getClientIP, limit } from "@/src/lib/rate-limit";
+import { getClientIP, withRateLimit } from "@/src/lib/rate-limit";
 import { handleApiError } from "@/src/lib/handle-api-error";
+import { assertHuman } from "@/src/lib/turnstile";
 import { createReviewService, listReviewsService } from "./services";
-import { listReviewsQuerySchema } from "./schemas";
-import { reviewsSchema } from "@/src/app/components/pages/Reviews/reviewsZod";
+import { listReviewsQuerySchema, postReviewSchema } from "./schemas";
 
 /**
  * GET /api/reviews
@@ -35,63 +35,24 @@ export async function GET(req: NextRequest) {
 /**
  * POST /api/reviews
  * Create a new review
- * Public route - no authentication required, but rate limited
+ * Public route - no authentication required, but rate limited and behind the bot check
  */
-export async function POST(req: NextRequest) {
+async function postHandler(req: NextRequest) {
   try {
-    const clientIP = getClientIP(req);
-
-    const rateLimitResult = await limit("reviews", clientIP);
-    if (!rateLimitResult.allowed) {
-      logger.warn("Rate limit exceeded", {
-        ip: clientIP,
-        resetTime: new Date(rateLimitResult.resetTime).toISOString(),
-      });
-      return NextResponse.json(
-        {
-          error: "Too many requests. Please try again later.",
-          resetTime: rateLimitResult.resetTime,
-        },
-        {
-          status: 429,
-          headers: {
-            "X-RateLimit-Remaining": "0",
-            "X-RateLimit-Reset": rateLimitResult.resetTime.toString(),
-            "Retry-After": Math.max(
-              1,
-              Math.ceil((rateLimitResult.resetTime - Date.now()) / 1000),
-            ).toString(),
-          },
-        },
-      );
-    }
-
-    const data = reviewsSchema.parse(await req.json());
-
-    const review = await createReviewService({
-      rating: data.rating,
-      comment: data.comment,
-      name: data.name,
-      email: data.email,
-    });
+    const { rating, comment, name, email, turnstileToken } = postReviewSchema.parse(await req.json());
+    await assertHuman(req, turnstileToken, "review");
+    const review = await createReviewService({ rating, comment, name, email });
 
     logger.info("Review created via API", {
       reviewId: review.id,
       rating: review.rating,
-      ip: clientIP,
+      ip: getClientIP(req),
     });
 
-    return NextResponse.json(
-      { review },
-      {
-        status: 201,
-        headers: {
-          "X-RateLimit-Remaining": rateLimitResult.remaining.toString(),
-          "X-RateLimit-Reset": rateLimitResult.resetTime.toString(),
-        },
-      },
-    );
+    return NextResponse.json({ review }, { status: 201 });
   } catch (error) {
     return handleApiError(error);
   }
 }
+
+export const POST = withRateLimit("reviews", postHandler);

@@ -8,7 +8,7 @@ import type { User } from "firebase/auth";
 export type RouteAccess = "public" | "guestOnly" | "protected";
 
 const GUEST_ONLY_ROUTES = ["/login", "/register"];
-const PUBLIC_ROUTES = ["/", "/about", "/faq", "/reviews", "/how-to", "/features", "/how-it-works"];
+const PUBLIC_ROUTES = ["/", "/about", "/faq", "/reviews", "/how-to", "/features", "/how-it-works", "/privacy", "/terms"];
 // Guest views, invites and admin pages decide access themselves (group-code session, invite flow, admin check).
 const PUBLIC_PREFIXES = ["/guest", "/invite", "/admin"];
 

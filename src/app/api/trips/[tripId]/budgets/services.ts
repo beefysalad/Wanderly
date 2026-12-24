@@ -1,7 +1,6 @@
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { NotFoundError, ValidationError } from "@/src/lib/errors";
-import { logger } from "@/src/lib/logger";
-import { emitBudgetCreated, emitBudgetDeleted, emitBudgetUpdated } from "@/src/lib/socket-events";
+import { publishToGroup } from "../../../realtime/publish";
 import { verifyTripAccess } from "../../access";
 import {
   createBudgetRow,
@@ -12,12 +11,6 @@ import {
   updateBudgetRow,
 } from "./repository";
 import type { CreateBudgetBody, UpdateBudgetBody } from "./schemas";
-
-// Socket clients expect a plain number, not a Decimal.
-//eslint-disable-next-line @typescript-eslint/no-explicit-any
-function toSocketBudget(budget: any) {
-  return { ...budget, amount: Number(budget.amount) };
-}
 
 async function assertActivityInTrip(activityId: string, tripId: string) {
   const activity = await findActivityTripId(activityId);
@@ -43,7 +36,7 @@ export async function createBudgetService(
   tripId: string,
   data: CreateBudgetBody,
 ) {
-  const { trip } = await verifyTripAccess(token, tripId);
+  const { trip, user } = await verifyTripAccess(token, tripId);
 
   if (data.activityId) {
     await assertActivityInTrip(data.activityId, tripId);
@@ -58,9 +51,7 @@ export async function createBudgetService(
     isBooked: data.isBooked ?? false,
   });
 
-  emitBudgetCreated(trip.groupId, toSocketBudget(budget)).catch((err) => {
-    logger.error("Failed to emit budget created event", { error: err });
-  });
+  publishToGroup({ type: "budget:changed", groupId: trip.groupId, tripId, itemId: budget.id, actorId: user.id });
 
   return budget;
 }
@@ -71,7 +62,7 @@ export async function updateBudgetService(
   budgetId: string,
   updates: UpdateBudgetBody,
 ) {
-  const { trip } = await verifyTripAccess(token, tripId);
+  const { trip, user } = await verifyTripAccess(token, tripId);
   await assertBudgetInTrip(budgetId, tripId);
 
   if (updates.activityId) {
@@ -86,9 +77,7 @@ export async function updateBudgetService(
     ...(updates.isBooked !== undefined && { isBooked: updates.isBooked }),
   });
 
-  emitBudgetUpdated(trip.groupId, toSocketBudget(budget)).catch((err) => {
-    logger.error("Failed to emit budget updated event", { error: err });
-  });
+  publishToGroup({ type: "budget:changed", groupId: trip.groupId, tripId, itemId: budgetId, actorId: user.id });
 
   return budget;
 }
@@ -98,11 +87,9 @@ export async function deleteBudgetService(
   tripId: string,
   budgetId: string,
 ) {
-  const { trip } = await verifyTripAccess(token, tripId);
+  const { trip, user } = await verifyTripAccess(token, tripId);
   await assertBudgetInTrip(budgetId, tripId);
   await deleteBudgetRow(budgetId);
 
-  emitBudgetDeleted(trip.groupId, budgetId, tripId).catch((err) => {
-    logger.error("Failed to emit budget deleted event", { error: err });
-  });
+  publishToGroup({ type: "budget:changed", groupId: trip.groupId, tripId, itemId: budgetId, actorId: user.id });
 }

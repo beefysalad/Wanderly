@@ -1,20 +1,23 @@
 "use client";
+
+import { Plus } from "lucide-react";
 import { useState } from "react";
-import type { Trip } from "@/src/shared/types";
 import { useCurrentUser } from "@/src/hooks/useCurrentUser";
 import { useExpenses, usePaymentLogs } from "@/src/hooks/useExpenses";
 import { useGroup, useGroupAsGuest } from "@/src/hooks/useGroups";
+import { MoneyField } from "../../shared/Cards/MoneyField";
+import { BtnLink } from "../../shared/Kit/Button";
+import { Chips, type ChipOption } from "../../shared/Kit/ChipField";
+import { EmptyCard } from "../../shared/Kit/EmptyCard";
 import LoadingState from "../../shared/LoadingState";
 import { StateMessage } from "../../shared/StateMessage";
 import { blockingQuery } from "../../shared/StateMessage/loadError";
-import { CategoryBars } from "./CategoryBars";
-import { ExpenseFilters } from "./ExpenseFilters";
-import { ExpenseRow } from "./ExpenseRow";
-import { ExpenseSummary } from "./ExpenseSummary";
+import { CategoryBars } from "./components/CategoryBars";
+import { ExpenseRow } from "./components/ExpenseRow";
 import { PaymentHistory } from "./components/PaymentHistory";
 import { calculateUnsettledStats, filterExpensesForView, partitionExpenses, type ExpensesView } from "./expenseStats";
 
-interface IExpensesComponent {
+interface ExpensesComponentProps {
   groupId: string;
   tripId: string;
   /** Someone peeking in with a group code: read-only, and the rows open the guest expense page. */
@@ -22,29 +25,22 @@ interface IExpensesComponent {
 }
 
 /** The Expenses tab of a trip: totals, filters, the list, a category breakdown and the payment history. */
-const ExpensesComponent = ({ groupId, tripId, guest = false }: IExpensesComponent) => {
+const ExpensesComponent = ({ groupId, tripId, guest = false }: ExpensesComponentProps) => {
   const memberGroupQuery = useGroup(guest ? null : groupId);
   const guestGroupQuery = useGroupAsGuest(guest ? groupId : null);
   const expensesQuery = useExpenses(tripId);
-  const { data: memberGroup, isLoading: loadingMemberGroup } = memberGroupQuery;
-  const { data: guestGroup, isLoading: loadingGuestGroup } = guestGroupQuery;
-  const { data: expensesData, isLoading: loadingExpenses } = expensesQuery;
   const { data: paymentLogsData, isLoading: loadingLogs } = usePaymentLogs(tripId);
   const { user } = useCurrentUser();
   const [view, setView] = useState<ExpensesView>("all");
 
-  // Real-time updates for this group are subscribed once by the page container
-  // (Trip/GuestTrip) that renders this tab — see useSocketGroupUpdates for why a
-  // second subscription here would double every toast and churn the socket room.
+  const groupQuery = guest ? guestGroupQuery : memberGroupQuery;
+  const group = (guest ? guestGroupQuery.data : memberGroupQuery.data?.group) || null;
+  const expenses = expensesQuery.data?.expenses || [];
+  // A guest may also be signed in; here they only look, so nothing is "theirs".
+  const email = guest ? "" : user?.email || "";
 
-  const group = (guest ? guestGroup : memberGroup?.group) || null;
-  const loadingGroup = guest ? loadingGuestGroup : loadingMemberGroup;
-  const trip = group?.trips?.find((t: Trip) => t.id === tripId) || null;
-  const expenses = expensesData?.expenses || [];
-  const email = user?.email || "";
-
-  if (loadingGroup || loadingExpenses) return <LoadingState className='py-20' />;
-  const failed = blockingQuery(guest ? guestGroupQuery : memberGroupQuery, expensesQuery);
+  if (groupQuery.isLoading || expensesQuery.isLoading) return <LoadingState />;
+  const failed = blockingQuery(groupQuery, expensesQuery);
   if (failed) {
     return (
       <StateMessage
@@ -55,48 +51,81 @@ const ExpensesComponent = ({ groupId, tripId, guest = false }: IExpensesComponen
       />
     );
   }
-  if (!group || !trip) return <p className='py-16 text-center text-sm text-[#94a3b8]'>This trip couldn&apos;t be found.</p>;
+  if (!group) return <p className='mute'>This trip couldn&apos;t be found.</p>;
 
   const partitions = partitionExpenses(expenses, email);
   const { youOwe, youAreOwed } = calculateUnsettledStats(partitions.unsettled, email);
   const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
   const shown = filterExpensesForView(view, expenses, partitions);
+  const addHref = `/group/${groupId}/expenses/add?tripId=${tripId}`;
+
+  const views: ChipOption<ExpensesView>[] = [
+    { value: "all", label: "All", count: expenses.length },
+    // Both lists and the two amounts below are the viewer's own, and a guest has none.
+    ...(guest
+      ? []
+      : [
+          { value: "unsettled" as const, label: "Unsettled", count: partitions.unsettled.length },
+          { value: "settled" as const, label: "Settled", count: partitions.settled.length },
+        ]),
+    { value: "analysis", label: "Analysis" },
+    { value: "logs", label: "History" },
+  ];
+
+  const list = () => {
+    if (view === "logs") {
+      return <PaymentHistory group={group} paymentLogs={paymentLogsData?.paymentLogs || []} isLoading={loadingLogs} />;
+    }
+    if (view === "analysis") return <CategoryBars tripId={tripId} expenses={expenses} />;
+    if (expenses.length === 0) {
+      return (
+        <EmptyCard
+          scheme='emerald'
+          title='Nobody has paid for anything yet'
+          body={guest ? "Expenses show up here once someone adds one." : "Add the first expense and Wanderly splits it."}
+        >
+          {guest ? null : <BtnLink href={addHref}>Add expense</BtnLink>}
+        </EmptyCard>
+      );
+    }
+    if (shown.length === 0) return <p className='mute'>Nothing here.</p>;
+    return (
+      <div className='list'>
+        {shown.map((expense, index) => (
+          <ExpenseRow
+            key={expense.id}
+            expense={expense}
+            group={group}
+            userEmail={email}
+            index={index}
+            href={`${guest ? "/guest" : ""}/group/${groupId}/expenses/${expense.id}?tripId=${tripId}`}
+          />
+        ))}
+      </div>
+    );
+  };
 
   return (
-    <div className='flex flex-col gap-[18px]'>
-      <ExpenseSummary youOwe={youOwe} youAreOwed={youAreOwed} total={total} />
-      <ExpenseFilters
-        view={view}
-        onChange={setView}
-        counts={{ all: expenses.length, unsettled: partitions.unsettled.length, settled: partitions.settled.length }}
-        addHref={guest ? undefined : `/group/${groupId}/expenses/add?tripId=${tripId}`}
-      />
-
-      {view === "logs" ? (
-        <PaymentHistory group={group} paymentLogs={paymentLogsData?.paymentLogs || []} isLoading={loadingLogs} />
-      ) : null}
-
-      {view === "analysis" ? <CategoryBars expenses={expenses} /> : null}
-
-      {view !== "logs" && view !== "analysis" ? (
-        <div className='flex flex-col gap-2'>
-          {shown.map((expense) => (
-            <ExpenseRow
-              key={expense.id}
-              expense={expense}
-              group={group}
-              userEmail={email}
-              href={`${guest ? "/guest" : ""}/group/${groupId}/expenses/${expense.id}?tripId=${tripId}`}
-            />
-          ))}
-          {shown.length === 0 ? (
-            <div className='rounded-[18px] border border-dashed border-white/[.14] p-7 text-center text-sm text-[#94a3b8]'>
-              No expenses here yet.
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+    <>
+      <div className='split2'>
+        {guest ? null : (
+          <>
+            <MoneyField id={`owe:${tripId}`} label='You owe' amount={youOwe} tone='f-orange' index={0} />
+            <MoneyField id={`owed:${tripId}`} label="You're owed" amount={youAreOwed} tone='f-paper' index={1} />
+          </>
+        )}
+        <MoneyField id={`total:${tripId}`} label='Trip total' amount={total} tone='f-deep' index={2} />
+      </div>
+      <div className='sh sec'>
+        <Chips options={views} value={view} onChange={setView} />
+        {guest ? null : (
+          <BtnLink href={addHref} icon={Plus} small>
+            Add expense
+          </BtnLink>
+        )}
+      </div>
+      {list()}
+    </>
   );
 };
 

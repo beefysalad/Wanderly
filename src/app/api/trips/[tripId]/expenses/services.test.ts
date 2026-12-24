@@ -4,7 +4,9 @@ import { ForbiddenError, NotFoundError, ValidationError } from "@/src/lib/errors
 
 const mockVerifyTripAccess = vi.fn();
 const mockVerifyGuestTripAccess = vi.fn();
+const mockIsPublicDemoTrip = vi.fn();
 vi.mock("../../access", () => ({
+  isPublicDemoTrip: (...a: unknown[]) => mockIsPublicDemoTrip(...a),
   verifyTripAccess: (...a: unknown[]) => mockVerifyTripAccess(...a),
   // The list/getById handlers use the lean check; create/update/delete use the profile one for
   // notification text. Both resolve through the same mock here since the tests don't need to
@@ -50,14 +52,8 @@ vi.mock("../../../notifications/notifyMembers", () => ({
   notifyGroupMembers: (...a: unknown[]) => mockNotifyMembers(...a),
 }));
 
-const mockEmitCreated = vi.fn();
-const mockEmitUpdated = vi.fn();
-const mockEmitDeleted = vi.fn();
-vi.mock("@/src/lib/socket-events", () => ({
-  emitExpenseCreated: (...a: unknown[]) => mockEmitCreated(...a),
-  emitExpenseUpdated: (...a: unknown[]) => mockEmitUpdated(...a),
-  emitExpenseDeleted: (...a: unknown[]) => mockEmitDeleted(...a),
-}));
+const mockPublish = vi.fn();
+vi.mock("../../../realtime/publish", () => ({ publishToGroup: (...a: unknown[]) => mockPublish(...a) }));
 
 vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
@@ -66,6 +62,7 @@ const {
   deleteExpenseService,
   getExpenseByIdService,
   listExpensesForGuestService,
+  listExpensesService,
   updateExpenseService,
 } = await import("./services");
 
@@ -91,15 +88,37 @@ const expenseRow = {
 beforeEach(() => {
   vi.clearAllMocks();
   mockVerifyTripAccess.mockResolvedValue({ trip, user });
+  mockIsPublicDemoTrip.mockResolvedValue(false);
   mockFindGroupOwnership.mockResolvedValue({ createdById: "owner-1", name: "Crew" });
   mockFindUserIdByEmail.mockImplementation(async (email: string) =>
     email === "ghost@x.com" ? null : { id: `id-${email}` },
   );
   mockFindSplitUserIds.mockResolvedValue([]);
   mockNotifyMembers.mockResolvedValue(undefined);
-  mockEmitCreated.mockResolvedValue(undefined);
-  mockEmitUpdated.mockResolvedValue(undefined);
-  mockEmitDeleted.mockResolvedValue(undefined);
+});
+
+describe("member list", () => {
+  it("checks trip membership for a regular trip", async () => {
+    mockList.mockResolvedValue([{ id: "e" }]);
+
+    expect(await listExpensesService(token, "t1")).toEqual([{ id: "e" }]);
+    expect(mockVerifyTripAccess).toHaveBeenCalledWith(token, "t1");
+  });
+
+  it("skips the membership check for the public demo trip", async () => {
+    mockIsPublicDemoTrip.mockResolvedValue(true);
+    mockList.mockResolvedValue([{ id: "e" }]);
+
+    expect(await listExpensesService(token, "t1")).toEqual([{ id: "e" }]);
+    expect(mockVerifyTripAccess).not.toHaveBeenCalled();
+  });
+
+  it("does not list when the membership check fails", async () => {
+    mockVerifyTripAccess.mockRejectedValue(new ForbiddenError("nope"));
+
+    await expect(listExpensesService(token, "t1")).rejects.toThrow(ForbiddenError);
+    expect(mockList).not.toHaveBeenCalled();
+  });
 });
 
 describe("guest list", () => {
@@ -161,7 +180,7 @@ describe("createExpenseService", () => {
     expect(mockCreateRow.mock.calls[1][0]).toMatchObject({ paymentMethod: "gcash" });
   });
 
-  it("notifies others, and broadcasts a serialized expense with a guest paidBy fallback", async () => {
+  it("notifies others, and names the person who added it (not the payer) in the live update", async () => {
     mockCreateRow.mockResolvedValue({ ...expenseRow, paidBy: null, tempPaidBy: "Gary" });
 
     await createExpenseService(token, "t1", createBody);
@@ -171,14 +190,13 @@ describe("createExpenseService", () => {
       "u1",
       expect.objectContaining({ message: "Alice added expense 'Dinner' (₱100.00) to Japan" }),
     );
-    expect(mockEmitCreated).toHaveBeenCalledWith(
-      "g1",
-      expect.objectContaining({
-        amount: 100,
-        date: "2026-10-01T00:00:00.000Z",
-        paidBy: { id: "guest", name: "Gary", email: "" },
-      }),
-    );
+    expect(mockPublish).toHaveBeenCalledWith({
+      type: "expense:created",
+      groupId: "g1",
+      tripId: "t1",
+      itemId: "e1",
+      actorId: "u1",
+    });
   });
 });
 
@@ -216,7 +234,7 @@ describe("updateExpenseService", () => {
     await updateExpenseService(token, "t1", "e1", { category: "food" });
 
     expect(mockNotifyMembers).not.toHaveBeenCalled();
-    expect(mockEmitUpdated).toHaveBeenCalledTimes(1);
+    expect(mockPublish).toHaveBeenCalledTimes(1);
   });
 
   it("notifies with the post-update description and amount on a significant change", async () => {
@@ -229,7 +247,7 @@ describe("updateExpenseService", () => {
       "u1",
       expect.objectContaining({ message: "Alice updated expense 'Old' (₱100.00) in Japan" }),
     );
-    expect(mockEmitUpdated).toHaveBeenCalledTimes(1);
+    expect(mockPublish).toHaveBeenCalledTimes(1);
   });
 
   it("removes payment status and log for members dropped from the split", async () => {
@@ -258,12 +276,12 @@ describe("updateExpenseService", () => {
     await updateExpenseService(token, "t1", "e1", { description: "x" });
 
     expect(mockNotifyMembers).not.toHaveBeenCalled();
-    expect(mockEmitUpdated).toHaveBeenCalledTimes(1);
+    expect(mockPublish).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("deleteExpenseService", () => {
-  it("notifies before deleting, without relatedExpenseId, then emits", async () => {
+  it("deletes first, then announces it, without relatedExpenseId", async () => {
     mockFindSummary.mockResolvedValue({
       id: "e1",
       tripId: "t1",
@@ -273,17 +291,29 @@ describe("deleteExpenseService", () => {
     });
     const order: string[] = [];
     mockNotifyMembers.mockImplementation(async () => void order.push("notify"));
-    mockDeleteRow.mockImplementation(async () => void order.push("delete"));
+    mockDeleteRow.mockImplementationOnce(async () => void order.push("delete"));
+    mockPublish.mockImplementationOnce(() => void order.push("publish"));
 
     await deleteExpenseService(token, "t1", "e1");
 
-    expect(order).toEqual(["notify", "delete"]);
+    expect(order).toEqual(["delete", "publish", "notify"]);
     expect(mockNotifyMembers.mock.calls[0][2]).not.toHaveProperty("relatedExpenseId");
-    expect(mockEmitDeleted).toHaveBeenCalledWith("g1", "e1", {
-      deletedBy: "Alice",
-      expenseDescription: "Dinner",
+    expect(mockPublish).toHaveBeenCalledWith({
+      type: "expense:deleted",
+      groupId: "g1",
       tripId: "t1",
+      itemId: "e1",
+      actorId: "u1",
     });
+  });
+
+  it("announces nothing when the delete fails", async () => {
+    mockFindSummary.mockResolvedValue({ id: "e1", tripId: "t1", description: "Dinner", amount: 100, createdById: "u1" });
+    mockDeleteRow.mockRejectedValueOnce(new Error("db down"));
+
+    await expect(deleteExpenseService(token, "t1", "e1")).rejects.toThrow("db down");
+    expect(mockPublish).not.toHaveBeenCalled();
+    expect(mockNotifyMembers).not.toHaveBeenCalled();
   });
 
   it("throws NotFoundError when missing", async () => {

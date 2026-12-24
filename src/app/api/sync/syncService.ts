@@ -10,16 +10,7 @@ import {
   updateUserFromFirebase,
   type FirebaseProfile,
 } from "./repository";
-import { DUMMY_USERS } from "./sampleTripData";
-
-// Loaded lazily: the seeding module is only needed for brand-new users.
-async function seedIfNeeded(user: { id: string; hasSeededTestData: boolean }) {
-  if (!user.hasSeededTestData) {
-    const { seedTestData } = await import("./testDataService");
-    // Awaited so the first screen a new user sees already has the sample trip.
-    await seedTestData(user.id);
-  }
-}
+import { isReservedEmail } from "./reservedEmails";
 
 /**
  * Returns the database user for a Firebase token, creating or refreshing it from Firebase when
@@ -28,6 +19,9 @@ async function seedIfNeeded(user: { id: string; hasSeededTestData: boolean }) {
  * Rows are matched by Firebase uid. An existing row is attached to a different Firebase account
  * through its email only when Firebase has verified that the caller owns that email; otherwise
  * anyone could register an unverified account with someone else's email and take over their row.
+ *
+ * An unverified account with no row is refused: sign-up creates the row itself after the bot check
+ * (auth/register), so such an account was made by calling Firebase directly.
  */
 export async function syncUserToDatabaseService(
   token: DecodedIdToken,
@@ -40,8 +34,6 @@ export async function syncUserToDatabaseService(
   const existingUser = await findUserByFirebaseId(token.uid);
 
   if (existingUser && !forceSync) {
-    // CRITICAL: users who signed up before seeding existed still need their sample data.
-    await seedIfNeeded(existingUser);
     return existingUser;
   }
 
@@ -66,20 +58,23 @@ export async function syncUserToDatabaseService(
     ? await updateUserFromFirebase(existingUser.id, token.uid, profile)
     : await createOrLinkUser(token.uid, profile, firebaseUser.emailVerified);
 
-  await seedIfNeeded(result);
-
   logger.info("✅ User synced to database");
   return result;
 }
 
 async function createOrLinkUser(firebaseId: string, profile: FirebaseProfile, emailVerified: boolean) {
-  // The sample-data members are shared by every seeded group, so nobody may own their emails.
-  if (DUMMY_USERS.some((d) => d.email === profile.email.toLowerCase())) {
+  if (isReservedEmail(profile.email)) {
     throw new ForbiddenError("This email address can't be used");
   }
 
   const emailOwner = await findUserByEmail(profile.email);
   if (!emailOwner) {
+    if (!emailVerified) {
+      logger.warn("Refused an unverified Firebase account that didn't come through sign-up", { firebaseId });
+      throw new ForbiddenError(
+        "We couldn't confirm this email address. Log out, choose Forgot on the login page, then use the emailed link.",
+      );
+    }
     try {
       return await createUserFromFirebase(firebaseId, profile);
     } catch (error) {

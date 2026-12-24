@@ -1,6 +1,5 @@
 import { ForbiddenError, NotFoundError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
-import { emitExpenseUpdated } from "@/src/lib/socket-events";
 import { fromCents } from "@/src/lib/utils/money";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { verifyTripAccessWithProfile } from "../../../../access";
@@ -8,9 +7,10 @@ import { findGroupOwnership } from "../../../../../groups/repository";
 import { findUserIdByEmail } from "../../../../repository";
 import { NotificationType } from "@prisma/client";
 import { createNotificationService } from "../../../../../notifications/services";
+import { publishToGroup } from "../../../../../realtime/publish";
 import type { ConfirmPaymentBody } from "../../schemas";
 import { findExpenseById } from "../../repository";
-import { splitShareCents, toSocketExpense } from "../../transformers";
+import { splitShareCents } from "../../transformers";
 import {
   confirmPaymentAndLog,
   findExpenseForPayments,
@@ -62,17 +62,17 @@ function canRecordGuestPayment(expense: ExpenseForPayments, userId: string) {
   return expense.createdById === userId || expense.paidBy?.id === userId;
 }
 
-/** Reloads the expense after a payment change and broadcasts it — every payment change reaches other clients this way. */
-async function reloadExpense(expenseId: string, groupId: string, updatedBy?: string) {
+/** Tells the group about a payment change, then reloads the expense for the response. */
+async function reloadExpense(
+  { groupId, tripId, expenseId }: { groupId: string; tripId: string; expenseId: string },
+  actorId: string,
+) {
+  publishToGroup({ type: "expense:updated", groupId, tripId, itemId: expenseId, actorId });
+
   const expense = await findExpenseById(expenseId);
   if (!expense) {
     throw new NotFoundError("Expense not found");
   }
-
-  emitExpenseUpdated(groupId, toSocketExpense(expense), { updatedBy }).catch((err) => {
-    logger.error("Failed to emit expense updated event", { error: err });
-  });
-
   return expense;
 }
 
@@ -120,7 +120,7 @@ export async function markExpensePaidService(
       logger.info("Guest payment reversed", { expenseId, tripId });
     }
 
-    return reloadExpense(expenseId, trip.groupId, user.name || user.email || undefined);
+    return reloadExpense({ groupId: trip.groupId, tripId, expenseId }, user.id);
   }
 
   const memberUserId = splitEntry.user.id;
@@ -146,7 +146,7 @@ export async function markExpensePaidService(
     logger.info("Expense unmarked as paid", { expenseId, memberUserId, tripId });
   }
 
-  return reloadExpense(expenseId, trip.groupId, user.name || user.email || undefined);
+  return reloadExpense({ groupId: trip.groupId, tripId, expenseId }, user.id);
 }
 
 /**
@@ -214,5 +214,5 @@ export async function confirmPaymentService(
     tripId,
   });
 
-  return reloadExpense(expenseId, trip.groupId, user.name || user.email || undefined);
+  return reloadExpense({ groupId: trip.groupId, tripId, expenseId }, user.id);
 }

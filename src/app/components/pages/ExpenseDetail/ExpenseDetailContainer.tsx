@@ -1,80 +1,69 @@
 "use client";
 
-import React from "react";
-import ExpenseDetail from "./index";
-import { Trip } from "@/src/shared/types";
+import { Check, EllipsisVertical, Pencil, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useGroup } from "@/src/hooks/useGroups";
-import { useConfirmPayment, useDeleteExpense, useExpenses, useMarkPaid, useUndoGuestPayment } from "@/src/hooks/useExpenses";
+import { useState } from "react";
 import { useCurrentUser } from "@/src/hooks/useCurrentUser";
-import { toast } from "sonner";
-import { useSocketGroupUpdates } from "@/src/hooks/useSocketGroupUpdates";
+import { useExpenses } from "@/src/hooks/useExpenses";
+import { useGroup } from "@/src/hooks/useGroups";
+import { useGroupUpdates } from "@/src/hooks/useGroupUpdates";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { StateCard } from "../../shared/AppShell/StateCard";
+import { BottomSheet } from "../../shared/Kit/BottomSheet";
+import { Btn } from "../../shared/Kit/Button";
+import { ConfirmSheet } from "../../shared/Kit/ConfirmSheet";
+import { SheetItem } from "../../shared/Kit/SheetItem";
 import LoadingState from "../../shared/LoadingState";
 import { blockingQuery } from "../../shared/StateMessage/loadError";
+import { payerIdentity } from "../Expenses/expenseView";
+import { ExpenseSlab } from "./components/ExpenseSlab";
+import { ExpenseBody } from "./ExpenseBody";
+import { shareBox } from "./expenseDetailView";
+import { useExpenseActions } from "./useExpenseActions";
 
-interface IExpenseDetailContainer {
+interface ExpenseDetailContainerProps {
   groupId: string;
   expenseId: string;
 }
 
-const ExpenseDetailContainer = ({ groupId, expenseId }: IExpenseDetailContainer) => {
+/** One expense: who owes what, your share, and how to pay it. */
+const ExpenseDetailContainer = ({ groupId, expenseId }: ExpenseDetailContainerProps) => {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { user } = useCurrentUser();
-  const tripId = searchParams.get("tripId");
-
+  // Expenses are fetched per trip, so the link carries the trip.
+  const tripId = useSearchParams().get("tripId");
   const groupQuery = useGroup(groupId);
-  const { data: groupData, isLoading: loadingGroup } = groupQuery;
-  // We need tripId to fetch expenses efficiently if we use useExpenses(tripId)
-  // If tripId is not in URL, we might need to find it from the group data if possible,
-  // or fetch all expenses for the group (if API supports that).
-  // For now, let's assume tripId is passed or we can find the expense in the group structure if loaded.
-
-  // However, useExpenses hook requires tripId.
-  // If we don't have tripId, we might fail to load expenses if they are not in groupData.
-  // But typically expenses are fetched per trip.
-
   const expensesQuery = useExpenses(tripId);
-  const { data: expensesData, isLoading: loadingExpenses } = expensesQuery;
-  const deleteExpense = useDeleteExpense(tripId, expenseId, groupId);
-  const markPaid = useMarkPaid(tripId, expenseId, groupId);
-  const undoGuestPayment = useUndoGuestPayment(tripId, expenseId, groupId);
-  const confirmPayment = useConfirmPayment(tripId, expenseId, groupId);
+  const [sheet, setSheet] = useState<"menu" | "delete" | null>(null);
+  useGroupUpdates(groupId);
 
-  useSocketGroupUpdates(groupId);
-
-  const group = groupData?.group;
-
-  // Find expense in loaded expenses or try to find in group structure if available
-  const expense = expensesData?.expenses?.find((e) => e.id === expenseId);
-
-  const trip = group?.trips?.find((t: Trip) => t.id === tripId);
+  const userEmail = user?.email || "";
+  const group = groupQuery.data?.group;
+  const trip = group?.trips?.find((candidate) => candidate.id === tripId);
+  const expense = expensesQuery.data?.expenses?.find((candidate) => candidate.id === expenseId);
+  const actions = useExpenseActions({ groupId, tripId, expenseId, expense, group, userEmail });
 
   const back = {
     href: tripId ? `/group/${groupId}/trip/${tripId}?tab=expenses` : `/group/${groupId}`,
-    crumb: `${trip?.name ?? group?.name ?? "Trip"} · Expense`,
+    crumb: expense?.description ?? "Expense",
   };
 
-  if (loadingGroup || (tripId && loadingExpenses)) {
+  if (groupQuery.isLoading || (tripId && expensesQuery.isLoading)) {
     return (
-      <AppShell level='detail' back={back}>
-        <LoadingState className='py-24' />
+      <AppShell back={back}>
+        <LoadingState />
       </AppShell>
     );
   }
 
   const failed = blockingQuery(groupQuery, expensesQuery);
-  if (failed) {
-    return <StateCard back={back} variant='error' query={failed} what='this expense' />;
-  }
+  if (failed) return <StateCard back={back} variant='error' query={failed} what='this expense' />;
 
-  if (!expense) {
+  if (!expense || !group) {
     return (
       <StateCard
         back={back}
-        title='Expense not found'
+        title="We can't find this expense"
         body='It may have been deleted.'
         actionLabel='Go back'
         onAction={() => router.back()}
@@ -82,76 +71,57 @@ const ExpenseDetailContainer = ({ groupId, expenseId }: IExpenseDetailContainer)
     );
   }
 
-  const handleEdit = () => {
-    router.push(`/group/${groupId}/expenses/${expense.id}/edit?tripId=${tripId}`);
-  };
-
-  const handleDelete = () => {
-    deleteExpense.mutate(undefined, {
-      onSuccess: () => {
-        toast.success("Expense deleted successfully");
-        router.back();
-      },
-      onError: () => toast.error("Failed to delete expense"),
-    });
-  };
-
-  const handleMarkPaid = (memberEmail: string) => {
-    if (!tripId) return;
-    markPaid.mutate(memberEmail, {
-      onSuccess: () => toast.success("Marked as paid"),
-      onError: () => toast.error("Failed to update status"),
-    });
-  };
-
-  const handleRecordGuestPayment = (member: string, isPaid: boolean) => {
-    if (!tripId) return;
-    if (isPaid) {
-      markPaid.mutate(member, {
-        onSuccess: () => toast.success("Payment recorded"),
-        onError: () => toast.error("Failed to record payment"),
-      });
-    } else {
-      undoGuestPayment.mutate(member, {
-        onSuccess: () => toast.success("Payment reversed"),
-        onError: () => toast.error("Failed to reverse payment"),
-      });
-    }
-  };
-
-  const handleConfirmPayment = (memberEmail: string, status: "confirmed" | "rejected") => {
-    if (!tripId) return;
-    confirmPayment.mutate(
-      { memberEmail, status },
-      {
-        onSuccess: () => toast.success(`Payment ${status}`),
-        onError: () => toast.error("Failed to update payment status"),
-      },
-    );
-  };
-
-  // Mirrors the server rule: the creator, the payer or the group owner may change an expense.
-  const userEmail = user?.email;
-  const canChangeExpense =
-    !!userEmail &&
-    (expense.createdBy?.email === userEmail ||
-      expense.paidBy === userEmail ||
-      group?.createdByEmail === userEmail ||
-      group?.createdBy === userEmail);
+  const payer = payerIdentity(group, expense.paidBy, userEmail);
+  const box = shareBox(expense, userEmail, payer.short);
+  const closeSheet = () => setSheet(null);
 
   return (
-    <AppShell level='detail' back={back}>
-      <ExpenseDetail
+    <AppShell
+      back={back}
+      hero={<ExpenseSlab expense={expense} payerName={payer.isYou ? "you" : payer.name} />}
+      right={
+        actions.canChange ? (
+          <button id='expense-menu' type='button' className='rnd' aria-haspopup='dialog' aria-label='Expense actions' onClick={() => setSheet("menu")}>
+            <EllipsisVertical className='ic' />
+          </button>
+        ) : null
+      }
+      dock={
+        box.canMark && tripId ? (
+          <Btn icon={Check} disabled={actions.isSaving} onClick={actions.markMyShare}>
+            I&apos;ve paid my {box.amount}
+          </Btn>
+        ) : null
+      }
+    >
+      <ExpenseBody
         expense={expense}
-        memberNames={group?.memberNames}
-        memberMetadata={group?.memberMetadata}
-        activities={trip?.activities || []}
-        onEdit={canChangeExpense ? handleEdit : undefined}
-        onDelete={canChangeExpense ? handleDelete : undefined}
-        onMarkPaid={handleMarkPaid}
-        onConfirmPayment={handleConfirmPayment}
-        onRecordGuestPayment={handleRecordGuestPayment}
-        currentUser={user?.email || ""}
+        group={group}
+        userEmail={userEmail}
+        linkedActivity={trip?.activities?.find((activity) => activity.id === expense.activityId)}
+        actions={actions}
+      />
+      <BottomSheet open={sheet === "menu"} onClose={closeSheet} label='Expense actions' anchor='expense-menu'>
+        <h2>{expense.description}</h2>
+        <SheetItem
+          icon={Pencil}
+          href={`/group/${groupId}/expenses/${expense.id}/edit?tripId=${tripId}`}
+          onClick={closeSheet}
+        >
+          Edit expense
+        </SheetItem>
+        <SheetItem icon={Trash2} bad onClick={() => setSheet("delete")}>
+          Delete expense
+        </SheetItem>
+      </BottomSheet>
+      <ConfirmSheet
+        open={sheet === "delete"}
+        title='Delete this expense?'
+        body={`${expense.description} and everyone's payments for it are removed. This can't be undone.`}
+        confirmLabel='Delete expense'
+        busy={actions.isDeleting}
+        onConfirm={actions.remove}
+        onClose={closeSheet}
       />
     </AppShell>
   );

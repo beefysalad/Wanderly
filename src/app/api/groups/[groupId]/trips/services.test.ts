@@ -4,11 +4,9 @@ import { ForbiddenError, NotFoundError, ValidationError } from "@/src/lib/errors
 
 const mockFindGroupMembership = vi.fn();
 const mockFindGroupOwnership = vi.fn();
-const mockListGroupMembersForNotify = vi.fn();
 vi.mock("../../repository", () => ({
   findGroupMembership: (...a: unknown[]) => mockFindGroupMembership(...a),
   findGroupOwnership: (...a: unknown[]) => mockFindGroupOwnership(...a),
-  listGroupMembersForNotify: (...a: unknown[]) => mockListGroupMembersForNotify(...a),
 }));
 
 const mockFindTripById = vi.fn();
@@ -27,16 +25,13 @@ vi.mock("../../../sync/syncService", () => ({
   syncUserToDatabaseService: (...a: unknown[]) => mockSyncUserToDatabaseService(...a),
 }));
 
-const mockCreateNotificationService = vi.fn();
-vi.mock("../../../notifications/services", () => ({
-  createNotificationService: (...a: unknown[]) => mockCreateNotificationService(...a),
+const mockNotifyMembers = vi.fn();
+vi.mock("../../../notifications/notifyMembers", () => ({
+  notifyGroupMembers: (...a: unknown[]) => mockNotifyMembers(...a),
 }));
 
-vi.mock("@/src/lib/socket-events", () => ({
-  emitTripCreated: vi.fn().mockResolvedValue(undefined),
-  emitTripUpdated: vi.fn().mockResolvedValue(undefined),
-  emitTripDeleted: vi.fn().mockResolvedValue(undefined),
-}));
+const mockPublish = vi.fn();
+vi.mock("../../../realtime/publish", () => ({ publishToGroup: (...a: unknown[]) => mockPublish(...a) }));
 
 const { createTripService, deleteTripService, updateTripService } = await import("./services");
 
@@ -48,7 +43,7 @@ const ownership = { createdById: "user-1", name: "Trip Squad" };
 beforeEach(() => {
   vi.clearAllMocks();
   mockSyncUserToDatabaseService.mockResolvedValue(user);
-  mockCreateNotificationService.mockResolvedValue(undefined);
+  mockNotifyMembers.mockResolvedValue(undefined);
 });
 
 describe("createTripService", () => {
@@ -70,10 +65,6 @@ describe("createTripService", () => {
     mockFindGroupMembership.mockResolvedValue(membership);
     mockFindGroupOwnership.mockResolvedValue(ownership);
     mockCreateTripRow.mockResolvedValue({ id: "trip-1", name: "Summer Trip" });
-    mockListGroupMembersForNotify.mockResolvedValue([
-      { userId: "user-1", user: { id: "user-1", email: "alice@example.com" } },
-      { userId: "user-2", user: { id: "user-2", email: "bob@example.com" } },
-    ]);
 
     const startDate = new Date("2026-06-01");
     const endDate = new Date("2026-06-10");
@@ -94,11 +85,18 @@ describe("createTripService", () => {
       location: "Osaka",
       status: "planning",
     });
-    expect(mockCreateNotificationService).toHaveBeenCalledTimes(1);
-    expect(mockCreateNotificationService).toHaveBeenCalledWith(
-      "user-2",
-      expect.objectContaining({ relatedGroupId: "group-1", relatedTripId: "trip-1" }),
+    expect(mockNotifyMembers).toHaveBeenCalledTimes(1);
+    expect(mockNotifyMembers).toHaveBeenCalledWith(
+      "group-1",
+      "user-1",
+      expect.objectContaining({ relatedTripId: "trip-1" }),
     );
+    expect(mockPublish).toHaveBeenCalledWith({
+      type: "trip:created",
+      groupId: "group-1",
+      tripId: "trip-1",
+      actorId: "user-1",
+    });
   });
 });
 
@@ -193,7 +191,7 @@ describe("deleteTripService", () => {
     expect(mockDeleteTripRow).not.toHaveBeenCalled();
   });
 
-  it("notifies remaining members before deleting when the creator deletes", async () => {
+  it("deletes first, then announces it, when the creator deletes", async () => {
     mockFindGroupMembership.mockResolvedValue(membership);
     mockFindGroupOwnership.mockResolvedValue(ownership);
     mockFindTripById.mockResolvedValue({
@@ -202,15 +200,10 @@ describe("deleteTripService", () => {
       name: "Summer Trip",
       createdById: "user-1",
     });
-    mockListGroupMembersForNotify.mockResolvedValue([
-      { userId: "user-1", user: { id: "user-1", email: "alice@example.com" } },
-      { userId: "user-2", user: { id: "user-2", email: "bob@example.com" } },
-    ]);
 
     const callOrder: string[] = [];
-    mockCreateNotificationService.mockImplementation(async () => {
-      callOrder.push("notify");
-    });
+    mockNotifyMembers.mockImplementation(async () => void callOrder.push("notify"));
+    mockPublish.mockImplementation(() => void callOrder.push("publish"));
     mockDeleteTripRow.mockImplementation(async () => {
       callOrder.push("delete");
     });
@@ -218,15 +211,25 @@ describe("deleteTripService", () => {
     await deleteTripService(token, "group-1", "trip-1");
 
     expect(mockDeleteTripRow).toHaveBeenCalledWith("trip-1");
-    expect(mockCreateNotificationService).toHaveBeenCalledTimes(1);
-    expect(callOrder).toEqual(["notify", "delete"]);
+    expect(callOrder).toEqual(["delete", "publish", "notify"]);
+    expect(mockNotifyMembers.mock.calls[0][2]).not.toHaveProperty("relatedTripId");
+  });
+
+  it("announces nothing when the delete fails", async () => {
+    mockFindGroupMembership.mockResolvedValue(membership);
+    mockFindGroupOwnership.mockResolvedValue(ownership);
+    mockFindTripById.mockResolvedValue({ id: "trip-1", groupId: "group-1", name: "Summer Trip", createdById: "user-1" });
+    mockDeleteTripRow.mockRejectedValueOnce(new Error("db down"));
+
+    await expect(deleteTripService(token, "group-1", "trip-1")).rejects.toThrow("db down");
+    expect(mockPublish).not.toHaveBeenCalled();
+    expect(mockNotifyMembers).not.toHaveBeenCalled();
   });
 
   it("lets the group owner delete a trip whose creator's account was deleted", async () => {
     mockFindGroupMembership.mockResolvedValue(membership);
     mockFindGroupOwnership.mockResolvedValue(ownership);
     mockFindTripById.mockResolvedValue({ id: "trip-1", groupId: "group-1", name: "Summer Trip", createdById: null });
-    mockListGroupMembersForNotify.mockResolvedValue([]);
 
     await deleteTripService(token, "group-1", "trip-1");
 

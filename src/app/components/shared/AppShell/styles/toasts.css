@@ -1,0 +1,44 @@
+/* Sonner's messages as the app's paper pill, above the tab bar. Only while a signed-in or guest page is open. */
+body:has(.app) [data-sonner-toaster] {
+  --mobile-offset-bottom: 98px !important;
+}
+
+body:has(.app) [data-sonner-toast][data-styled="true"] {
+  background: #f8fafc;
+  color: #020617;
+  border: 0;
+  border-radius: 26px;
+  padding: 14px 22px;
+  min-height: 52px;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: 0 18px 40px -12px #000;
+}
+
+body:has(.app) [data-sonner-toast][data-styled="true"] [data-description] {
+  color: #475569;
+  font-size: 14px;
+}
+
+body:has(.app) [data-sonner-toast][data-type="error"] [data-icon] {
+  color: #dc2626;
+}
+
+body:has(.app) [data-sonner-toast][data-type="success"] [data-icon] {
+  color: #059669;
+}
+
+/* Messages leave on their own and can be swiped away, so phones don't need the small corner button. */
+body:has(.app) [data-sonner-toast][data-styled="true"] [data-close-button] {
+  display: none;
+  background: #f8fafc;
+  color: #020617;
+  border-color: #cbd5e1;
+}
+
+@media (min-width: 900px) {
+  body:has(.app) [data-sonner-toast][data-styled="true"] [data-close-button] {
+    display: flex;
+  }
+}

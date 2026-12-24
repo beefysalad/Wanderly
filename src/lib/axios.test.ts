@@ -12,7 +12,7 @@ const mockApi = Object.assign(vi.fn(), {
 vi.mock("axios", () => ({ default: { create: () => mockApi } }));
 
 const mockGetToken = vi.fn();
-vi.mock("./helper", () => ({ getToken: (...a: unknown[]) => mockGetToken(...a) }));
+vi.mock("./auth/get-token", () => ({ getToken: (...a: unknown[]) => mockGetToken(...a) }));
 
 const mockGetGuestSession = vi.fn();
 const mockRefreshGuestToken = vi.fn();
