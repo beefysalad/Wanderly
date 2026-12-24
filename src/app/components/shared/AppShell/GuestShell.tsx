@@ -20,7 +20,7 @@ interface GuestShellProps {
 
 const Logo = ({ size }: { size: number }) => (
   <Link href='/' className='flex items-center gap-[10px] text-inherit'>
-    <Image src='/wanderly.png' alt='' width={size} height={size} className='object-contain' />
+    <Image src='/wanderly.svg' alt='' width={size} height={size} className='object-contain' />
     <span className='text-lg font-extrabold tracking-[-.02em]'>Wanderly</span>
   </Link>
 );

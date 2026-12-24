@@ -28,7 +28,7 @@ export function Sidebar() {
     <aside className='sticky top-0 z-[20] hidden h-screen w-[236px] flex-none flex-col gap-[26px] border-r border-white/[.06] bg-[rgba(2,6,23,.72)] px-[14px] py-5 md:flex'>
       <div className='flex items-center justify-between gap-2 px-2'>
         <Link href='/dashboard' className='flex items-center gap-[10px] text-inherit'>
-          <Image src='/wanderly.png' alt='' width={28} height={28} className='size-7 object-contain' />
+          <Image src='/wanderly.svg' alt='' width={28} height={28} className='size-7 object-contain' />
           <span className='text-lg font-extrabold tracking-[-.02em]'>Wanderly</span>
         </Link>
         <NotificationsMenu align='left' />

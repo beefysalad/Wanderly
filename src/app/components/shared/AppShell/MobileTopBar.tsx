@@ -13,7 +13,7 @@ export function MobileTopBar() {
   return (
     <div className='sticky top-0 z-[5] flex items-center justify-between border-b border-white/[.06] bg-[rgba(2,6,23,.72)] px-[18px] py-[14px] backdrop-blur-[18px] md:hidden'>
       <Link href='/dashboard' className='flex items-center gap-[9px] text-inherit'>
-        <Image src='/wanderly.png' alt='' width={26} height={26} className='size-[26px] object-contain' />
+        <Image src='/wanderly.svg' alt='' width={26} height={26} className='size-[26px] object-contain' />
         <span className='text-[17px] font-extrabold tracking-[-.02em]'>Wanderly</span>
       </Link>
       <div className='flex items-center gap-[10px]'>

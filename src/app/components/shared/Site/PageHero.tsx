@@ -1,40 +1,29 @@
 import type { ReactNode } from "react";
-import { Reveal } from "./Reveal";
-
-export const EYEBROW = "font-mono text-[11px] uppercase tracking-[.2em] text-[#fbbf24]";
+import { cn } from "@/src/lib/utils";
+import { HeroArt, type HeroScene } from "./art/HeroArt";
+import { RisingTitle } from "./text";
 
 interface PageHeroProps {
-  eyebrow: string;
-  title: ReactNode;
-  lead: ReactNode;
-  /** Full class list for the <section> (width and vertical padding differ per page). */
-  sectionClass: string;
-  /** Font-size and max-width classes for the <h1>. */
-  titleClass: string;
-  /** Max-width (and bottom margin, if any) classes for the lead paragraph. */
-  leadClass: string;
-  /** Extra intro content, revealed after the lead (e.g. the FAQ filter chips). */
+  title: string;
+  lead: string;
+  art: HeroScene;
+  /** Background, one of the k-* colour fields. */
+  tone: "k-amber" | "k-orange" | "k-blue" | "k-paper" | "k-navy" | "k-dawn";
+  size?: "full" | "short";
+  /** Extra content under the lead, e.g. the FAQ search. */
   children?: ReactNode;
 }
 
-/** Eyebrow, headline and lead that open every inner page, revealed one after the other. */
-export function PageHero({ eyebrow, title, lead, sectionClass, titleClass, leadClass, children }: PageHeroProps) {
+/** The illustrated opening of every inner page. */
+export function PageHero({ title, lead, art, tone, size, children }: PageHeroProps) {
   return (
-    <section className={`relative z-[1] mx-auto box-content ${sectionClass}`}>
-      <Reveal immediate distance={24} delay={0.05}>
-        <p className={`mb-[14px] ${EYEBROW}`}>{eyebrow}</p>
-      </Reveal>
-      <Reveal immediate distance={24} delay={0.14}>
-        <h1 className={`mb-[18px] font-extrabold leading-[1.02] tracking-[-.035em] ${titleClass}`}>{title}</h1>
-      </Reveal>
-      <Reveal immediate distance={24} delay={0.23}>
-        <p className={`text-[17px] leading-[1.7] text-[#94a3b8] ${leadClass}`}>{lead}</p>
-      </Reveal>
-      {children ? (
-        <Reveal immediate distance={24} delay={0.32}>
-          {children}
-        </Reveal>
-      ) : null}
+    <section className={cn("ph", tone, size)}>
+      <HeroArt scene={art} />
+      <div className='wrap'>
+        <RisingTitle>{title}</RisingTitle>
+        <p className='lead'>{lead}</p>
+        {children}
+      </div>
     </section>
   );
 }
