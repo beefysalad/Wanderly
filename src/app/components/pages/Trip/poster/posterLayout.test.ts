@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { Font } from "../image/canvas";
 import type { PosterContent, PosterDay } from "./content";
-import { COVER_HEIGHT, POSTER_WIDTH, layoutPoster, type Font, type PosterPage } from "./posterLayout";
+import { COVER_HEIGHT, POSTER_WIDTH, layoutPoster, type PosterPage } from "./posterLayout";
 
 // Wide enough letters to make long texts wrap.
 const measure = (text: string, font: Font) => text.length * font.size * 0.5;

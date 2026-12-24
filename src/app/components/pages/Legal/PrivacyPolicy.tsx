@@ -58,12 +58,19 @@ export function PrivacyPolicy() {
 
       <h2>Who can see your trips</h2>
       <ul>
-        <li>Members of a group can see everything in it, including names, cover photos, who is coming on a
-          trip, ideas, expenses and payment details. They can&apos;t see who voted for an idea, only how many did.</li>
+        <li>
+          Members of a group can see everything in it, including names, cover photos, who is coming on a trip, ideas,
+          expenses and payment details. They can&apos;t see who voted for an idea, only how many did.
+        </li>
         <li>
           <b>Anyone with the group code can view the group without an account.</b> They can&apos;t change anything, but
           they can see its cover photos, trips, who is coming, ideas, expenses and payment details. Share the code only
           with people you trust.
+        </li>
+        <li>
+          When a trip is over, a member can share its recap as an image: the group&apos;s name, the trip&apos;s picture,
+          name and dates, how many people went and, unless they switch it off, what was spent. It names no members. It is
+          made on their device, and where it goes is up to them.
         </li>
         <li>Uploaded images can be opened by anyone who has the image&apos;s direct link.</li>
         <li>The developer can access stored data when that&apos;s needed to run Wanderly, fix a problem or help you.</li>

@@ -429,3 +429,40 @@
 :where(.app) .recapend {
     margin-top: 28px
 }
+
+:where(.app) .recap+.btn {
+    width: 100%;
+    margin-top: 12px
+}
+
+:where(.app) .recapview {
+    display: grid;
+    place-items: center;
+    height: min(50svh,480px)
+}
+
+:where(.app) .recapview img {
+    max-width: 100%;
+    max-height: 100%;
+    min-height: 0;
+    border-radius: 20px
+}
+
+:where(.app) .opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
+    font-weight: 600
+}
+
+:where(.app) .opt>span {
+    flex: 1
+}
+
+:where(.app) .opt small {
+    display: block;
+    color: var(--mute);
+    font-size: 14px;
+    font-weight: 400
+}

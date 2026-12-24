@@ -1,13 +1,17 @@
 "use client";
 
+import { Share } from "lucide-react";
 import { useExpenses } from "@/src/hooks/useExpenses";
 import { useTripIdeas } from "@/src/hooks/useTripIdeas";
 import { formatPeso } from "@/src/lib/utils/money";
 import { Bar } from "../../../shared/Kit/Bar";
+import { Btn } from "../../../shared/Kit/Button";
 import { cssVars } from "../../../shared/Kit/cssVars";
 import { StateMessage } from "../../../shared/StateMessage";
 import { blockingQuery } from "../../../shared/StateMessage/loadError";
 import type { Dated } from "../../../shared/tripDates";
+import { RecapSheet } from "../recapImage/RecapSheet";
+import { useRecapImage } from "../recapImage/useRecapImage";
 import type { OverviewProps } from "./Overview";
 import { RecapCard } from "./RecapCard";
 import { recapStats } from "./recapStats";
@@ -18,12 +22,21 @@ export function Recap({ trip, group, view, actions }: OverviewProps & { trip: Da
   const { data: ideasData } = useTripIdeas(trip.id, actions ? "member" : "guest");
   const failed = blockingQuery(expensesQuery);
   const stats = recapStats(trip, group, expensesQuery.data?.expenses ?? []);
+  const image = useRecapImage(trip, group, stats);
   const [topIdea] = ideasData?.ideas ?? [];
   const { payers, paymentsLeft } = stats;
 
   return (
     <>
       <RecapCard trip={trip} group={group} now={view.now} stats={stats} loading={expensesQuery.isLoading} />
+      {actions && expensesQuery.data ? (
+        <>
+          <Btn icon={Share} onClick={image.show}>
+            Share the recap
+          </Btn>
+          <RecapSheet image={image} hasMoney={stats.total > 0} />
+        </>
+      ) : null}
       {failed ? (
         <StateMessage
           variant='error'
