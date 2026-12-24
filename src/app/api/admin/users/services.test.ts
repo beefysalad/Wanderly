@@ -27,6 +27,9 @@ vi.mock("./repository", () => ({
   deleteUserKeepingSharedData: (...a: unknown[]) => mockDeleteUser(...a),
 }));
 
+const mockPublish = vi.fn();
+vi.mock("../../realtime/publish", () => ({ publishToGroup: (...a: unknown[]) => mockPublish(...a) }));
+
 vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
 
 const { deleteUserService, listUsersService } = await import("./services");
@@ -93,6 +96,7 @@ const deletable = (overrides: Record<string, unknown> = {}) => ({
   name: "Ann Lee",
   email: "ann@x.com",
   createdGroups: [],
+  groupMemberships: [],
   ...overrides,
 });
 
@@ -110,6 +114,19 @@ describe("deleteUserService", () => {
     await deleteUserService("u1");
 
     expect(mockDeleteUser).toHaveBeenCalledWith(expect.objectContaining({ userId: "u1", displayName: "Ann Lee" }));
+  });
+
+  it("refreshes the groups they were in, except the ones deleted with them", async () => {
+    mockFindForDeletion.mockResolvedValue(
+      deletable({
+        createdGroups: [{ id: "alone", members: [member("u1", 1)] }],
+        groupMemberships: [{ groupId: "alone" }, { groupId: "crew" }],
+      }),
+    );
+
+    await deleteUserService("u1");
+
+    expect(mockPublish.mock.calls).toEqual([[{ type: "group:updated", groupId: "crew" }]]);
   });
 
   it("falls back to the email's local part when the user has no name", async () => {

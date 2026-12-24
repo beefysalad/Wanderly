@@ -22,6 +22,17 @@ export interface Group {
 /** What the group decided about a trip. Whether it is on now or over comes from its dates. */
 export type StoredStatus = "planning" | "finalized" | "cancelled";
 
+export type TripAnswerValue = "going" | "maybe" | "no";
+
+/** Whether someone is coming. Never carries an email, as guests see it too. */
+export interface TripAnswer {
+  /** Left out once their account is deleted. */
+  userId?: string;
+  name: string;
+  imageUrl?: string;
+  answer: TripAnswerValue;
+}
+
 export interface Trip {
   id: string;
   groupId: string;
@@ -37,6 +48,7 @@ export interface Trip {
   createdAt: string;
   location?: string; // Added optional location field
   status?: StoredStatus;
+  answers?: TripAnswer[];
   createdBy?: string; // Creator name or email
   createdById?: string; // Creator user ID
 }

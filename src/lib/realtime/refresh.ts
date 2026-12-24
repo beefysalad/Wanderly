@@ -15,6 +15,7 @@ export function staleKeys(event: RealtimeEvent): QueryKey[] {
     case "trip:created":
     case "trip:updated":
     case "trip:deleted":
+    case "answer:changed":
       return [queryKeys.groups.all];
     // Expenses can be linked to an activity and show its title.
     case "activity:created":

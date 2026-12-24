@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { logger } from "@/src/lib/logger";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { useCreateExpense, useUpdateExpense } from "@/src/hooks/useExpenses";
+import { dayKey } from "@/src/app/components/pages/Trip/tripView";
 import type { Expense } from "@/src/shared/types";
 import { expensePayload } from "./expensePayload";
 import { expenseSchema, type TExpenseSchema } from "./expenseSchema";
@@ -17,6 +18,8 @@ interface IUseExpenseFormArgs {
   tripId: string;
   groupId: string;
   members: string[];
+  /** Who a new expense is split between at first: the ones going. Can be nobody. */
+  tripMembers: string[];
   /** The person filling it in, offered first as the payer. */
   userEmail: string;
   initialData?: Expense;
@@ -27,6 +30,7 @@ export function useExpenseForm({
   tripId,
   groupId,
   members,
+  tripMembers,
   userEmail,
   initialData,
   onSuccess,
@@ -45,12 +49,12 @@ export function useExpenseForm({
       amount: "",
       bankName: "",
       category: "food",
-      date: new Date().toISOString().split("T")[0],
+      date: dayKey(new Date()),
       description: "",
       paidBy: members.includes(userEmail) ? userEmail : members[0] || "",
       paymentMethod: "",
       qrImage: "",
-      splitWith: members, // Default to split with everyone
+      splitWith: tripMembers,
       activityId: "",
     },
   });
@@ -84,6 +88,12 @@ export function useExpenseForm({
 
     // @ts-expect-error - Trigger validation for specific fields
     const isValid = await form.trigger(fieldsToValidate);
+
+    // Nobody was picked to start with, so an empty split is an oversight rather than a choice.
+    if (currentStep === 2 && !initialData && tripMembers.length === 0 && form.getValues("splitWith").length === 0) {
+      form.setError("splitWith", { message: "Pick at least one person" });
+      return;
+    }
 
     if (isValid && currentStep < LAST_STEP) {
       setDirection(1);

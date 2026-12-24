@@ -165,6 +165,13 @@ describe("staleKeys", () => {
     expect(staleKeys({ type: "activity:deleted", ...ids, itemId: "a1" })).toContainEqual(queryKeys.expenses.trip("t1"));
   });
 
+  it("covers the lists as well as the group when someone answers, without a toast", async () => {
+    const event = { type: "answer:changed", ...ids } as const;
+    expect(staleKeys(event)).toEqual([queryKeys.groups.all]);
+    await handle(event);
+    expect(show).not.toHaveBeenCalled();
+  });
+
   it("covers payment logs for every expense change", () => {
     expect(staleKeys({ type: "expense:updated", ...ids, itemId: "e1" })).toContainEqual(
       queryKeys.paymentLogs.trip("t1"),

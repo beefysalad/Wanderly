@@ -1,4 +1,6 @@
 import prisma from "@/src/lib/prisma";
+import { forgetUpcomingChoices } from "../../trips/forgetChoices";
+import { withDeadlockRetry } from "../../trips/lockTrip";
 
 export function listUsersWithCreationCounts() {
   return prisma.user.findMany({
@@ -24,6 +26,7 @@ export function findUserForDeletion(userId: string) {
       name: true,
       email: true,
       imageUrl: true,
+      groupMemberships: { select: { groupId: true } },
       createdGroups: {
         select: { id: true, members: { select: { userId: true, joinedAt: true } } },
       },
@@ -33,7 +36,7 @@ export function findUserForDeletion(userId: string) {
 
 export interface UserDeletionPlan {
   userId: string;
-  /** Written onto the rows other members keep: splits, payments, payment logs and expenses the user paid. */
+  /** Written onto the rows other members keep: splits, payments, payment logs, answers, ideas and expenses the user paid. */
   displayName: string;
   /** Owned groups handed to another member, who also becomes a group admin. */
   groupTransfers: { groupId: string; newOwnerId: string }[];
@@ -43,29 +46,63 @@ export interface UserDeletionPlan {
 
 /**
  * Applies a deletion plan atomically. The foreign keys null out the user on shared rows
- * (trips, splits, payments, payment logs, expenses), so the name is copied onto them first.
- * The user's memberships and notifications cascade.
+ * (trips, splits, payments, payment logs, expenses, answers, ideas), so the name is copied onto them first.
+ * Their say in trips that haven't started goes; their notifications cascade.
+ *
+ * Rows are locked in the same order as everywhere else: memberships, then trips, then the rest.
  */
 export function deleteUserKeepingSharedData(plan: UserDeletionPlan) {
   const { userId, displayName } = plan;
 
-  return prisma.$transaction(async (tx) => {
-    await tx.expenseSplit.updateMany({ where: { userId }, data: { tempName: displayName } });
-    await tx.expensePayment.updateMany({ where: { userId }, data: { tempName: displayName } });
-    await tx.expense.updateMany({ where: { paidById: userId }, data: { tempPaidBy: displayName } });
-    await tx.paymentLog.updateMany({ where: { payerId: userId }, data: { payerName: displayName } });
-    await tx.paymentLog.updateMany({ where: { payeeId: userId }, data: { payeeName: displayName } });
+  return withDeadlockRetry(() =>
+    prisma.$transaction(async (tx) => {
+      await tx.groupMember.deleteMany({ where: { userId } });
+      for (const { groupId, newOwnerId } of plan.groupTransfers) {
+        await tx.group.update({ where: { id: groupId }, data: { createdById: newOwnerId } });
+        // Throws (and rolls everything back) if the new owner left the group in the meantime.
+        await tx.groupMember.update({
+          where: { groupId_userId: { groupId, userId: newOwnerId } },
+          data: { role: "admin" },
+        });
+      }
 
-    for (const { groupId, newOwnerId } of plan.groupTransfers) {
-      await tx.group.update({ where: { id: groupId }, data: { createdById: newOwnerId } });
-      // Throws (and rolls everything back) if the new owner left the group in the meantime.
-      await tx.groupMember.update({
-        where: { groupId_userId: { groupId, userId: newOwnerId } },
-        data: { role: "admin" },
+      // Every trip with something of theirs on it, also in groups they had left.
+      const trips = await tx.trip.findMany({
+        where: {
+          OR: [
+            { createdById: userId },
+            { groupId: { in: plan.groupIdsToDelete } },
+            { answers: { some: { userId } } },
+            { ideas: { some: { OR: [{ createdById: userId }, { votes: { some: { userId } } }] } } },
+            {
+              expenses: {
+                some: {
+                  OR: [
+                    { paidById: userId },
+                    { createdById: userId },
+                    { splits: { some: { userId } } },
+                    { payments: { some: { userId } } },
+                  ],
+                },
+              },
+            },
+            { paymentLogs: { some: { OR: [{ payerId: userId }, { payeeId: userId }] } } },
+          ],
+        },
+        select: { id: true },
       });
-    }
-    await tx.group.deleteMany({ where: { id: { in: plan.groupIdsToDelete } } });
+      await forgetUpcomingChoices(tx, userId, trips.map(({ id }) => id));
 
-    await tx.user.delete({ where: { id: userId } });
-  });
+      await tx.tripAnswer.updateMany({ where: { userId }, data: { tempName: displayName } });
+      await tx.tripIdea.updateMany({ where: { createdById: userId }, data: { tempName: displayName } });
+      await tx.expenseSplit.updateMany({ where: { userId }, data: { tempName: displayName } });
+      await tx.expensePayment.updateMany({ where: { userId }, data: { tempName: displayName } });
+      await tx.expense.updateMany({ where: { paidById: userId }, data: { tempPaidBy: displayName } });
+      await tx.paymentLog.updateMany({ where: { payerId: userId }, data: { payerName: displayName } });
+      await tx.paymentLog.updateMany({ where: { payeeId: userId }, data: { payeeName: displayName } });
+
+      await tx.group.deleteMany({ where: { id: { in: plan.groupIdsToDelete } } });
+      await tx.user.delete({ where: { id: userId } });
+    }),
+  );
 }

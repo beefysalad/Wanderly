@@ -19,6 +19,8 @@ export const realtimeEventSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("trip:created"), ...tripEvent }),
   z.strictObject({ type: z.literal("trip:updated"), ...tripEvent }),
   z.strictObject({ type: z.literal("trip:deleted"), ...tripEvent }),
+  /** Someone said whether they are coming. */
+  z.strictObject({ type: z.literal("answer:changed"), ...tripEvent }),
   z.strictObject({ type: z.literal("activity:created"), ...itemEvent }),
   z.strictObject({ type: z.literal("activity:updated"), ...itemEvent }),
   z.strictObject({ type: z.literal("activity:deleted"), ...itemEvent }),

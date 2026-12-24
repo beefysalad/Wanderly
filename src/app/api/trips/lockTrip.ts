@@ -1,7 +1,8 @@
-import { Prisma, type TripStatus } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { ForbiddenError, NotFoundError } from "@/src/lib/errors";
 import prisma from "@/src/lib/prisma";
 import { isWriteConflictError } from "@/src/lib/prisma-errors";
+import type { StoredStatus } from "@/src/shared/types";
 
 /** A trip as it is once nobody else can change it. */
 export interface LockedTrip {
@@ -10,7 +11,7 @@ export interface LockedTrip {
   name: string;
   startDate: Date | null;
   endDate: Date | null;
-  status: TripStatus;
+  status: StoredStatus;
   groupOwnerId: string;
 }
 
@@ -70,7 +71,9 @@ export async function withTripLock<T>(
           group: { select: { createdById: true } },
         },
       });
-      return work(tx, { ...trip, groupOwnerId: group.createdById });
+      // The version before this one may still write "ongoing" while a release is under way.
+      const status = trip.status === "ongoing" ? "finalized" : trip.status;
+      return work(tx, { ...trip, status, groupOwnerId: group.createdById });
     }),
   );
 }

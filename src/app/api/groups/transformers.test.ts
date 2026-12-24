@@ -37,6 +37,7 @@ const tripRow = {
   createdAt: new Date("2026-09-01"),
   creator: alice,
   activities: [activityRow],
+  answers: [],
 };
 
 const groupRow = {
@@ -127,6 +128,26 @@ describe("transformTrip", () => {
   });
 });
 
+describe("a trip's answers", () => {
+  it("carry a name and an id, never an email", () => {
+    const answers = [
+      { answer: "going", userId: "u-bob", tempName: null, user: { ...bob, imageUrl: "https://img" } },
+      { answer: "no", userId: null, tempName: "Dee", user: null },
+      { answer: "maybe", userId: null, tempName: null, user: null },
+    ];
+    const row = { ...tripRow, answers, activities: [] };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const result = transformTrip(row as any).answers;
+
+    expect(result).toEqual([
+      { userId: "u-bob", name: "bob", imageUrl: "https://img", answer: "going" },
+      { userId: undefined, name: "Dee", imageUrl: undefined, answer: "no" },
+      { userId: undefined, name: FORMER_MEMBER, imageUrl: undefined, answer: "maybe" },
+    ]);
+    expect(JSON.stringify(result)).not.toContain("@");
+  });
+});
+
 describe("a trip's stored dates and status", () => {
   it.each([
     ["transformTrip", transformTrip],
@@ -152,6 +173,7 @@ const listTripRow = {
   status: "planning" as const,
   createdAt: new Date("2026-09-01"),
   _count: { activities: 3 },
+  answers: [],
 };
 
 const listGroupRow = {
@@ -195,6 +217,7 @@ describe("transformTripListItem", () => {
       status: "planning",
       createdAt: "2026-09-01T00:00:00.000Z",
       activityCount: 3,
+      answers: [],
     });
     expect(result.activities).toBeUndefined();
   });

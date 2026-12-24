@@ -1,8 +1,10 @@
 import prisma from "@/src/lib/prisma";
 import type { Prisma, TripStatus } from "@prisma/client";
+import { TRIP_ANSWERS } from "../../repository";
 
 const TRIP_DETAIL_INCLUDE = {
   activities: true,
+  answers: TRIP_ANSWERS,
   creator: { select: { id: true, name: true, email: true } },
 } satisfies Prisma.TripInclude;
 
