@@ -1,9 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { ValidationError } from "./errors";
 import { processImage, type ImageKind } from "./image-processing";
 import { deleteImage, putImage } from "./image-storage";
 import { logger } from "./logger";
-import { MAX_IMAGE_BYTES } from "./utils/imageLimits";
 import { imageBaseUrl } from "./utils/imageUrl";
 
 // `imageKeyFromUrl` only recognises these folders and extensions.
@@ -15,8 +13,6 @@ const PLACES: Record<ImageKind, { folder: string; extension: string }> = {
 
 /** Checks, resizes and stores an uploaded photo. Returns the address of the full-size version. */
 export async function storeImage(file: File, kind: ImageKind): Promise<string> {
-  if (file.size > MAX_IMAGE_BYTES) throw new ValidationError("Photos must be smaller than 4MB");
-
   const base = imageBaseUrl();
   if (!base) throw new Error("NEXT_PUBLIC_IMAGE_BASE_URL is not set");
 

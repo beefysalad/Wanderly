@@ -98,6 +98,8 @@ export function BottomSheet({ open, onClose, label, busy = false, anchor, childr
       className={cn("sheet", anchor && "menu")}
       aria-label={label}
       onCancel={(event) => {
+        // Closing a file chooser inside the sheet sends the same event up here.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         requestClose();
       }}

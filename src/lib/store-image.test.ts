@@ -48,10 +48,12 @@ describe("storeImage", () => {
     expect(mockDelete.mock.calls.map(([name]) => name).sort()).toEqual(mockPut.mock.calls.map(([name]) => name).sort());
   });
 
-  it("refuses a file over 4MB before opening it", async () => {
-    const big = new File([new Uint8Array(MAX_IMAGE_BYTES + 1)], "big.jpg", { type: "image/jpeg" });
-    await expect(storeImage(big, "cover")).rejects.toThrow("Photos must be smaller than 4MB");
-    expect(mockPut).not.toHaveBeenCalled();
+  it("takes files over the upload limit, which older images can be", async () => {
+    const noise = { width: 1500, height: 1500, channels: 3 as const, noise: { type: "gaussian" as const, mean: 128, sigma: 60 } };
+    const bytes = await sharp({ create: { ...noise, background: "#123" } }).png().toBuffer();
+    expect(bytes.byteLength).toBeGreaterThan(MAX_IMAGE_BYTES);
+
+    await expect(storeImage(new File([new Uint8Array(bytes)], "old.png"), "avatar")).resolves.toContain("/avatars/");
   });
 
   it("says so when no image address is set up", async () => {

@@ -6,6 +6,7 @@ import { logger } from "@/src/lib/logger";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { useCreateExpense, useUpdateExpense } from "@/src/hooks/useExpenses";
 import type { Expense } from "@/src/shared/types";
+import { expensePayload } from "./expensePayload";
 import { expenseSchema, type TExpenseSchema } from "./expenseSchema";
 
 /** Details, Split, Payment. */
@@ -104,22 +105,7 @@ export function useExpenseForm({
     }
 
     try {
-      const expenseData = {
-        paidBy: values.paidBy,
-        amount: Number(values.amount),
-        description: values.description,
-        date: new Date(values.date).toISOString(),
-        category: values.category || undefined,
-        paymentMethod: !values.paymentMethod
-          ? undefined
-          : (values.paymentMethod as "cash" | "bank" | "maya" | "gcash"),
-        accountNumber: values.accountNumber || undefined,
-        bankName: values.bankName || undefined,
-        accountName: values.accountName || undefined,
-        qrImage: values.qrImage || undefined,
-        splitWith: values.splitWith,
-        activityId: values.activityId || undefined,
-      };
+      const expenseData = expensePayload(values);
 
       if (initialData) {
         await updateExpenseMutation.mutateAsync(expenseData);
