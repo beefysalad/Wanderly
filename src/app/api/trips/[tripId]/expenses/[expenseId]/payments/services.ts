@@ -1,8 +1,8 @@
 import { ForbiddenError, NotFoundError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
 import { fromCents } from "@/src/lib/utils/money";
-import type { DecodedIdToken } from "firebase-admin/auth";
-import { verifyTripAccessWithProfile } from "../../../../access";
+import type { Caller } from "@/src/lib/auth/caller";
+import { verifyTripAccess } from "../../../../access";
 import { findGroupOwnership } from "../../../../../groups/repository";
 import { findUserIdByEmail } from "../../../../repository";
 import { NotificationType } from "@prisma/client";
@@ -85,12 +85,12 @@ async function reloadExpense(
  * creator or payer may call it.
  */
 export async function markExpensePaidService(
-  token: DecodedIdToken,
+  user: Caller,
   tripId: string,
   expenseId: string,
   data: MarkPaidBody,
 ) {
-  const { trip, user } = await verifyTripAccessWithProfile(token, tripId);
+  const { trip } = await verifyTripAccess(user, tripId);
   const expense = await findExpenseInTrip(expenseId, tripId);
 
   const splitEntry = findSplitEntry(expense, data.memberEmail);
@@ -156,12 +156,12 @@ export async function markExpensePaidService(
  * Confirming records the payment log; rejecting removes any log left over for that share.
  */
 export async function confirmPaymentService(
-  token: DecodedIdToken,
+  user: Caller,
   tripId: string,
   expenseId: string,
   data: ConfirmPaymentBody,
 ) {
-  const { trip, user } = await verifyTripAccessWithProfile(token, tripId);
+  const { trip } = await verifyTripAccess(user, tripId);
   const expense = await findExpenseInTrip(expenseId, tripId);
 
   const isPayer = expense.paidById === user.id;

@@ -20,9 +20,9 @@ async function getHandler(_req: NextRequest, context: OptionalAuthContext, { par
   try {
     const { tripId } = await params;
     const paymentLogs =
-      context.isGuest && context.guestGroupId
+      context.isGuest
         ? await listPaymentLogsForGuestService(context.guestGroupId, tripId)
-        : await listPaymentLogsService(context.decodedToken, tripId);
+        : await listPaymentLogsService(context.user, tripId);
     return NextResponse.json({ paymentLogs: paymentLogs.map(transformPaymentLog) });
   } catch (error) {
     return handleApiError(error);
@@ -36,7 +36,7 @@ async function postHandler(req: NextRequest, context: OptionalAuthContext, { par
     }
     const { tripId } = await params;
     const body = createPaymentLogSchema.parse(await req.json());
-    const paymentLog = await createPaymentLogService(context.decodedToken, tripId, body);
+    const paymentLog = await createPaymentLogService(context.user, tripId, body);
     return NextResponse.json({ paymentLog: transformPaymentLog(paymentLog) }, { status: 201 });
   } catch (error) {
     return handleApiError(error);

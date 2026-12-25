@@ -1,4 +1,4 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import { asCaller } from "@/src/lib/auth/testCaller";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForbiddenError, NotFoundError } from "@/src/lib/errors";
 
@@ -9,7 +9,6 @@ vi.mock("../../repository", () => ({
   updateGroupRow: (...a: unknown[]) => mockUpdateGroup(...a),
 }));
 
-vi.mock("../../../sync/syncService", () => ({ syncUserToDatabaseService: async () => ({ id: "u1" }) }));
 
 const mockPublish = vi.fn();
 vi.mock("../../../realtime/publish", () => ({ publishToGroup: (...a: unknown[]) => mockPublish(...a) }));
@@ -26,7 +25,7 @@ vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), wa
 
 const { removeGroupCoverService, setGroupCoverService } = await import("./services");
 
-const token = { uid: "f1" } as DecodedIdToken;
+const caller = asCaller();
 const file = new File([new Uint8Array(3)], "beach.jpg", { type: "image/jpeg" });
 const group = { id: "g1", code: "ABC123", createdById: "someone-else", coverImage: "https://img.test/old", members: [{ role: "member" }] };
 const updated = { id: "g1", coverImage: "https://img.test/new" };
@@ -40,7 +39,7 @@ beforeEach(() => {
 
 describe("setGroupCoverService", () => {
   it("lets an ordinary member set the cover, then drops the old one and tells the group", async () => {
-    await expect(setGroupCoverService(token, "g1", file)).resolves.toBe(updated);
+    await expect(setGroupCoverService(caller, "g1", file)).resolves.toBe(updated);
 
     expect(mockFindGroup).toHaveBeenCalledWith("g1", "u1");
     expect(mockStore).toHaveBeenCalledWith(file, "cover");
@@ -52,7 +51,7 @@ describe("setGroupCoverService", () => {
   it("cleans up the new photo when it can't be saved", async () => {
     mockUpdateGroup.mockRejectedValue(new Error("db down"));
 
-    await expect(setGroupCoverService(token, "g1", file)).rejects.toThrow("db down");
+    await expect(setGroupCoverService(caller, "g1", file)).rejects.toThrow("db down");
     expect(mockDeleteUnused).toHaveBeenCalledExactlyOnceWith(["https://img.test/new"]);
     expect(mockPublish).not.toHaveBeenCalled();
   });
@@ -61,7 +60,7 @@ describe("setGroupCoverService", () => {
 describe("removeGroupCoverService", () => {
   it("lets an ordinary member bring the landscape back", async () => {
     mockUpdateGroup.mockResolvedValue({ id: "g1", coverImage: null });
-    await removeGroupCoverService(token, "g1");
+    await removeGroupCoverService(caller, "g1");
 
     expect(mockUpdateGroup).toHaveBeenCalledWith("g1", { coverImage: null });
     expect(mockDeleteUnused).toHaveBeenCalledExactlyOnceWith(["https://img.test/old"]);
@@ -70,8 +69,8 @@ describe("removeGroupCoverService", () => {
 });
 
 describe.each([
-  ["setting", () => setGroupCoverService(token, "g1", file)],
-  ["removing", () => removeGroupCoverService(token, "g1")],
+  ["setting", () => setGroupCoverService(caller, "g1", file)],
+  ["removing", () => removeGroupCoverService(caller, "g1")],
 ])("%s a cover", (_, act) => {
   it.each([
     ["a missing group", null, NotFoundError],

@@ -1,4 +1,4 @@
-import { isReservedEmail } from "@/src/app/api/sync/reservedEmails";
+import { isReservedEmail } from "@/src/app/api/auth/reservedEmails";
 import { storedFirebasePassword } from "../firebasePassword";
 
 /** What the import reads from Firebase; `UserRecord` from firebase-admin fits it. */
@@ -16,7 +16,7 @@ export interface FirebaseAccount {
 export interface UserRow {
   id: string;
   email: string;
-  firebaseId: string;
+  firebaseId: string | null;
 }
 
 export interface SignInMethod {
@@ -77,7 +77,7 @@ export function planImport(rows: UserRow[], accounts: FirebaseAccount[]): Import
       continue;
     }
 
-    const account = accountByUid.get(row.firebaseId);
+    const account = row.firebaseId ? accountByUid.get(row.firebaseId) : undefined;
     if (!account) {
       plan.problems.push(`${row.email}: no Firebase account with its id`);
       continue;

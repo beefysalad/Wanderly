@@ -10,7 +10,7 @@ async function putHandler(req: NextRequest, auth: AuthContext, { params }: Param
   try {
     const { tripId, ideaId } = await params;
     const body = voteSchema.parse(await req.json());
-    await voteService(auth.decodedToken, tripId, ideaId, body);
+    await voteService(auth.user, tripId, ideaId, body);
     return NextResponse.json(body);
   } catch (error) {
     return handleApiError(error);

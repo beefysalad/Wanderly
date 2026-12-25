@@ -1,8 +1,8 @@
-import type { User } from "firebase/auth";
+import type { SessionUser } from "@/src/hooks/useSession";
 
 /**
- * - `public`: rendered for everyone straight away, never waits on Firebase.
- * - `guestOnly`: signed-in users are sent to the dashboard.
+ * - `public`: rendered for everyone straight away, never waits for the session.
+ * - `guestOnly`: signed-in users are sent on into the app.
  * - `protected`: signed-out visitors are sent to the landing page.
  */
 export type RouteAccess = "public" | "guestOnly" | "protected";
@@ -29,13 +29,13 @@ export interface GuardOutcome {
   redirectTo: string | null;
 }
 
-/** What a guarded route shows for the current Firebase state; public routes never reach the guard. */
+/** What a guarded route shows for who is signed in; public routes never reach the guard. */
 export function guardOutcome(
   access: Exclude<RouteAccess, "public">,
-  { user, loading }: { user: User | null; loading: boolean },
+  { user, loading, next }: { user: SessionUser | null; loading: boolean; next: string },
 ): GuardOutcome {
   if (loading) return { render: false, redirectTo: null };
   if (access === "protected" && !user) return { render: false, redirectTo: "/" };
-  if (access === "guestOnly" && user) return { render: false, redirectTo: "/dashboard" };
+  if (access === "guestOnly" && user) return { render: false, redirectTo: next };
   return { render: true, redirectTo: null };
 }

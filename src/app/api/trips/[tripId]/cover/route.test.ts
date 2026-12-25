@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { expect, it, vi } from "vitest";
 
 vi.mock("@/src/lib/auth/with-auth", () => ({
-  withAuth: (handler: (...a: unknown[]) => unknown) => (req: unknown, context: unknown) => handler(req, { decodedToken: {} }, context),
+  withAuth: (handler: (...a: unknown[]) => unknown) => (req: unknown, context: unknown) => handler(req, { user: {} }, context),
 }));
 vi.mock("@/src/lib/rate-limit", () => ({ withRateLimit: (_name: string, handler: unknown) => handler }));
 vi.mock("@/src/app/api/upload/image/readImageForm", () => ({ readImageForm: async () => ({ file: {} }) }));

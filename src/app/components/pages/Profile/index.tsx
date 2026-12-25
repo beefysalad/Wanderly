@@ -1,6 +1,5 @@
 "use client";
 
-import { signOut } from "firebase/auth";
 import { LogOut, Pencil, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -8,8 +7,9 @@ import { useCurrentUser } from "@/src/hooks/useCurrentUser";
 import { useGroups } from "@/src/hooks/useGroups";
 import { useCurrentUserDB } from "@/src/hooks/useProfile";
 import { useNow } from "@/src/hooks/useNow";
-import { auth } from "@/src/lib/firebase";
+import { useSignOut } from "@/src/hooks/useSession";
 import { AppShell } from "../../shared/AppShell/AppShell";
+import { signOutFailed } from "../../shared/AppShell/signOutFailed";
 import { TripRow } from "../../shared/Cards/TripRow";
 import { AnimatedNumber } from "../../shared/Kit/AnimatedNumber";
 import { Btn, BtnLink } from "../../shared/Kit/Button";
@@ -32,6 +32,7 @@ export default function ProfileComponent() {
   const profileQuery = useCurrentUserDB();
   const { data: record } = profileQuery;
   const { data: groupsData, isLoading: loadingGroups } = useGroups();
+  const signOut = useSignOut();
   const [signingOut, setSigningOut] = useState(false);
   const today = useNow();
   const trips = useMemo(() => allTrips(groupsData?.groups ?? []), [groupsData]);
@@ -49,7 +50,7 @@ export default function ProfileComponent() {
     );
   }
 
-  const name: string = record?.name || user?.displayName || user?.email?.split("@")[0] || "Traveler";
+  const name: string = record?.name || user?.name || user?.email?.split("@")[0] || "Traveler";
   const { about, bucketList, crew } = parseProfileBio(record?.bio);
   const since = record?.createdAt ? new Date(record.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" }) : null;
 
@@ -61,7 +62,7 @@ export default function ProfileComponent() {
           <UserAvatar
             name={name}
             colorKey={user?.email ?? undefined}
-            imageUrl={record?.imageUrl || user?.photoURL}
+            imageUrl={record?.imageUrl || user?.image}
             size='xxl'
           />
           <h1 className='big md' aria-label={name}>
@@ -134,7 +135,7 @@ export default function ProfileComponent() {
         cancelLabel='Stay'
         confirmLabel='Sign out'
         tone='sun'
-        onConfirm={() => void signOut(auth)}
+        onConfirm={() => signOut.mutate(undefined, { onError: signOutFailed })}
         onClose={() => setSigningOut(false)}
       />
     </AppShell>

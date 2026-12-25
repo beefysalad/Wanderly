@@ -1,4 +1,5 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
+import { asCaller } from "@/src/lib/auth/testCaller";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/src/lib/errors";
 
@@ -33,10 +34,6 @@ vi.mock("./repository", () => ({
   deleteTripRow: (...a: unknown[]) => mockDeleteTripRow(...a),
 }));
 
-const mockSyncUserToDatabaseService = vi.fn();
-vi.mock("../../../sync/syncService", () => ({
-  syncUserToDatabaseService: (...a: unknown[]) => mockSyncUserToDatabaseService(...a),
-}));
 
 const mockNotifyMembers = vi.fn();
 vi.mock("../../../notifications/notifyMembers", () => ({
@@ -48,14 +45,14 @@ vi.mock("../../../realtime/publish", () => ({ publishToGroup: (...a: unknown[]) 
 
 const { createTripService, deleteTripService, updateTripService } = await import("./services");
 
-const token = { uid: "firebase-1" } as DecodedIdToken;
+let caller: Caller;
 const user = { id: "user-1", name: "Alice", email: "alice@example.com" };
 const membership = { groupId: "group-1", userId: "user-1" };
 const ownership = { createdById: "user-1", name: "Trip Squad" };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockSyncUserToDatabaseService.mockResolvedValue(user);
+  caller = asCaller(user);
   mockNotifyMembers.mockResolvedValue(undefined);
   mockFindTripById.mockResolvedValue({ id: "trip-1", groupId: "group-1" });
 });
@@ -65,7 +62,7 @@ describe("createTripService", () => {
     mockFindGroupMembership.mockResolvedValue(null);
 
     await expect(
-      createTripService(token, "group-1", {
+      createTripService(caller, "group-1", {
         tripName: "Summer Trip",
         startDate: new Date("2026-06-01"),
         endDate: new Date("2026-06-10"),
@@ -82,7 +79,7 @@ describe("createTripService", () => {
 
     const startDate = new Date("2026-06-01");
     const endDate = new Date("2026-06-10");
-    await createTripService(token, "group-1", {
+    await createTripService(caller, "group-1", {
       tripName: "Summer Trip",
       startDate,
       endDate,
@@ -124,13 +121,13 @@ describe("a trip without dates", () => {
   });
 
   it("can be created", async () => {
-    await createTripService(token, "group-1", input);
+    await createTripService(caller, "group-1", input);
 
     expect(mockCreateTripRow).toHaveBeenCalledWith(expect.objectContaining({ startDate: null, endDate: null }));
   });
 
   it("can't be created locked in", async () => {
-    await expect(createTripService(token, "group-1", { ...input, status: "finalized" })).rejects.toThrow(
+    await expect(createTripService(caller, "group-1", { ...input, status: "finalized" })).rejects.toThrow(
       new ValidationError("Set the trip's dates before locking it in"),
     );
     expect(mockCreateTripRow).not.toHaveBeenCalled();
@@ -148,7 +145,7 @@ describe("updateTripService", () => {
     groupOwnerId: "user-1",
   };
   const update = (updates: Parameters<typeof updateTripService>[3]) =>
-    updateTripService(token, "group-1", "trip-1", updates);
+    updateTripService(caller, "group-1", "trip-1", updates);
 
   beforeEach(() => {
     mockFindGroupMembership.mockResolvedValue(membership);
@@ -258,7 +255,7 @@ describe("locking a trip in", () => {
     status: "planning",
     groupOwnerId: "user-1",
   };
-  const lock = () => updateTripService(token, "group-1", "trip-1", { status: "finalized" });
+  const lock = () => updateTripService(caller, "group-1", "trip-1", { status: "finalized" });
 
   beforeEach(() => {
     mockFindGroupMembership.mockResolvedValue(membership);
@@ -288,7 +285,7 @@ describe("locking a trip in", () => {
   });
 
   it("never puts a whole email in the notice", async () => {
-    mockSyncUserToDatabaseService.mockResolvedValue({ ...user, name: "" });
+    caller = asCaller({ ...user, name: "" });
     await lock();
 
     expect(mockNotifyMembers.mock.calls[0][2].message).toBe("alice locked in 'Siargao'");
@@ -304,8 +301,8 @@ describe("locking a trip in", () => {
 
   it("sends no notice for other changes, or for opening it up again", async () => {
     mockLockedTrip.mockReturnValue({ ...planned, status: "finalized" });
-    await updateTripService(token, "group-1", "trip-1", { status: "planning" });
-    await updateTripService(token, "group-1", "trip-1", { name: "Cebu" });
+    await updateTripService(caller, "group-1", "trip-1", { status: "planning" });
+    await updateTripService(caller, "group-1", "trip-1", { name: "Cebu" });
 
     expect(mockNotifyMembers).not.toHaveBeenCalled();
   });
@@ -322,7 +319,7 @@ describe("deleteTripService", () => {
       createdById: "someone-else",
     });
 
-    await expect(deleteTripService(token, "group-1", "trip-1")).rejects.toThrow(ForbiddenError);
+    await expect(deleteTripService(caller, "group-1", "trip-1")).rejects.toThrow(ForbiddenError);
     expect(mockDeleteTripRow).not.toHaveBeenCalled();
   });
 
@@ -347,7 +344,7 @@ describe("deleteTripService", () => {
       callOrder.push("delete");
     });
 
-    await deleteTripService(token, "group-1", "trip-1");
+    await deleteTripService(caller, "group-1", "trip-1");
 
     expect(mockDeleteTripRow).toHaveBeenCalledWith("trip-1", "tx");
     // The expenses go with the trip, so their QR codes have to be read before it.
@@ -363,7 +360,7 @@ describe("deleteTripService", () => {
     mockFindTripById.mockResolvedValue({ id: "trip-1", groupId: "group-1", name: "Summer Trip", createdById: "user-1" });
     mockDeleteTripRow.mockRejectedValueOnce(new Error("db down"));
 
-    await expect(deleteTripService(token, "group-1", "trip-1")).rejects.toThrow("db down");
+    await expect(deleteTripService(caller, "group-1", "trip-1")).rejects.toThrow("db down");
     expect(mockDeleteUnused).not.toHaveBeenCalled();
     expect(mockPublish).not.toHaveBeenCalled();
     expect(mockNotifyMembers).not.toHaveBeenCalled();
@@ -374,7 +371,7 @@ describe("deleteTripService", () => {
     mockFindGroupOwnership.mockResolvedValue(ownership);
     mockFindTripById.mockResolvedValue({ id: "trip-1", groupId: "group-1", name: "Summer Trip", createdById: null });
 
-    await deleteTripService(token, "group-1", "trip-1");
+    await deleteTripService(caller, "group-1", "trip-1");
 
     expect(mockDeleteTripRow).toHaveBeenCalledWith("trip-1", "tx");
   });
@@ -384,7 +381,7 @@ describe("deleteTripService", () => {
     mockFindGroupOwnership.mockResolvedValue({ ...ownership, createdById: "owner-9" });
     mockFindTripById.mockResolvedValue({ id: "trip-1", groupId: "group-1", name: "Summer Trip", createdById: null });
 
-    await expect(deleteTripService(token, "group-1", "trip-1")).rejects.toThrow(ForbiddenError);
+    await expect(deleteTripService(caller, "group-1", "trip-1")).rejects.toThrow(ForbiddenError);
     expect(mockDeleteTripRow).not.toHaveBeenCalled();
   });
 });

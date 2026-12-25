@@ -12,7 +12,7 @@ async function putHandler(req: NextRequest, auth: AuthContext, { params }: Param
   try {
     const { groupId } = await params;
     const { file } = await readImageForm(req);
-    const group = await setGroupCoverService(auth.decodedToken, groupId, file);
+    const group = await setGroupCoverService(auth.user, groupId, file);
     return NextResponse.json({ group: transformGroup(group) });
   } catch (error) {
     return handleApiError(error);
@@ -22,7 +22,7 @@ async function putHandler(req: NextRequest, auth: AuthContext, { params }: Param
 async function deleteHandler(_req: NextRequest, auth: AuthContext, { params }: Params) {
   try {
     const { groupId } = await params;
-    const group = await removeGroupCoverService(auth.decodedToken, groupId);
+    const group = await removeGroupCoverService(auth.user, groupId);
     return NextResponse.json({ group: transformGroup(group) });
   } catch (error) {
     return handleApiError(error);

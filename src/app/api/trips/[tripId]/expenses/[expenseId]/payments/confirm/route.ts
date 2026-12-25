@@ -13,7 +13,7 @@ async function postHandler(
   try {
     const { tripId, expenseId } = await params;
     const body = confirmPaymentSchema.parse(await req.json());
-    const expense = await confirmPaymentService(auth.decodedToken, tripId, expenseId, body);
+    const expense = await confirmPaymentService(auth.user, tripId, expenseId, body);
     return NextResponse.json({ expense: transformExpense(expense) });
   } catch (error) {
     return handleApiError(error);

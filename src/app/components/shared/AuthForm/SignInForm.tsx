@@ -1,22 +1,25 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { isAxiosError } from "axios";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { auth } from "@/src/lib/firebase";
+import { useSignIn } from "@/src/hooks/useSession";
 import { logger } from "@/src/lib/logger";
 import { cn } from "@/src/lib/utils";
-import { errorCode } from "@/src/lib/utils/errorCode";
 import { stagger } from "../Site/stagger";
 import { signInSchema, type TSignInSchema } from "./authSchema";
 import { GoogleButton } from "./GoogleButton";
 import { PasswordField } from "./PasswordField";
-import { useGoogleSignIn } from "./useGoogleSignIn";
+import { useGoogleButton } from "./useGoogleButton";
 
 interface ISignInFormProps {
   onAuthSuccess: () => void;
+  /** Where Google comes back to. */
+  next: string;
+  /** Why Google sent them back here, if it did. */
+  googleError: string | null;
   /** Where "Start free" leads (keeps any ?redirect= the visitor arrived with). */
   signUpHref: string;
   forgotHref: string;
@@ -26,35 +29,35 @@ interface ISignInFormProps {
   active: boolean;
 }
 
-const SIGN_IN_ERRORS: Record<string, string> = {
-  "auth/invalid-credential": "Invalid email or password.",
-  "auth/user-not-found": "No account found with this email.",
-  "auth/wrong-password": "Incorrect password.",
-  "auth/too-many-requests": "Too many attempts. Please try again later.",
+const SIGN_IN_ERRORS: Record<number, string> = {
+  401: "Invalid email or password.",
+  403: "This account can't be used. Email us if that's a mistake.",
+  429: "Too many attempts. Please try again later.",
 };
 
-export default function SignInForm({ onAuthSuccess, signUpHref, forgotHref, onForgot, active }: ISignInFormProps) {
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+const signInError = (error: unknown) =>
+  SIGN_IN_ERRORS[(isAxiosError(error) && error.response?.status) || 0] ??
+  "We couldn't log you in. Check your connection and try again.";
+
+export default function SignInForm({ onAuthSuccess, next, googleError, signUpHref, forgotHref, onForgot, active }: ISignInFormProps) {
+  const [error, setError] = useState(googleError);
+  const signIn = useSignIn();
 
   const form = useForm<TSignInSchema>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: "", password: "" },
   });
   const errors = form.formState.errors;
-  const google = useGoogleSignIn(onAuthSuccess, setError);
+  const google = useGoogleButton(next, setError);
 
   const onSubmit = async (values: TSignInSchema) => {
-    setLoading(true);
     setError(null);
     try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
+      await signIn.mutateAsync(values);
       onAuthSuccess();
     } catch (err) {
       logger.error("Sign in failed", err);
-      setError(SIGN_IN_ERRORS[errorCode(err) ?? ""] ?? "Failed to sign in. Please check your credentials.");
-    } finally {
-      setLoading(false);
+      setError(signInError(err));
     }
   };
 
@@ -85,8 +88,8 @@ export default function SignInForm({ onAuthSuccess, signUpHref, forgotHref, onFo
           </Link>
         }
       />
-      <button type='submit' className='btn sun' disabled={loading} style={stagger(5)}>
-        {loading ? "Signing in…" : "Login"}
+      <button type='submit' className='btn sun' disabled={signIn.isPending} style={stagger(5)}>
+        {signIn.isPending ? "Signing in…" : "Login"}
       </button>
       <p className='note err' role='alert' style={stagger(6)}>
         {error}

@@ -13,8 +13,11 @@ model User {
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
   imageUrl               String?
-  firebaseId             String    @unique
+  /// The Firebase account from before the move to Better Auth, if any.
+  firebaseId             String?   @unique
   firebaseDisabled       Boolean   @default(false)
+  /// Set once the password changes: sessions left over from Firebase can't be traded any more.
+  firebaseSessionsClosed Boolean   @default(false)
   lastSeenWhatsNew       String?   @default("")
   bio                    String?
   travelStyle            String?
@@ -27,6 +30,7 @@ model User {
   // Relationships
   sessions           Session[]
   accounts           Account[]
+  firebaseTrades     FirebaseTrade[]
   createdGroups      Group[]          @relation("GroupCreator")
   createdTrips       Trip[]           @relation("TripCreator")
   createdExpenses    Expense[]        @relation("ExpenseCreator")
@@ -83,6 +87,18 @@ model Account {
 }
 
 /// Short-lived codes, such as password reset links and Google sign-ins under way (Better Auth).
+/// A Firebase sign-in that was traded for a session, so it can't be used again.
+model FirebaseTrade {
+  userId    String
+  /// When they signed in to Firebase, in epoch seconds.
+  authTime  Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, authTime])
+}
+
 model Verification {
   id         String   @id @default(cuid())
   identifier String

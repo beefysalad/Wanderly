@@ -1,10 +1,9 @@
 import type { Prisma } from "@prisma/client";
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
 import { ConflictError, NotFoundError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
 import { assertCanModify } from "../../../groups/permissions";
 import { publishToGroup } from "../../../realtime/publish";
-import { syncUserToDatabaseService } from "../../../sync/syncService";
 import { isPublicDemoTrip, verifyGuestTripAccess, verifyTripAccess } from "../../access";
 import { withTripLock, type LockedTrip } from "../../lockTrip";
 import { assertTripOpen } from "../../tripClock";
@@ -14,9 +13,9 @@ import { createIdea, deleteIdea, findIdea, linkIdea, listIdeas, removeVote, save
 import type { CreateIdeaBody, PlanIdeaBody, VoteBody } from "./schemas";
 
 /** `viewerId` tells whose vote is "yours"; null for someone who only looks. */
-export async function listIdeasService(token: DecodedIdToken, tripId: string) {
+export async function listIdeasService(user: Caller, tripId: string) {
   if (await isPublicDemoTrip(tripId)) return { ideas: await listIdeas(tripId), viewerId: null };
-  const { user } = await verifyTripAccess(token, tripId);
+  await verifyTripAccess(user, tripId);
   return { ideas: await listIdeas(tripId), viewerId: user.id };
 }
 
@@ -34,8 +33,7 @@ async function findIdeaInTrip(tx: Prisma.TransactionClient, tripId: string, idea
 const ideaChanged = (trip: LockedTrip, itemId: string, actorId?: string) =>
   publishToGroup({ type: "idea:changed", groupId: trip.groupId, tripId: trip.id, itemId, ...(actorId && { actorId }) });
 
-export async function addIdeaService(token: DecodedIdToken, tripId: string, { title }: CreateIdeaBody) {
-  const user = await syncUserToDatabaseService(token);
+export async function addIdeaService(user: Caller, tripId: string, { title }: CreateIdeaBody) {
   const { trip, idea } = await withTripLock(tripId, user.id, async (tx, trip) => {
     assertTripOpen(trip);
     return { trip, idea: await createIdea(tx, { tripId, title, createdById: user.id }) };
@@ -45,8 +43,7 @@ export async function addIdeaService(token: DecodedIdToken, tripId: string, { ti
   return idea;
 }
 
-export async function voteService(token: DecodedIdToken, tripId: string, ideaId: string, { voted }: VoteBody) {
-  const user = await syncUserToDatabaseService(token);
+export async function voteService(user: Caller, tripId: string, ideaId: string, { voted }: VoteBody) {
   const trip = await withTripLock(tripId, user.id, async (tx, trip) => {
     await findIdeaInTrip(tx, tripId, ideaId);
     assertTripOpen(trip);
@@ -58,8 +55,7 @@ export async function voteService(token: DecodedIdToken, tripId: string, ideaId:
 }
 
 /** Turns an idea into a normal activity on one of the trip's days. Only the first of two people doing so succeeds. */
-export async function planIdeaService(token: DecodedIdToken, tripId: string, ideaId: string, { date }: PlanIdeaBody) {
-  const user = await syncUserToDatabaseService(token);
+export async function planIdeaService(user: Caller, tripId: string, ideaId: string, { date }: PlanIdeaBody) {
   const { trip, activity } = await withTripLock(tripId, user.id, async (tx, trip) => {
     const idea = await findIdeaInTrip(tx, tripId, ideaId);
     assertTripOpen(trip);
@@ -91,8 +87,7 @@ export async function planIdeaService(token: DecodedIdToken, tripId: string, ide
 }
 
 /** Leaves the activity it became alone. */
-export async function deleteIdeaService(token: DecodedIdToken, tripId: string, ideaId: string) {
-  const user = await syncUserToDatabaseService(token);
+export async function deleteIdeaService(user: Caller, tripId: string, ideaId: string) {
   const trip = await withTripLock(tripId, user.id, async (tx, trip) => {
     const idea = await findIdeaInTrip(tx, tripId, ideaId);
     assertCanModify(

@@ -11,7 +11,7 @@ async function patchHandler(req: NextRequest, auth: AuthContext, { params }: Par
   try {
     const { tripId, activityId } = await params;
     const body = updateActivitySchema.parse(await req.json());
-    const activity = await updateActivityService(auth.decodedToken, tripId, activityId, body);
+    const activity = await updateActivityService(auth.user, tripId, activityId, body);
     return NextResponse.json({ activity: transformActivity(activity) });
   } catch (error) {
     return handleApiError(error);
@@ -21,7 +21,7 @@ async function patchHandler(req: NextRequest, auth: AuthContext, { params }: Par
 async function deleteHandler(_req: NextRequest, auth: AuthContext, { params }: Params) {
   try {
     const { tripId, activityId } = await params;
-    await deleteActivityService(auth.decodedToken, tripId, activityId);
+    await deleteActivityService(auth.user, tripId, activityId);
     return NextResponse.json({ message: "Activity deleted successfully" });
   } catch (error) {
     return handleApiError(error);

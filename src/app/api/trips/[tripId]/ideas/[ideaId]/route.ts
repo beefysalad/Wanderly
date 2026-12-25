@@ -8,7 +8,7 @@ type Params = RouteContext<{ tripId: string; ideaId: string }>;
 async function deleteHandler(_req: NextRequest, auth: AuthContext, { params }: Params) {
   try {
     const { tripId, ideaId } = await params;
-    await deleteIdeaService(auth.decodedToken, tripId, ideaId);
+    await deleteIdeaService(auth.user, tripId, ideaId);
     return NextResponse.json({ message: "Idea deleted" });
   } catch (error) {
     return handleApiError(error);

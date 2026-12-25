@@ -1,18 +1,13 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import { asCaller } from "@/src/lib/auth/testCaller";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/src/lib/errors";
 
 const access = {
   isPublicDemoTrip: vi.fn(),
-  resolveUserId: vi.fn(),
   verifyGuestTripAccess: vi.fn(),
   verifyTripAccess: vi.fn(),
 };
 vi.mock("../../access", () => access);
-
-vi.mock("../../../sync/syncService", () => ({
-  syncUserToDatabaseService: async () => ({ id: "u1", name: "Ana", email: "ana@x.com" }),
-}));
 
 const lockedTrip = vi.fn();
 vi.mock("../../lockTrip", () => ({
@@ -53,7 +48,7 @@ vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), wa
 const { addIdeaService, deleteIdeaService, listIdeasForGuestService, listIdeasService, planIdeaService, voteService } =
   await import("./services");
 
-const token = { uid: "f1" } as DecodedIdToken;
+const caller = asCaller();
 const trip = {
   id: "t1",
   groupId: "g1",
@@ -75,20 +70,20 @@ beforeEach(() => {
   rows.listIdeas.mockResolvedValue([]);
   createActivityRow.mockResolvedValue({ id: "a1", title: "Surf lesson" });
   access.isPublicDemoTrip.mockResolvedValue(false);
-  access.verifyTripAccess.mockResolvedValue({ user: { id: "u1" } });
+  access.verifyTripAccess.mockResolvedValue({ trip: {} });
 });
 
 describe("reading ideas", () => {
   it("is for members, who see their own votes", async () => {
-    await expect(listIdeasService(token, "t1")).resolves.toEqual({ ideas: [], viewerId: "u1" });
+    await expect(listIdeasService(caller, "t1")).resolves.toEqual({ ideas: [], viewerId: "u1" });
 
     access.verifyTripAccess.mockRejectedValue(new ForbiddenError());
-    await expect(listIdeasService(token, "t1")).rejects.toThrow(ForbiddenError);
+    await expect(listIdeasService(caller, "t1")).rejects.toThrow(ForbiddenError);
   });
 
   it("is open to anyone for the demo trip", async () => {
     access.isPublicDemoTrip.mockResolvedValue(true);
-    await expect(listIdeasService(token, "t1")).resolves.toEqual({ ideas: [], viewerId: null });
+    await expect(listIdeasService(caller, "t1")).resolves.toEqual({ ideas: [], viewerId: null });
     expect(access.verifyTripAccess).not.toHaveBeenCalled();
   });
 
@@ -101,7 +96,7 @@ describe("reading ideas", () => {
 
 describe("adding an idea", () => {
   it("starts it with the adder's vote", async () => {
-    await addIdeaService(token, "t1", { title: "Surf lesson" });
+    await addIdeaService(caller, "t1", { title: "Surf lesson" });
 
     expect(rows.createIdea).toHaveBeenCalledWith("tx", { tripId: "t1", title: "Surf lesson", createdById: "u1" });
     expect(publish).toHaveBeenCalledExactlyOnceWith(changed);
@@ -110,10 +105,10 @@ describe("adding an idea", () => {
 
 describe("voting", () => {
   it("saves and takes back a vote", async () => {
-    await voteService(token, "t1", "i1", { voted: true });
+    await voteService(caller, "t1", "i1", { voted: true });
     expect(rows.saveVote).toHaveBeenCalledWith("tx", "i1", "u1");
 
-    await voteService(token, "t1", "i1", { voted: false });
+    await voteService(caller, "t1", "i1", { voted: false });
     expect(rows.removeVote).toHaveBeenCalledWith("tx", "i1", "u1");
     // Without who did it: guests and members only see how many voted.
     const anonymous = { type: "idea:changed", groupId: "g1", tripId: "t1", itemId: "i1" };
@@ -123,7 +118,7 @@ describe("voting", () => {
 
 describe("putting an idea on a day", () => {
   it("makes one normal activity, links it, and announces it once", async () => {
-    await planIdeaService(token, "t1", "i1", { date: day });
+    await planIdeaService(caller, "t1", "i1", { date: day });
 
     expect(createActivityRow).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ tripId: "t1", title: "Surf lesson", date: day, startTime: null }),
@@ -140,7 +135,7 @@ describe("putting an idea on a day", () => {
   it("refuses an idea someone else has just planned, and adds nothing", async () => {
     rows.findIdea.mockResolvedValue({ ...idea, activityId: "a0" });
 
-    await expect(planIdeaService(token, "t1", "i1", { date: day })).rejects.toThrow(ConflictError);
+    await expect(planIdeaService(caller, "t1", "i1", { date: day })).rejects.toThrow(ConflictError);
     expect(createActivityRow).not.toHaveBeenCalled();
     expect(announceNewActivity).not.toHaveBeenCalled();
   });
@@ -150,7 +145,7 @@ describe("putting an idea on a day", () => {
     ["on a trip without dates", { date: day }, { ...trip, startDate: null, endDate: null }],
   ])("is refused %s", async (_, body, current) => {
     lockedTrip.mockResolvedValue(current);
-    await expect(planIdeaService(token, "t1", "i1", body)).rejects.toThrow(ValidationError);
+    await expect(planIdeaService(caller, "t1", "i1", body)).rejects.toThrow(ValidationError);
     expect(createActivityRow).not.toHaveBeenCalled();
   });
 });
@@ -163,22 +158,22 @@ describe("deleting an idea", () => {
     rows.findIdea.mockResolvedValue({ ...idea, createdById });
     lockedTrip.mockResolvedValue({ ...trip, groupOwnerId, startDate: new Date("2020-01-01"), endDate: new Date("2020-01-02") });
 
-    await deleteIdeaService(token, "t1", "i1");
+    await deleteIdeaService(caller, "t1", "i1");
     expect(rows.deleteIdea).toHaveBeenCalledWith("tx", "i1");
     expect(publish).toHaveBeenCalledWith(changed);
   });
 
   it("is refused for anyone else", async () => {
     rows.findIdea.mockResolvedValue({ ...idea, createdById: "someone" });
-    await expect(deleteIdeaService(token, "t1", "i1")).rejects.toThrow(ForbiddenError);
+    await expect(deleteIdeaService(caller, "t1", "i1")).rejects.toThrow(ForbiddenError);
     expect(rows.deleteIdea).not.toHaveBeenCalled();
   });
 });
 
 describe.each([
-  ["voting", () => voteService(token, "t1", "i1", { voted: true })],
-  ["planning", () => planIdeaService(token, "t1", "i1", { date: day })],
-  ["deleting", () => deleteIdeaService(token, "t1", "i1")],
+  ["voting", () => voteService(caller, "t1", "i1", { voted: true })],
+  ["planning", () => planIdeaService(caller, "t1", "i1", { date: day })],
+  ["deleting", () => deleteIdeaService(caller, "t1", "i1")],
 ])("%s", (_, act) => {
   it.each([
     ["missing", null],
@@ -190,9 +185,9 @@ describe.each([
 });
 
 describe.each([
-  ["adding", () => addIdeaService(token, "t1", { title: "Surf" })],
-  ["voting", () => voteService(token, "t1", "i1", { voted: true })],
-  ["planning", () => planIdeaService(token, "t1", "i1", { date: day })],
+  ["adding", () => addIdeaService(caller, "t1", { title: "Surf" })],
+  ["voting", () => voteService(caller, "t1", "i1", { voted: true })],
+  ["planning", () => planIdeaService(caller, "t1", "i1", { date: day })],
 ])("%s", (_, act) => {
   it.each([
     ["This trip is cancelled", { ...trip, status: "cancelled" }],

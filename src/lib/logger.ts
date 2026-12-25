@@ -28,7 +28,7 @@ function isPlainObject(value: object): value is Record<string, unknown> {
  * enumerable fields they carry (e.g. a Prisma error's `code`/`meta`), since
  * `JSON.stringify(new Error("x"))` is `"{}"`. Circular references become
  * `"[Circular]"`. Other non-plain objects (Date, etc.) are left to their own
- * `toJSON`.
+ * `toJSON`. Failed requests are cut down to their status and code.
  */
 function toLoggable(value: unknown, ancestors: WeakSet<object> = new WeakSet()): unknown {
   if (value === null || typeof value !== "object") return value;
@@ -40,6 +40,12 @@ function toLoggable(value: unknown, ancestors: WeakSet<object> = new WeakSet()):
   ancestors.add(value);
   try {
     if (Array.isArray(value)) return value.map((item) => toLoggable(item, ancestors));
+
+    // A failed request carries everything that was sent, passwords included.
+    if (isError && "isAxiosError" in value) {
+      const { name, message, code, response } = value as Error & { code?: string; response?: { status?: number } };
+      return { name, message, code, status: response?.status };
+    }
 
     const fields: Record<string, unknown> = {};
     for (const [key, field] of Object.entries(value)) {

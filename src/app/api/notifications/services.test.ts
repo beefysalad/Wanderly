@@ -1,12 +1,9 @@
 import type { NotificationType } from "@prisma/client";
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
+import { asCaller } from "@/src/lib/auth/testCaller";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFoundError } from "@/src/lib/errors";
 
-const mockSync = vi.fn();
-vi.mock("../sync/syncService", () => ({
-  syncUserToDatabaseService: (...a: unknown[]) => mockSync(...a),
-}));
 
 const mockCreateRow = vi.fn();
 const mockList = vi.fn();
@@ -36,12 +33,12 @@ const {
   markNotificationReadService,
 } = await import("./services");
 
-const token = { uid: "f1" } as DecodedIdToken;
+let caller: Caller;
 const base = { type: "expense_added" as NotificationType, title: "t", message: "m" };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockSync.mockResolvedValue({ id: "u1" });
+  caller = asCaller({ id: "u1" });
   mockCreateRow.mockResolvedValue({ id: "n1" });
 });
 
@@ -66,9 +63,9 @@ describe("listNotificationsService", () => {
   it("computes hasMore from offset, page size and total", async () => {
     mockList.mockResolvedValue({ notifications: [{}, {}], total: 5 });
 
-    const page = await listNotificationsService(token, { limit: 2, offset: 0 });
+    const page = await listNotificationsService(caller, { limit: 2, offset: 0 });
     mockList.mockResolvedValue({ notifications: [{}], total: 5 });
-    const last = await listNotificationsService(token, { limit: 2, offset: 4 });
+    const last = await listNotificationsService(caller, { limit: 2, offset: 4 });
 
     expect(mockList).toHaveBeenCalledWith("u1", { limit: 2, offset: 4 });
     expect(page.hasMore).toBe(true);
@@ -79,10 +76,10 @@ describe("listNotificationsService", () => {
 describe("markNotificationReadService", () => {
   it("reports a missing or someone else's notification as not found", async () => {
     mockFindById.mockResolvedValue(null);
-    await expect(markNotificationReadService(token, "n1")).rejects.toThrow(NotFoundError);
+    await expect(markNotificationReadService(caller, "n1")).rejects.toThrow(NotFoundError);
 
     mockFindById.mockResolvedValue({ id: "n1", userId: "other", read: false });
-    await expect(markNotificationReadService(token, "n1")).rejects.toThrow(NotFoundError);
+    await expect(markNotificationReadService(caller, "n1")).rejects.toThrow(NotFoundError);
     expect(mockMarkRead).not.toHaveBeenCalled();
   });
 
@@ -90,7 +87,7 @@ describe("markNotificationReadService", () => {
     const already = { id: "n1", userId: "u1", read: true };
     mockFindById.mockResolvedValue(already);
 
-    expect(await markNotificationReadService(token, "n1")).toBe(already);
+    expect(await markNotificationReadService(caller, "n1")).toBe(already);
     expect(mockMarkRead).not.toHaveBeenCalled();
   });
 
@@ -98,7 +95,7 @@ describe("markNotificationReadService", () => {
     mockFindById.mockResolvedValue({ id: "n1", userId: "u1", read: false });
     mockMarkRead.mockResolvedValue({ id: "n1", read: true });
 
-    expect(await markNotificationReadService(token, "n1")).toEqual({ id: "n1", read: true });
+    expect(await markNotificationReadService(caller, "n1")).toEqual({ id: "n1", read: true });
   });
 });
 
@@ -106,13 +103,13 @@ describe("bulk and count", () => {
   it("marks all read for the current user", async () => {
     mockMarkAll.mockResolvedValue({ count: 3 });
 
-    expect(await markAllNotificationsReadService(token)).toEqual({ count: 3 });
+    expect(await markAllNotificationsReadService(caller)).toEqual({ count: 3 });
     expect(mockMarkAll).toHaveBeenCalledWith("u1");
   });
 
   it("returns the unread count", async () => {
     mockCount.mockResolvedValue(7);
 
-    expect(await getUnreadCountService(token)).toEqual({ count: 7 });
+    expect(await getUnreadCountService(caller)).toEqual({ count: 7 });
   });
 });

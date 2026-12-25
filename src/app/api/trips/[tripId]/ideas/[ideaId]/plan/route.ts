@@ -11,7 +11,7 @@ async function postHandler(req: NextRequest, auth: AuthContext, { params }: Para
   try {
     const { tripId, ideaId } = await params;
     const body = planIdeaSchema.parse(await req.json());
-    const activity = await planIdeaService(auth.decodedToken, tripId, ideaId, body);
+    const activity = await planIdeaService(auth.user, tripId, ideaId, body);
     return NextResponse.json({ activity: transformActivity(activity) }, { status: 201 });
   } catch (error) {
     return handleApiError(error);

@@ -5,7 +5,7 @@ import { markAllNotificationsReadService } from "../services";
 
 async function postHandler(_req: NextRequest, auth: AuthContext) {
   try {
-    const result = await markAllNotificationsReadService(auth.decodedToken);
+    const result = await markAllNotificationsReadService(auth.user);
     return NextResponse.json({ count: result.count });
   } catch (error) {
     return handleApiError(error);

@@ -1,10 +1,10 @@
 import { logger } from "@/src/lib/logger";
 import { NotFoundError, ValidationError } from "@/src/lib/errors";
 import { NotificationType } from "@prisma/client";
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
 import { notifyGroupMembers } from "../../../notifications/notifyMembers";
 import { publishToGroup } from "../../../realtime/publish";
-import { verifyTripAccessWithProfile } from "../../access";
+import { verifyTripAccess } from "../../access";
 import { withTripLock } from "../../lockTrip";
 import {
   createActivityRow,
@@ -68,11 +68,11 @@ export async function announceNewActivity(
 }
 
 export async function createActivityService(
-  token: DecodedIdToken,
+  user: Caller,
   tripId: string,
   data: CreateActivityBody,
 ) {
-  const { trip, user } = await verifyTripAccessWithProfile(token, tripId);
+  const { trip } = await verifyTripAccess(user, tripId);
   // The dates are checked as they are when this is saved, in case someone is changing them right now.
   const activity = await withTripLock(tripId, user.id, async (tx, current) => {
     assertWithinTrip(data.date, current);
@@ -103,12 +103,12 @@ export async function createActivityService(
 }
 
 export async function updateActivityService(
-  token: DecodedIdToken,
+  user: Caller,
   tripId: string,
   activityId: string,
   data: UpdateActivityBody,
 ) {
-  const { trip, user } = await verifyTripAccessWithProfile(token, tripId);
+  const { trip } = await verifyTripAccess(user, tripId);
   const existing = await findActivityInTrip(activityId, tripId);
 
   // Times are checked only when one is sent (a time sent alone against the stored other one), so
@@ -166,11 +166,11 @@ export async function updateActivityService(
 }
 
 export async function deleteActivityService(
-  token: DecodedIdToken,
+  user: Caller,
   tripId: string,
   activityId: string,
 ) {
-  const { trip, user } = await verifyTripAccessWithProfile(token, tripId);
+  const { trip } = await verifyTripAccess(user, tripId);
   const existing = await findActivityInTrip(activityId, tripId);
 
   await deleteActivityRow(activityId);

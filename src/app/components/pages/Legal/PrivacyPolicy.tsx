@@ -15,7 +15,7 @@ export function PrivacyPolicy() {
       <ul>
         <li>
           <b>Your account.</b> Your name, email address and profile photo if you have one. If you sign up with a
-          password, Google Firebase and our database store it in protected form, and we can&apos;t read it. If you
+          password, we store it in protected form and can&apos;t read it. If you
           continue with Google, we get your name, email address and photo from Google. We also keep when you last signed
           in.
         </li>
@@ -81,7 +81,8 @@ export function PrivacyPolicy() {
       <p>These companies process data so that Wanderly can work. Some of them may store it outside your country.</p>
       <ul>
         <li>
-          <b>Google Firebase</b> for sign-in and usage analytics, and as a backup for password reset emails.
+          <b>Google</b> for signing in with a Google account. We used Google Firebase for all sign-ins before December
+          2026. It still holds those older accounts while we finish moving off it, so people stay signed in.
         </li>
         <li>
           <b>Vercel</b> for hosting the app and counting page visits.
@@ -120,9 +121,8 @@ export function PrivacyPolicy() {
 
       <h2>Cookies and browser storage</h2>
       <p>
-        Your browser stores what keeps you signed in, a group invite you&apos;re in the middle of accepting, and, for
-        guests, the group code, the name you typed and a random ID used for live updates. Google Analytics, which is part of Firebase, sets cookies to tell
-        visits apart. You can block or clear these in your browser, though you may have to sign in again.
+        A cookie keeps you signed in. Your browser also stores a group invite you&apos;re in the middle of accepting, and, for
+        guests, the group code, the name you typed and a random ID used for live updates. You can block or clear these in your browser, though you may have to sign in again.
       </p>
 
       <h2>Keeping and deleting your data</h2>

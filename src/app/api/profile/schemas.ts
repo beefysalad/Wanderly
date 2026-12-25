@@ -1,4 +1,5 @@
 import { imageUrlSchema } from "@/src/lib/utils/imageUrl";
+import { MAX_PASSWORD_LENGTH } from "@/src/shared/passwordLength";
 import { z } from "zod";
 
 /** Every field is optional and unknown ones are ignored; `null` clears a nullable field. */
@@ -19,8 +20,8 @@ export const updateProfileSchema = z
 export type UpdateProfileBody = z.infer<typeof updateProfileSchema>;
 
 export const updatePasswordSchema = z.object({
-  currentPassword: z.string().min(1, "Current password is required"),
-  newPassword: z.string().min(8, "New password must be at least 8 characters"),
+  currentPassword: z.string().min(1, "Current password is required").max(MAX_PASSWORD_LENGTH),
+  newPassword: z.string().min(8, "New password must be at least 8 characters").max(MAX_PASSWORD_LENGTH),
 });
 
 export type UpdatePasswordBody = z.infer<typeof updatePasswordSchema>;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { assertFromThisSite } from "@/src/lib/auth/sameOrigin";
 import { handleApiError } from "@/src/lib/handle-api-error";
 import { withRateLimit } from "@/src/lib/rate-limit";
 import { assertAccountChangesOpen } from "../../admin/config/accountPause";
@@ -12,6 +13,7 @@ import { forgotPasswordService } from "./services";
  */
 async function handler(req: NextRequest) {
   try {
+    assertFromThisSite(req);
     const { email } = forgotPasswordSchema.parse(await req.json());
     await assertAccountChangesOpen();
     forgotPasswordService(email);

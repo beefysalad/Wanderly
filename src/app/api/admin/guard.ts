@@ -1,45 +1,24 @@
-import { isAdminEmail, isAdminUid } from "@/src/lib/auth/admin";
-import { UnauthorizedError } from "@/src/lib/errors";
-import { userAuth } from "@/src/lib/firebase-admin";
-import { logger } from "@/src/lib/logger";
 import type { NextRequest } from "next/server";
-
-async function adminEmailFromToken(req: NextRequest): Promise<string | null> {
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ") || !userAuth) {
-    logger.warn("Admin check failed", { reason: "no-bearer-token-or-firebase-admin" });
-    return null;
-  }
-
-  let decoded;
-  try {
-    decoded = await userAuth.verifyIdToken(authHeader.slice("Bearer ".length), true);
-  } catch (error) {
-    logger.warn("Admin check failed", { reason: "token-invalid", error });
-    return null;
-  }
-
-  if (!isAdminUid(decoded.uid) && !isAdminEmail(decoded.email, decoded.email_verified)) {
-    // The reason is logged for the operator only; the client just sees "not authorised".
-    logger.warn("Admin check failed", {
-      reason: decoded.email_verified === true ? "email-not-on-ADMIN_EMAILS" : "email-not-verified",
-      email: decoded.email,
-    });
-    return null;
-  }
-
-  return (decoded.email ?? decoded.uid).toLowerCase();
-}
+import { isAdminEmail, isAdminUid } from "@/src/lib/auth/admin";
+import { readSession } from "@/src/lib/auth/session";
+import { UnauthorizedError } from "@/src/lib/errors";
+import { logger } from "@/src/lib/logger";
 
 /**
- * Rejects the request unless it comes from an admin: a Firebase account whose uid is on the
- * ADMIN_UIDS allowlist, or whose VERIFIED email is on ADMIN_EMAILS. Returns the admin's email (or
- * uid if it has none) for audit logging.
+ * Rejects the request unless it comes from an admin: a user whose id is on the ADMIN_UIDS allowlist,
+ * or whose VERIFIED email is on ADMIN_EMAILS. Returns the admin's email for audit logging.
  */
 export async function assertAdmin(req: NextRequest): Promise<{ adminEmail: string }> {
-  const adminEmail = await adminEmailFromToken(req);
-  if (!adminEmail) {
+  const user = (await readSession(req))?.user;
+  if (!user) throw new UnauthorizedError("Unauthorized");
+
+  if (!isAdminUid(user.id) && !isAdminEmail(user.email, user.emailVerified)) {
+    // The reason is logged for the operator only; the client just sees "not authorised".
+    logger.warn("Admin check failed", {
+      reason: user.emailVerified ? "email-not-on-ADMIN_EMAILS" : "email-not-verified",
+      userId: user.id,
+    });
     throw new UnauthorizedError("Unauthorized");
   }
-  return { adminEmail };
+  return { adminEmail: user.email.toLowerCase() };
 }

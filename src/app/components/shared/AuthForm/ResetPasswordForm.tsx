@@ -5,15 +5,14 @@ import { LinkIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
-import { isDeadResetLink, useResetEmail, useResetPassword, useSignInAfterReset } from "@/src/hooks/useResetPassword";
+import { isDeadResetLink, useResetEmail, useResetPassword } from "@/src/hooks/useResetPassword";
+import { useSignIn } from "@/src/hooks/useSession";
 import { logger } from "@/src/lib/logger";
-import { errorCode } from "@/src/lib/utils/errorCode";
+import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { stagger } from "../Site/stagger";
 import { newPasswordSchema, type TNewPasswordSchema } from "./authSchema";
 import { PasswordField } from "./PasswordField";
 import { PasswordStrength } from "./PasswordStrength";
-
-const WEAK = new Set(["auth/weak-password", "auth/password-does-not-meet-requirements"]);
 
 function onHashChange(listener: () => void) {
   window.addEventListener("hashchange", listener);
@@ -28,7 +27,7 @@ export default function ResetPasswordForm({ onAuthSuccess }: { onAuthSuccess: ()
   const code = useLinkCode();
   const link = useResetEmail(code ?? "");
   const resetPassword = useResetPassword();
-  const signIn = useSignInAfterReset();
+  const signIn = useSignIn();
   const [dead, setDead] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,12 +42,11 @@ export default function ResetPasswordForm({ onAuthSuccess }: { onAuthSuccess: ()
     if (!code || !link.data) return;
     setError(null);
     try {
-      await resetPassword.mutateAsync({ code, password: values.password });
+      await resetPassword.mutateAsync({ token: code, password: values.password });
     } catch (err) {
       logger.error("Saving a new password failed", err);
       if (isDeadResetLink(err)) setDead(true);
-      else if (WEAK.has(errorCode(err) ?? "")) setError("That password is too weak. Try a longer one.");
-      else setError("We couldn't save your password. Please try again.");
+      else setError(apiErrorMessage(err, "We couldn't save your password. Please try again."));
       return;
     }
     try {

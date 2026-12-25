@@ -27,6 +27,8 @@ export const queryKeys = {
     all: ["paymentLogs"] as const,
     trip: (tripId: string | null) => ["paymentLogs", tripId] as const,
   },
+  /** Who is signed in (`GET /auth/session`). */
+  session: ["session"] as const,
   /** The signed-in user's database record (`GET /profile`). */
   currentUser: ["current-user-db"] as const,
   notifications: {

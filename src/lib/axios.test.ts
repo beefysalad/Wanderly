@@ -11,9 +11,6 @@ const mockApi = Object.assign(vi.fn(), {
 
 vi.mock("axios", () => ({ default: { create: () => mockApi } }));
 
-const mockGetToken = vi.fn();
-vi.mock("./auth/get-token", () => ({ getToken: (...a: unknown[]) => mockGetToken(...a) }));
-
 const mockGetGuestSession = vi.fn();
 const mockRefreshGuestToken = vi.fn();
 vi.mock("./guest-session", () => ({
@@ -22,6 +19,7 @@ vi.mock("./guest-session", () => ({
 }));
 
 await import("./axios");
+const { setShownUserId } = await import("./auth/shownUser");
 
 const [requestFulfilled] = mockApi.interceptors.request.use.mock.calls[0];
 const [responseFulfilled, responseRejected] = mockApi.interceptors.response.use.mock.calls[0];
@@ -31,17 +29,14 @@ beforeEach(() => {
 });
 
 describe("request interceptor", () => {
-  it("attaches the Firebase bearer token when signed in", async () => {
-    mockGetToken.mockResolvedValue("firebase-token");
-
-    const config = await requestFulfilled({ headers: {} });
-
-    expect(config.headers.Authorization).toBe("Bearer firebase-token");
-    expect(mockGetGuestSession).not.toHaveBeenCalled();
+  it("says whose page this is", async () => {
+    setShownUserId("u1");
+    expect((await requestFulfilled({ headers: {} })).headers["x-signed-in-as"]).toBe("u1");
+    setShownUserId(null);
+    expect((await requestFulfilled({ headers: {} })).headers).toEqual({});
   });
 
-  it("attaches the cached guest token when signed out", async () => {
-    mockGetToken.mockRejectedValue(new Error("not signed in"));
+  it("attaches the cached guest token when there is a guest session", async () => {
     mockGetGuestSession.mockReturnValue({ guestToken: "guest-1" });
 
     const config = await requestFulfilled({ headers: {} });
@@ -51,7 +46,6 @@ describe("request interceptor", () => {
   });
 
   it("fetches a fresh guest token when the session has none cached yet", async () => {
-    mockGetToken.mockRejectedValue(new Error("not signed in"));
     mockGetGuestSession.mockReturnValue({ guestToken: undefined });
     mockRefreshGuestToken.mockResolvedValue("fresh-guest-token");
 
@@ -60,13 +54,11 @@ describe("request interceptor", () => {
     expect(config.headers["X-Guest-Token"]).toBe("fresh-guest-token");
   });
 
-  it("adds no auth header when neither signed in nor a guest (public routes)", async () => {
-    mockGetToken.mockRejectedValue(new Error("not signed in"));
+  it("adds nothing without one: the session cookie goes by itself", async () => {
     mockGetGuestSession.mockReturnValue(null);
 
     const config = await requestFulfilled({ headers: {} });
 
-    expect(config.headers.Authorization).toBeUndefined();
     expect(config.headers["X-Guest-Token"]).toBeUndefined();
   });
 });

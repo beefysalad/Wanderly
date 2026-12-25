@@ -18,7 +18,7 @@ vi.mock("../../../transformers", () => ({ transformExpense: (e: unknown) => e })
 const { POST } = (await import("./route")) as any;
 
 const params = Promise.resolve({ tripId: "t1", expenseId: "e1" });
-const auth = { decodedToken: { uid: "f1" } };
+const auth = { user: { id: "u1" } };
 
 const postRequest = (body: string) =>
   new NextRequest("http://localhost/api/trips/t1/expenses/e1/payments/confirm", {
@@ -63,7 +63,7 @@ describe("POST .../payments/confirm", () => {
 
     expect(res.status).toBe(200);
     expect(json).toEqual({ expense: { id: "e1", refreshed: true } });
-    expect(mockConfirmPaymentService).toHaveBeenCalledWith(auth.decodedToken, "t1", "e1", body);
+    expect(mockConfirmPaymentService).toHaveBeenCalledWith(auth.user, "t1", "e1", body);
   });
 
   it("maps a rejected confirmation to the error's own status (e.g. 403 from the payer-only check)", async () => {

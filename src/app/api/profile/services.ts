@@ -1,116 +1,46 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
 import { isAdminEmail, isAdminUid } from "@/src/lib/auth/admin";
-import { userAuth } from "@/src/lib/firebase-admin";
-import { NotFoundError, UnauthorizedError, ValidationError } from "@/src/lib/errors";
+import type { Caller } from "@/src/lib/auth/caller";
+import { hashPassword, isRightPassword } from "@/src/lib/auth/passwords";
+import { ConflictError, UnauthorizedError, ValidationError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
-import { syncUserToDatabaseService } from "../sync/syncService";
+import { changePassword, findPasswordHash } from "../auth/repository";
 import { deleteUnusedImages } from "../upload/image/unused";
-import { findUserImage, updateUserMetadataByFirebaseId } from "./repository";
+import { findProfile, findUserImage, updateProfile } from "./repository";
 import type { UpdatePasswordBody, UpdateProfileBody } from "./schemas";
 
-export type UpdateProfileInput = UpdateProfileBody;
-export type UpdatePasswordInput = UpdatePasswordBody;
-
 /** `isAdmin` only decides whether the profile page links to the admin pages; `assertAdmin` guards them. */
-export async function getProfileService(decodedToken: DecodedIdToken) {
-  const user = await syncUserToDatabaseService(decodedToken, false);
-  const isAdmin = isAdminUid(decodedToken.uid) || isAdminEmail(decodedToken.email, decodedToken.email_verified);
-  return { ...user, isAdmin };
+export async function getProfileService({ id, email, emailVerified }: Caller) {
+  const isAdmin = isAdminUid(id) || isAdminEmail(email, emailVerified);
+  return { ...(await findProfile(id)), isAdmin };
 }
 
-/**
- * Firebase owns the name and photo: they are saved there first and the database row is refreshed
- * from it, so a later sync can't bring back an old value. Everything else lives only in our row.
- */
-export async function updateProfileService(
-  decodedToken: DecodedIdToken,
-  { name, photoURL, ...metadata }: UpdateProfileInput,
-) {
-  const uid = decodedToken.uid;
-  const firebaseUpdate = {
-    ...(name !== undefined && { displayName: name }),
-    ...(photoURL !== undefined && { photoURL }),
-  };
-  const changesFirebase = Object.keys(firebaseUpdate).length > 0;
-  const oldPhoto = photoURL === undefined ? null : await findUserImage(uid);
-
-  if (changesFirebase) {
-    if (!userAuth) {
-      throw new Error("Firebase admin not initialized");
-    }
-    await userAuth.updateUser(uid, firebaseUpdate);
-  }
-
-  // Also creates the row for a user who hasn't synced yet.
-  let user = await syncUserToDatabaseService(decodedToken, changesFirebase);
-  if (Object.keys(metadata).length > 0) {
-    user = await updateUserMetadataByFirebaseId(uid, metadata);
-  }
-
+export async function updateProfileService({ id }: Caller, { photoURL, ...fields }: UpdateProfileBody) {
+  const oldPhoto = photoURL === undefined ? null : await findUserImage(id);
+  const user = await updateProfile(id, { ...fields, imageUrl: photoURL });
   if (oldPhoto && oldPhoto !== photoURL) await deleteUnusedImages([oldPhoto]);
 
-  logger.info("Profile updated", {
-    uid,
-    fields: [...Object.keys(firebaseUpdate), ...Object.keys(metadata)],
-  });
+  logger.info("Profile updated", { userId: id });
   return user;
 }
 
+/** Changes the password and signs out every other device. */
 export async function updatePasswordService(
-  decodedToken: DecodedIdToken,
-  input: UpdatePasswordInput,
+  { id }: Caller,
+  sessionId: string,
+  { currentPassword, newPassword }: UpdatePasswordBody,
 ) {
-  const { currentPassword, newPassword } = input;
-  const uid = decodedToken.uid;
-  const email = decodedToken.email;
-
-  if (!email) {
-    throw new ValidationError("User email not found");
+  const hash = await findPasswordHash(id);
+  if (!hash) {
+    throw new ValidationError(
+      "You log in with Google, so there's no password to change. To add one, log out and choose Forgot.",
+    );
   }
-
-  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-  if (!apiKey) {
-    logger.error("Firebase API Key missing in environment");
-    throw new Error("Configuration missing");
+  if (!(await isRightPassword({ hash, password: currentPassword }))) {
+    throw new UnauthorizedError("Incorrect current password");
   }
-
-  const verifyResponse = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email,
-        password: currentPassword,
-        returnSecureToken: true,
-      }),
-    },
-  );
-
-  if (!verifyResponse.ok) {
-    const errorData = await verifyResponse.json().catch(() => ({}));
-    const firebaseError = errorData?.error?.message;
-
-    if (
-      firebaseError === "INVALID_PASSWORD" ||
-      firebaseError === "INVALID_LOGIN_CREDENTIALS"
-    ) {
-      throw new UnauthorizedError("Incorrect current password");
-    }
-
-    logger.error("Firebase verification failed", errorData);
-    throw new UnauthorizedError("Failed to verify current password");
+  const passwordHash = await hashPassword(newPassword);
+  if (!(await changePassword({ userId: id, checkedHash: hash, passwordHash, keepSessionId: sessionId }))) {
+    throw new ConflictError("Your password was changed somewhere else. Please log in again.");
   }
-
-  if (!userAuth) {
-    throw new Error("Firebase Admin not initialized");
-  }
-
-  const firebaseUser = await userAuth.getUser(uid);
-  if (!firebaseUser) {
-    throw new NotFoundError("User not found");
-  }
-
-  await userAuth.updateUser(uid, { password: newPassword });
-  logger.info("Password updated successfully", { uid });
+  logger.info("Password updated successfully", { userId: id });
 }

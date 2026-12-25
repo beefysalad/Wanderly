@@ -7,7 +7,7 @@ export function parseAdminEmails(raw: string | undefined): Set<string> {
   );
 }
 
-/** Admin = a VERIFIED Firebase email that is on the ADMIN_EMAILS allowlist. */
+/** Admin = a VERIFIED email that is on the ADMIN_EMAILS allowlist. */
 export function isAdminEmail(
   email: string | undefined,
   emailVerified: boolean | undefined,
@@ -17,7 +17,7 @@ export function isAdminEmail(
   return allowlist.has(email.toLowerCase());
 }
 
-/** Firebase uids are unforgeable, so an ADMIN_UIDS entry needs no email verification. */
+/** An ADMIN_UIDS entry is a user id from our database, so it needs no email verification. */
 export function isAdminUid(
   uid: string | undefined,
   allowlist: Set<string> = new Set(

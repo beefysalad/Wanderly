@@ -9,7 +9,7 @@ async function getHandler(req: NextRequest, auth: AuthContext) {
     const query = listNotificationsQuerySchema.parse(
       Object.fromEntries(new URL(req.url).searchParams),
     );
-    return NextResponse.json(await listNotificationsService(auth.decodedToken, query));
+    return NextResponse.json(await listNotificationsService(auth.user, query));
   } catch (error) {
     return handleApiError(error);
   }

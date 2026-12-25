@@ -1,10 +1,11 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
+import { asCaller } from "@/src/lib/auth/testCaller";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForbiddenError, NotFoundError } from "@/src/lib/errors";
 
 const mockVerifyTripAccess = vi.fn();
 vi.mock("../../../../access", () => ({
-  verifyTripAccessWithProfile: (...a: unknown[]) => mockVerifyTripAccess(...a),
+  verifyTripAccess: (...a: unknown[]) => mockVerifyTripAccess(...a),
 }));
 
 const mockFindUserIdByEmail = vi.fn();
@@ -51,7 +52,7 @@ vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), wa
 
 const { confirmPaymentService, markExpensePaidService } = await import("./services");
 
-const token = { uid: "f1" } as DecodedIdToken;
+let caller: Caller;
 const bob = { id: "u-bob", email: "bob@x.com" };
 const alice = { id: "u-alice", email: "alice@x.com", name: "Alice" };
 const expense = {
@@ -69,7 +70,8 @@ const expense = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" }, user: bob });
+  caller = asCaller(bob);
+  mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" } });
   mockFindForPayments.mockResolvedValue(expense);
   mockFindUserIdByEmail.mockImplementation(async (email: string) => ({ id: `id-${email}` }));
   mockFindExpenseById.mockResolvedValue({ id: "e1", refreshed: true });
@@ -83,25 +85,26 @@ describe("markExpensePaidService", () => {
   it("rejects an expense from another trip", async () => {
     mockFindForPayments.mockResolvedValue({ ...expense, tripId: "other" });
 
-    await expect(markExpensePaidService(token, "t1", "e1", paid)).rejects.toThrow(NotFoundError);
+    await expect(markExpensePaidService(caller, "t1", "e1", paid)).rejects.toThrow(NotFoundError);
   });
 
   it("rejects a member who isn't in the split", async () => {
     await expect(
-      markExpensePaidService(token, "t1", "e1", { ...paid, memberEmail: "stranger@x.com" }),
+      markExpensePaidService(caller, "t1", "e1", { ...paid, memberEmail: "stranger@x.com" }),
     ).rejects.toThrow(NotFoundError);
     expect(mockMarkPendingAndClearLog).not.toHaveBeenCalled();
   });
 
   it("only lets members mark themselves as paid", async () => {
-    mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" }, user: alice });
+    caller = asCaller(alice);
+    mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" } });
 
-    await expect(markExpensePaidService(token, "t1", "e1", paid)).rejects.toThrow(ForbiddenError);
+    await expect(markExpensePaidService(caller, "t1", "e1", paid)).rejects.toThrow(ForbiddenError);
     expect(mockMarkPendingAndClearLog).not.toHaveBeenCalled();
   });
 
   it("marks the share pending, clears any stale log in one step, and broadcasts the change", async () => {
-    const result = await markExpensePaidService(token, "t1", "e1", paid);
+    const result = await markExpensePaidService(caller, "t1", "e1", paid);
 
     expect(mockMarkPendingAndClearLog).toHaveBeenCalledWith("e1", "u-bob");
     expect(mockPublish).toHaveBeenCalledWith({
@@ -117,24 +120,22 @@ describe("markExpensePaidService", () => {
   it("does not let a member un-mark someone else's payment", async () => {
     // the caller is bob; the payment being removed is cara's
     await expect(
-      markExpensePaidService(token, "t1", "e1", { memberEmail: "c@x.com", isPaid: false }),
+      markExpensePaidService(caller, "t1", "e1", { memberEmail: "c@x.com", isPaid: false }),
     ).rejects.toThrow(ForbiddenError);
     expect(mockUnmarkPayment).not.toHaveBeenCalled();
   });
 
   it("lets the group owner un-mark anyone's payment", async () => {
-    mockVerifyTripAccess.mockResolvedValue({
-      trip: { id: "t1", groupId: "g1" },
-      user: { id: "owner-1", email: "owner@x.com" },
-    });
+    caller = asCaller({ id: "owner-1", email: "owner@x.com" });
+    mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" } });
 
-    await markExpensePaidService(token, "t1", "e1", { memberEmail: "c@x.com", isPaid: false });
+    await markExpensePaidService(caller, "t1", "e1", { memberEmail: "c@x.com", isPaid: false });
 
     expect(mockUnmarkPayment).toHaveBeenCalled();
   });
 
   it("unmarking removes the member's payment and any log left from a previous confirm in one step", async () => {
-    await markExpensePaidService(token, "t1", "e1", { memberEmail: "bob@x.com", isPaid: false });
+    await markExpensePaidService(caller, "t1", "e1", { memberEmail: "bob@x.com", isPaid: false });
 
     expect(mockUnmarkPayment).toHaveBeenCalledWith("e1", "u-bob");
     expect(mockMarkPendingAndClearLog).not.toHaveBeenCalled();
@@ -152,9 +153,10 @@ describe("markExpensePaidService", () => {
     });
 
     it("lets the payer record a guest's payment directly, as confirmed", async () => {
-      mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" }, user: alice });
+      caller = asCaller(alice);
+      mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" } });
 
-      const result = await markExpensePaidService(token, "t1", "e1", paidGary);
+      const result = await markExpensePaidService(caller, "t1", "e1", paidGary);
 
       expect(mockRecordGuestPayment).toHaveBeenCalledWith("e1", "Guest Gary", {
         tripId: "t1",
@@ -167,26 +169,25 @@ describe("markExpensePaidService", () => {
     });
 
     it("lets the creator record a guest's payment directly", async () => {
-      mockVerifyTripAccess.mockResolvedValue({
-        trip: { id: "t1", groupId: "g1" },
-        user: { id: "u-creator", email: "creator@x.com" },
-      });
+      caller = asCaller({ id: "u-creator", email: "creator@x.com" });
+      mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" } });
 
-      await markExpensePaidService(token, "t1", "e1", paidGary);
+      await markExpensePaidService(caller, "t1", "e1", paidGary);
 
       expect(mockRecordGuestPayment).toHaveBeenCalled();
     });
 
     it("does not let another split member record a guest's payment", async () => {
       // bob (default caller) is neither the creator nor the payer
-      await expect(markExpensePaidService(token, "t1", "e1", paidGary)).rejects.toThrow(ForbiddenError);
+      await expect(markExpensePaidService(caller, "t1", "e1", paidGary)).rejects.toThrow(ForbiddenError);
       expect(mockRecordGuestPayment).not.toHaveBeenCalled();
     });
 
     it("lets the payer reverse a recorded guest payment", async () => {
-      mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" }, user: alice });
+      caller = asCaller(alice);
+      mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" } });
 
-      await markExpensePaidService(token, "t1", "e1", { memberEmail: "Guest Gary", isPaid: false });
+      await markExpensePaidService(caller, "t1", "e1", { memberEmail: "Guest Gary", isPaid: false });
 
       expect(mockUnrecordGuestPayment).toHaveBeenCalledWith("e1", "Guest Gary");
     });
@@ -198,13 +199,15 @@ describe("confirmPaymentService", () => {
   const reject = { memberEmail: "bob@x.com", status: "rejected" as const };
 
   beforeEach(() => {
-    mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" }, user: alice });
+    caller = asCaller(alice);
+    mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" } });
   });
 
   it("only lets the payer confirm or reject", async () => {
-    mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" }, user: bob });
+    caller = asCaller(bob);
+    mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" } });
 
-    await expect(confirmPaymentService(token, "t1", "e1", confirm)).rejects.toThrow(ForbiddenError);
+    await expect(confirmPaymentService(caller, "t1", "e1", confirm)).rejects.toThrow(ForbiddenError);
     expect(mockConfirmPaymentAndLog).not.toHaveBeenCalled();
     expect(mockCreateNotification).not.toHaveBeenCalled();
   });
@@ -212,11 +215,11 @@ describe("confirmPaymentService", () => {
   it("rejects an expense from another trip", async () => {
     mockFindForPayments.mockResolvedValue({ ...expense, tripId: "other" });
 
-    await expect(confirmPaymentService(token, "t1", "e1", confirm)).rejects.toThrow(NotFoundError);
+    await expect(confirmPaymentService(caller, "t1", "e1", confirm)).rejects.toThrow(NotFoundError);
   });
 
   it("confirming records the status, logs the member's share to the payer, notifies them, and broadcasts the change", async () => {
-    const result = await confirmPaymentService(token, "t1", "e1", confirm);
+    const result = await confirmPaymentService(caller, "t1", "e1", confirm);
 
     expect(mockConfirmPaymentAndLog).toHaveBeenCalledWith("e1", "id-bob@x.com", {
       tripId: "t1",
@@ -247,7 +250,7 @@ describe("confirmPaymentService", () => {
   it("logs the member's share to the centavo, with the leftover centavo on the payer", async () => {
     mockFindForPayments.mockResolvedValue({ ...expense, amount: 100 });
 
-    await confirmPaymentService(token, "t1", "e1", confirm);
+    await confirmPaymentService(caller, "t1", "e1", confirm);
 
     expect(mockConfirmPaymentAndLog).toHaveBeenCalledWith(
       "e1",
@@ -263,7 +266,7 @@ describe("confirmPaymentService", () => {
       splits: [{ user: bob }, { user: { id: "u-c", email: "c@x.com" } }, { user: null, tempName: "Guest Gary" }],
     });
 
-    await confirmPaymentService(token, "t1", "e1", confirm);
+    await confirmPaymentService(caller, "t1", "e1", confirm);
 
     expect(mockConfirmPaymentAndLog).toHaveBeenCalledWith(
       "e1",
@@ -273,13 +276,13 @@ describe("confirmPaymentService", () => {
   });
 
   it("records the status but logs nothing for a member who isn't in the split", async () => {
-    await confirmPaymentService(token, "t1", "e1", { memberEmail: "dan@x.com", status: "confirmed" });
+    await confirmPaymentService(caller, "t1", "e1", { memberEmail: "dan@x.com", status: "confirmed" });
 
     expect(mockConfirmPaymentAndLog).toHaveBeenCalledWith("e1", "id-dan@x.com", null);
   });
 
   it("rejecting notifies the member and removes any log left for that share", async () => {
-    await confirmPaymentService(token, "t1", "e1", reject);
+    await confirmPaymentService(caller, "t1", "e1", reject);
 
     expect(mockRejectPaymentAndClearLog).toHaveBeenCalledWith("e1", "id-bob@x.com");
     expect(mockConfirmPaymentAndLog).not.toHaveBeenCalled();
@@ -292,7 +295,7 @@ describe("confirmPaymentService", () => {
   it("still succeeds when the notification fails", async () => {
     mockCreateNotification.mockRejectedValue(new Error("boom"));
 
-    await expect(confirmPaymentService(token, "t1", "e1", confirm)).resolves.toEqual({
+    await expect(confirmPaymentService(caller, "t1", "e1", confirm)).resolves.toEqual({
       id: "e1",
       refreshed: true,
     });
@@ -301,7 +304,7 @@ describe("confirmPaymentService", () => {
   it("logs nothing when an expense has no splits", async () => {
     mockFindForPayments.mockResolvedValue({ ...expense, splits: [] });
 
-    await confirmPaymentService(token, "t1", "e1", confirm);
+    await confirmPaymentService(caller, "t1", "e1", confirm);
 
     expect(mockConfirmPaymentAndLog).toHaveBeenCalledWith("e1", "id-bob@x.com", null);
   });
@@ -310,7 +313,7 @@ describe("confirmPaymentService", () => {
     mockFindUserIdByEmail.mockResolvedValue(null);
 
     await expect(
-      confirmPaymentService(token, "t1", "e1", { memberEmail: "ghost@x.com", status: "confirmed" }),
+      confirmPaymentService(caller, "t1", "e1", { memberEmail: "ghost@x.com", status: "confirmed" }),
     ).rejects.toThrow(NotFoundError);
   });
 
@@ -327,12 +330,10 @@ describe("confirmPaymentService", () => {
     });
 
     it("lets the creator confirm on the guest payer's behalf", async () => {
-      mockVerifyTripAccess.mockResolvedValue({
-        trip: { id: "t1", groupId: "g1" },
-        user: { id: "u-creator", email: "creator@x.com", name: "Creator" },
-      });
+      caller = asCaller({ id: "u-creator", email: "creator@x.com", name: "Creator" });
+      mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" } });
 
-      await confirmPaymentService(token, "t1", "e1", confirm);
+      await confirmPaymentService(caller, "t1", "e1", confirm);
 
       expect(mockConfirmPaymentAndLog).toHaveBeenCalledWith(
         "e1",
@@ -342,7 +343,7 @@ describe("confirmPaymentService", () => {
     });
 
     it("does not let a non-creator confirm on the guest payer's behalf", async () => {
-      await expect(confirmPaymentService(token, "t1", "e1", confirm)).rejects.toThrow(ForbiddenError);
+      await expect(confirmPaymentService(caller, "t1", "e1", confirm)).rejects.toThrow(ForbiddenError);
     });
   });
 });

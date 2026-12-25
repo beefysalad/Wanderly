@@ -38,7 +38,7 @@ const DashboardComponent = () => {
     return <OnboardingWizard user={dbUser} onComplete={() => {}} />;
   }
 
-  const fullName: string = dbUser?.name || user?.displayName || "Traveler";
+  const fullName: string = dbUser?.name || user?.name || "Traveler";
   const firstName = fullName.trim().split(" ")[0] || "Traveler";
   const next = failed ? undefined : upcoming[0];
 

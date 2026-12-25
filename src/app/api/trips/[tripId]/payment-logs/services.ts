@@ -1,7 +1,7 @@
 import { ConflictError, NotFoundError, ValidationError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
 import { NotificationType, type PaymentMethod } from "@prisma/client";
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
 import { createNotificationService } from "../../../notifications/services";
 import { publishToGroup } from "../../../realtime/publish";
 import { isPublicDemoTrip, verifyGuestTripAccess, verifyTripAccess } from "../../access";
@@ -21,9 +21,9 @@ async function requireUserIdByEmail(email: string) {
   return user.id;
 }
 
-export async function listPaymentLogsService(token: DecodedIdToken, tripId: string) {
+export async function listPaymentLogsService(user: Caller, tripId: string) {
   if (!(await isPublicDemoTrip(tripId))) {
-    await verifyTripAccess(token, tripId);
+    await verifyTripAccess(user, tripId);
   }
   return listPaymentLogsByTrip(tripId);
 }
@@ -34,11 +34,11 @@ export async function listPaymentLogsForGuestService(guestGroupId: string, tripI
 }
 
 export async function createPaymentLogService(
-  token: DecodedIdToken,
+  user: Caller,
   tripId: string,
   data: CreatePaymentLogBody,
 ) {
-  const { trip, user } = await verifyTripAccess(token, tripId);
+  const { trip } = await verifyTripAccess(user, tripId);
 
   const expense = await findExpenseForPayment(data.expenseId);
   if (!expense || expense.tripId !== tripId) {
