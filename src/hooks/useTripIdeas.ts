@@ -4,6 +4,7 @@ import api from "@/src/lib/axios";
 import type { TripIdea } from "@/src/shared/types";
 import { queryKeys } from "./queryKeys";
 import { sharedSavedValues } from "./savedValues";
+import { useCurrentUser } from "./useCurrentUser";
 
 interface IdeasResponse {
   ideas: TripIdea[];
@@ -32,6 +33,7 @@ export function useAddIdea(tripId: string) {
 /** Votes for an idea, or takes the vote back. It shows at once and goes back if saving fails. */
 export function useVoteIdea(tripId: string) {
   const queryClient = useQueryClient();
+  const { user } = useCurrentUser();
   const mutationKey = ["idea-vote", tripId];
   const listKey = queryKeys.ideas.list(tripId, "member");
   const saved = sharedSavedValues<boolean>(queryClient, "idea-vote");
@@ -47,13 +49,16 @@ export function useVoteIdea(tripId: string) {
     },
     onMutate: async ({ ideaId, voted }) => {
       const idea = queryClient.getQueryData<IdeasResponse>(listKey)?.ideas.find(({ id }) => id === ideaId);
-      saved.begin(ideaId, idea?.voted ?? !voted);
+      // Per person, as someone else can sign in on this device while a vote is still being saved.
+      const key = `${user?.uid}:${ideaId}`;
+      saved.begin(key, idea?.voted ?? !voted);
       await queryClient.cancelQueries({ queryKey: queryKeys.ideas.trip(tripId) });
       patch(ideaId, voted);
+      return { key };
     },
-    onSuccess: (_data, { ideaId, voted }) => saved.save(ideaId, voted),
-    onError: (_error, { ideaId }) => {
-      const last = saved.fail(ideaId);
+    onSuccess: (_data, { voted }, { key }) => saved.save(key, voted),
+    onError: (_error, { ideaId }, context) => {
+      const last = context && saved.fail(context.key);
       if (last) patch(ideaId, last.value);
     },
     onSettled: () => {
