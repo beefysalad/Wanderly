@@ -7,13 +7,13 @@ import { useUpdateActivity } from "@/src/hooks/useActivities";
 import { useDeleteTrip, useUpdateTrip } from "@/src/hooks/useTrips";
 import { logger } from "@/src/lib/logger";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
-import type { TripStatus } from "@/src/lib/utils/tripStatus";
-import type { Activity, Trip } from "@/src/shared/types";
-import { patchActivityInCache, patchTripInCache } from "./tripCache";
+import type { Activity, StoredStatus, Trip } from "@/src/shared/types";
+import { hasDates } from "../../shared/tripDates";
+import { patchActivityInCache } from "./tripCache";
 
-type TripSheet = "menu" | "status" | "delete";
+type TripSheet = "menu" | "lock" | "cancel" | "cover" | "remove-cover" | "delete";
 
-/** All of the trip page's mutations (activities, status, export, delete), and which sheet is open. */
+/** All of the trip page's mutations (activities, stage, export, delete), and which sheet is open. */
 export function useTripActions(groupId: string, tripId: string, trip: Trip | null) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -35,7 +35,7 @@ export function useTripActions(groupId: string, tripId: string, trip: Trip | nul
   };
 
   const exportCalendar = async () => {
-    if (!trip) return;
+    if (!trip || !hasDates(trip)) return;
     setIsExporting(true);
     setSheet(null);
     try {
@@ -66,17 +66,14 @@ export function useTripActions(groupId: string, tripId: string, trip: Trip | nul
     if (activity) await changeActivity(id, { done: !activity.done });
   };
 
-  const changeStatus = async (status: TripStatus) => {
-    if (!trip) return;
-    setSheet(null);
-    const previous = trip.status || "planning";
-    if (status === previous) return;
-    patchTripInCache(queryClient, groupId, tripId, (current) => ({ ...current, status }));
+  const changeStage = async (status: StoredStatus, done: string) => {
     try {
       await updateTrip.mutateAsync({ status });
+      toast.success(done);
     } catch (error) {
-      patchTripInCache(queryClient, groupId, tripId, (current) => ({ ...current, status: previous }));
-      toast.error(apiErrorMessage(error, "Failed to update trip status. Please try again."));
+      toast.error(apiErrorMessage(error, "That didn't work. Please try again."));
+    } finally {
+      setSheet(null);
     }
   };
 
@@ -90,7 +87,11 @@ export function useTripActions(groupId: string, tripId: string, trip: Trip | nul
     exportCalendar,
     changeActivity,
     toggleDone,
-    changeStatus,
+    isChangingStage: updateTrip.isPending,
+    lockIn: () => changeStage("finalized", "Locked in. Your group has been told."),
+    reopen: () => changeStage("planning", "It's open again."),
+    cancelTrip: () => changeStage("cancelled", "Trip cancelled."),
+    bringBack: () => changeStage("planning", "It's back on."),
   };
 }
 

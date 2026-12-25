@@ -2,6 +2,13 @@ import type { Group, Trip } from "@/src/shared/types";
 
 export type TripWithGroup = Trip & { group: Group };
 
+/** A trip whose dates are known; the rest of a trip's dates only make sense for one. */
+export type Dated<T extends Trip = Trip> = T & { startDate: string; endDate: string };
+
+export function hasDates<T extends Trip>(trip: T): trip is Dated<T> {
+  return !!trip.startDate && !!trip.endDate;
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS_LONG = [
   "January", "February", "March", "April", "May", "June",
@@ -23,22 +30,31 @@ export function allTrips(groups: Group[]): TripWithGroup[] {
   return groups.flatMap((group) => (group.trips ?? []).map((trip) => ({ ...trip, group })));
 }
 
-const startOf = (trip: Trip) => dayStart(trip.startDate);
-const endOf = (trip: Trip) => dayStart(trip.endDate);
+const startOf = (trip: Dated) => dayStart(trip.startDate);
+const endOf = (trip: Dated) => dayStart(trip.endDate);
 
 /** Trips that haven't finished yet (running or still to come), soonest first. Cancelled trips are left out. */
-export function upcomingTrips(trips: TripWithGroup[], today: Date): TripWithGroup[] {
+export function upcomingTrips<T extends Trip>(trips: T[], today: Date): Dated<T>[] {
   const from = dayStart(today);
   return trips
+    .filter(hasDates)
     .filter((trip) => trip.status !== "cancelled" && endOf(trip) >= from)
     .sort((a, b) => startOf(a).getTime() - startOf(b).getTime());
 }
 
-export function pastTrips(trips: TripWithGroup[], today: Date): TripWithGroup[] {
+export function pastTrips<T extends Trip>(trips: T[], today: Date): Dated<T>[] {
   const from = dayStart(today);
   return trips
+    .filter(hasDates)
     .filter((trip) => endOf(trip) < from)
     .sort((a, b) => startOf(b).getTime() - startOf(a).getTime());
+}
+
+/** Trips still without dates, newest first. Cancelled trips are left out. */
+export function undatedTrips<T extends Trip>(trips: T[]): T[] {
+  return trips
+    .filter((trip) => trip.status !== "cancelled" && !hasDates(trip))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
@@ -52,6 +68,7 @@ function howLongAgo(days: number): string {
 
 /** "In 12 days", "Tomorrow", "Day 2 of 5" while it runs, then "3 weeks ago". */
 export function tripWhen(trip: Trip, today: Date): string {
+  if (!hasDates(trip)) return "No dates yet";
   const now = dayStart(today);
   if (endOf(trip) < now) return howLongAgo(dayDiff(endOf(trip), now));
   if (startOf(trip) <= now) return `Day ${dayDiff(startOf(trip), now) + 1} of ${tripLength(trip)}`;
@@ -60,19 +77,22 @@ export function tripWhen(trip: Trip, today: Date): string {
 }
 
 /** How many days a trip has, counting the first and the last. */
-export function tripLength(trip: Trip): number {
+export function tripLength(trip: Dated): number {
   return dayDiff(startOf(trip), endOf(trip)) + 1;
 }
 
 /** Days until a trip starts; 0 once it has. */
-export function daysToGo(trip: Trip, today: Date): number {
+export function daysToGo(trip: Dated, today: Date): number {
   return Math.max(0, dayDiff(today, startOf(trip)));
 }
 
 const shortDay = (date: Date) => `${MONTHS[date.getMonth()]} ${date.getDate()}`;
 
+const NO_DATES = "Dates to be decided";
+
 /** "Oct 8 to 12" within a month, "Oct 30 to Nov 2" across months, "Oct 8" for a single day. */
 export function shortRange(trip: Trip): string {
+  if (!hasDates(trip)) return NO_DATES;
   const start = startOf(trip);
   const end = endOf(trip);
   if (dayDiff(start, end) === 0) return shortDay(start);
@@ -82,6 +102,7 @@ export function shortRange(trip: Trip): string {
 
 /** "Oct 8 to 12", with the year when it's more than about nine months away from today. */
 export function fullRange(trip: Trip, today: Date): string {
+  if (!hasDates(trip)) return NO_DATES;
   const year = Math.abs(dayDiff(today, startOf(trip))) > 270 ? `, ${endOf(trip).getFullYear()}` : "";
   return `${shortRange(trip)}${year}`;
 }
@@ -106,11 +127,11 @@ export interface CalendarCell {
   bands: TripBand[];
 }
 
-const overlap = (a: Trip, b: Trip) => startOf(a) <= endOf(b) && startOf(b) <= endOf(a);
+const overlap = (a: Dated, b: Dated) => startOf(a) <= endOf(b) && startOf(b) <= endOf(a);
 
 /** Gives each trip the first free lane, so overlapping trips keep their order from one day to the next. */
-function inLanes(trips: TripWithGroup[]) {
-  const placed: { trip: TripWithGroup; lane: number; lighter: boolean }[] = [];
+function inLanes(trips: Dated<TripWithGroup>[]) {
+  const placed: { trip: Dated<TripWithGroup>; lane: number; lighter: boolean }[] = [];
   for (const trip of [...trips].sort((a, b) => startOf(a).getTime() - startOf(b).getTime())) {
     const shared = placed.filter((other) => overlap(other.trip, trip));
     let lane = 0;
@@ -125,7 +146,7 @@ function inLanes(trips: TripWithGroup[]) {
 export function monthCells(year: number, month: number, trips: TripWithGroup[], today: Date): (CalendarCell | null)[] {
   const blanks = new Date(year, month, 1).getDay();
   const days = new Date(year, month + 1, 0).getDate();
-  const placed = inLanes(trips);
+  const placed = inLanes(trips.filter(hasDates));
   return [
     ...Array.from({ length: blanks }, () => null),
     ...Array.from({ length: days }, (_, index) => {
@@ -148,9 +169,7 @@ export function monthCells(year: number, month: number, trips: TripWithGroup[], 
 
 /** "Siargao, in 12 days" for a group card, or a note when nothing is planned. */
 export function nextTripLine(trips: Trip[], today: Date): string {
-  const next = trips
-    .filter((trip) => trip.status !== "cancelled" && endOf(trip) >= dayStart(today))
-    .sort((a, b) => startOf(a).getTime() - startOf(b).getTime())[0];
+  const [next] = upcomingTrips(trips, today);
   if (next) return `${next.name}, ${tripWhen(next, today).toLowerCase()}`;
   return trips.length > 0 ? "No trip coming up" : "No trips yet";
 }

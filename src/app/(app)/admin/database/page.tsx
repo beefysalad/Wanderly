@@ -16,7 +16,6 @@ const COUNTS: { key: keyof DBStats; label: string }[] = [
   { key: "trips", label: "Trips" },
   { key: "activities", label: "Activities" },
   { key: "expenses", label: "Expenses" },
-  { key: "budgets", label: "Budgets" },
   { key: "notifications", label: "Notifications" },
   { key: "reviews", label: "Reviews" },
 ];

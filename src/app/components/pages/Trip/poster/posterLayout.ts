@@ -1,4 +1,5 @@
 import { wrapText } from "@/src/lib/export/canvasText";
+import type { Font } from "../image/canvas";
 import type { PosterContent, PosterDay } from "./content";
 
 export const POSTER_WIDTH = 1080;
@@ -19,14 +20,6 @@ const AMBER = "#fbbf24";
 const PAPER = "#f8fafc";
 const SOFT = "#cbd5e1";
 const MUTE = "#94a3b8";
-
-export interface Font {
-  family: "display" | "sans";
-  weight: number;
-  size: number;
-  /** Letter spacing, in px. */
-  tracking?: number;
-}
 
 export interface PlacedText {
   text: string;

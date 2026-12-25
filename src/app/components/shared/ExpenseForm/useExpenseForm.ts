@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { logger } from "@/src/lib/logger";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { useCreateExpense, useUpdateExpense } from "@/src/hooks/useExpenses";
+import { dayKey } from "@/src/app/components/pages/Trip/tripView";
 import type { Expense } from "@/src/shared/types";
 import { expensePayload } from "./expensePayload";
 import { expenseSchema, type TExpenseSchema } from "./expenseSchema";
@@ -17,6 +18,8 @@ interface IUseExpenseFormArgs {
   tripId: string;
   groupId: string;
   members: string[];
+  /** Who a new expense is split between at first: the ones going. Can be nobody. */
+  tripMembers: string[];
   /** The person filling it in, offered first as the payer. */
   userEmail: string;
   initialData?: Expense;
@@ -27,12 +30,16 @@ export function useExpenseForm({
   tripId,
   groupId,
   members,
+  tripMembers,
   userEmail,
   initialData,
   onSuccess,
 }: IUseExpenseFormArgs) {
   const [currentStep, setCurrentStep] = useState(1);
   const [direction, setDirection] = useState(0);
+  /** Someone was added or taken out by hand, so new answers no longer change who's in. */
+  const splitChosen = useRef(!!initialData);
+  const [suggestedNobody, setSuggestedNobody] = useState(!initialData && tripMembers.length === 0);
 
   const createExpenseMutation = useCreateExpense(tripId, groupId);
   const updateExpenseMutation = useUpdateExpense(tripId, initialData?.id || "", groupId);
@@ -45,12 +52,12 @@ export function useExpenseForm({
       amount: "",
       bankName: "",
       category: "food",
-      date: new Date().toISOString().split("T")[0],
+      date: dayKey(new Date()),
       description: "",
       paidBy: members.includes(userEmail) ? userEmail : members[0] || "",
       paymentMethod: "",
       qrImage: "",
-      splitWith: members, // Default to split with everyone
+      splitWith: tripMembers,
       activityId: "",
     },
   });
@@ -85,7 +92,18 @@ export function useExpenseForm({
     // @ts-expect-error - Trigger validation for specific fields
     const isValid = await form.trigger(fieldsToValidate);
 
+    // Nobody was picked to start with, so an empty split is an oversight rather than a choice.
+    if (currentStep === 2 && suggestedNobody && form.getValues("splitWith").length === 0) {
+      form.setError("splitWith", { message: "Pick at least one person" });
+      return;
+    }
+
     if (isValid && currentStep < LAST_STEP) {
+      // Answers may have changed since the form opened. Only on the way in, so nobody changes while it's on screen.
+      if (currentStep === 1 && !splitChosen.current) {
+        form.setValue("splitWith", tripMembers);
+        setSuggestedNobody(tripMembers.length === 0);
+      }
       setDirection(1);
       setCurrentStep((prev) => prev + 1);
     }
@@ -120,6 +138,7 @@ export function useExpenseForm({
   };
 
   const toggleMember = (member: string) => {
+    splitChosen.current = true;
     const currentSplitWith = form.getValues("splitWith");
     const newSplitWith = currentSplitWith.includes(member)
       ? currentSplitWith.filter((m) => m !== member)
@@ -128,6 +147,7 @@ export function useExpenseForm({
   };
 
   const toggleSelectAll = () => {
+    splitChosen.current = true;
     const currentSplitWith = form.getValues("splitWith");
     const allSelected = currentSplitWith.length === members.length;
     form.setValue("splitWith", allSelected ? [] : [...members], {

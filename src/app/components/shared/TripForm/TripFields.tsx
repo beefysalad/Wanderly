@@ -1,23 +1,26 @@
 import { Controller, type UseFormReturn } from "react-hook-form";
-import { TRIP_STATUSES, getTripStatus, type TripStatus } from "@/src/lib/utils/tripStatus";
 import type { TTripDetailsSchema } from "../../pages/CreateTrip/createTripZod";
 import { ChipField } from "../Kit/ChipField";
 import { Field } from "../Kit/Field";
 import { DateField } from "../Kit/pickers/DateField";
 import { daysBetween } from "../tripDates";
 
-const STATUS_OPTIONS = TRIP_STATUSES.map((value) => ({ value, label: getTripStatus(value).label }));
+const DATE_OPTIONS = [
+  { value: "dates" as const, label: "Pick dates" },
+  { value: "undecided" as const, label: "Not sure yet" },
+];
 
 interface TripFieldsProps {
   form: UseFormReturn<TTripDetailsSchema>;
-  status: TripStatus;
-  onStatusChange: (status: TripStatus) => void;
+  /** Offers to leave the dates open; not for a trip that already depends on them. */
+  canBeUndecided: boolean;
 }
 
-/** Name, place, dates and status, shared by the create and edit trip forms. */
-export function TripFields({ form, status, onStatusChange }: TripFieldsProps) {
+/** Name, place and dates, shared by the create and edit trip forms. */
+export function TripFields({ form, canBeUndecided }: TripFieldsProps) {
   const { control, register, watch } = form;
   const { errors } = form.formState;
+  const undecided = watch("undecided");
   const days = daysBetween(watch("startDate"), watch("endDate"));
 
   return (
@@ -30,24 +33,36 @@ export function TripFields({ form, status, onStatusChange }: TripFieldsProps) {
         {...register("tripName")}
       />
       <Field label='Where to?' index={1} placeholder='e.g. General Luna, Siargao' {...register("location")} />
-      <div className='pair'>
-        <Controller
-          control={control}
-          name='startDate'
-          render={({ field, fieldState }) => (
-            <DateField {...field} label='First day' index={2} error={fieldState.error?.message} />
-          )}
+      {canBeUndecided ? (
+        <ChipField
+          label='When?'
+          index={2}
+          options={DATE_OPTIONS}
+          value={undecided ? "undecided" : "dates"}
+          onChange={(choice) => form.setValue("undecided", choice === "undecided", { shouldDirty: true })}
         />
-        <Controller
-          control={control}
-          name='endDate'
-          render={({ field, fieldState }) => (
-            <DateField {...field} label='Last day' index={2} min={watch("startDate")} error={fieldState.error?.message} />
-          )}
-        />
-      </div>
-      {days ? <p className='note'>{days === 1 ? "A day trip" : `${days} days`}</p> : null}
-      <ChipField label='Status' index={3} options={STATUS_OPTIONS} value={status} onChange={onStatusChange} />
+      ) : null}
+      {undecided ? (
+        <p className='note'>Plans need days, so you can add those once the dates are set.</p>
+      ) : (
+        <div className='pair'>
+          <Controller
+            control={control}
+            name='startDate'
+            render={({ field, fieldState }) => (
+              <DateField {...field} label='First day' index={2} error={fieldState.error?.message} />
+            )}
+          />
+          <Controller
+            control={control}
+            name='endDate'
+            render={({ field, fieldState }) => (
+              <DateField {...field} label='Last day' index={2} min={watch("startDate")} error={fieldState.error?.message} />
+            )}
+          />
+        </div>
+      )}
+      {days && !undecided ? <p className='note'>{days === 1 ? "A day trip" : `${days} days`}</p> : null}
     </>
   );
 }

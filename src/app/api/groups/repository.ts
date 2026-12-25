@@ -1,5 +1,18 @@
 import prisma from "@/src/lib/prisma";
 import type { Prisma } from "@prisma/client";
+import { forgetUpcomingChoices } from "../trips/forgetChoices";
+import { withDeadlockRetry } from "../trips/lockTrip";
+
+/** Who said what about a trip, first to answer first. */
+export const TRIP_ANSWERS = {
+  select: {
+    answer: true,
+    userId: true,
+    tempName: true,
+    user: { select: { name: true, email: true, imageUrl: true } },
+  },
+  orderBy: { createdAt: "asc" as const },
+} satisfies Prisma.Trip$answersArgs;
 
 export const GROUP_DETAIL_INCLUDE = {
   creator: { select: { id: true, name: true, email: true } },
@@ -11,6 +24,7 @@ export const GROUP_DETAIL_INCLUDE = {
   trips: {
     include: {
       activities: true,
+      answers: TRIP_ANSWERS,
       creator: { select: { id: true, name: true, email: true } },
     },
     orderBy: { createdAt: "desc" as const },
@@ -34,8 +48,10 @@ export const GROUP_LIST_TRIP_SELECT = {
   endDate: true,
   location: true,
   status: true,
+  coverImage: true,
   createdAt: true,
   _count: { select: { activities: true } },
+  answers: TRIP_ANSWERS,
 } satisfies Prisma.TripSelect;
 
 export const GROUP_LIST_INCLUDE = {
@@ -135,10 +151,15 @@ export function addGroupMember(groupId: string, userId: string, role: string) {
   return prisma.groupMember.create({ data: { groupId, userId, role } });
 }
 
+/** Takes someone out of a group, and their say out of its trips that haven't started. */
 export function removeGroupMember(groupId: string, userId: string) {
-  return prisma.groupMember.delete({
-    where: { groupId_userId: { groupId, userId } },
-  });
+  return withDeadlockRetry(() =>
+    prisma.$transaction(async (tx) => {
+      await tx.groupMember.delete({ where: { groupId_userId: { groupId, userId } } });
+      const trips = await tx.trip.findMany({ where: { groupId }, select: { id: true } });
+      await forgetUpcomingChoices(tx, userId, trips.map(({ id }) => id));
+    }),
+  );
 }
 
 export interface UpdateGroupRow {
@@ -159,18 +180,21 @@ export function updateGroupRow(groupId: string, data: UpdateGroupRow) {
 /** The covers of these groups and the QR codes on their expenses, which are deleted with them. */
 export async function listGroupImages(groupIds: string[]): Promise<string[]> {
   if (groupIds.length === 0) return [];
-  const [groups, expenses] = await Promise.all([
+  const [groups, trips, expenses] = await Promise.all([
     prisma.group.findMany({ where: { id: { in: groupIds } }, select: { coverImage: true } }),
+    prisma.trip.findMany({
+      where: { groupId: { in: groupIds }, coverImage: { not: null } },
+      select: { coverImage: true },
+    }),
     prisma.expense.findMany({
       where: { groupId: { in: groupIds }, qrImage: { not: null } },
       select: { qrImage: true },
     }),
   ]);
-  return [...groups.map((group) => group.coverImage), ...expenses.map((expense) => expense.qrImage)].flatMap(
-    (url) => url ?? [],
-  );
+  const covers = [...groups, ...trips].map(({ coverImage }) => coverImage);
+  return [...covers, ...expenses.map(({ qrImage }) => qrImage)].flatMap((url) => url ?? []);
 }
 
 export function deleteGroupRow(groupId: string) {
-  return prisma.group.delete({ where: { id: groupId } });
+  return withDeadlockRetry(() => prisma.group.delete({ where: { id: groupId } }));
 }

@@ -10,7 +10,12 @@ export interface Announcement {
 }
 
 const NOUNS = { trip: "a trip", activity: "an activity", expense: "an expense" } as const;
-const TONES = { created: "success", updated: "info", deleted: "error" } as const;
+const ACTIONS = {
+  created: { tone: "success", verb: "created" },
+  updated: { tone: "info", verb: "updated" },
+  locked: { tone: "success", verb: "locked in" },
+  deleted: { tone: "error", verb: "deleted" },
+} as const;
 
 /**
  * The toast for a change, worded from data the person can already see, since the event only has IDs.
@@ -18,7 +23,7 @@ const TONES = { created: "success", updated: "info", deleted: "error" } as const
  */
 export function announce(queryClient: QueryClient, event: RealtimeEvent): Announcement | null {
   const [subject, action] = event.type.split(":");
-  if (!(subject in NOUNS) || !(action in TONES) || !("tripId" in event)) return null;
+  if (!(subject in NOUNS) || !(action in ACTIONS) || !("tripId" in event)) return null;
 
   const group = cachedGroup(queryClient, event.groupId);
   const actorEmail = Object.entries(group?.memberIds ?? {}).find(([, id]) => id === event.actorId)?.[0];
@@ -32,9 +37,10 @@ export function announce(queryClient: QueryClient, event: RealtimeEvent): Announ
     description = cachedExpense(queryClient, event.tripId, event.itemId)?.description;
   }
 
+  const { tone, verb } = ACTIONS[action as keyof typeof ACTIONS];
   return {
-    tone: TONES[action as keyof typeof TONES],
-    message: `${actor} ${action} ${NOUNS[subject as keyof typeof NOUNS]}`,
+    tone,
+    message: `${actor} ${verb} ${NOUNS[subject as keyof typeof NOUNS]}`,
     description,
   };
 }

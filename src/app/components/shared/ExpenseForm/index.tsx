@@ -3,9 +3,10 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { cn } from "@/src/lib/utils";
 import { useCurrentUser } from "@/src/hooks/useCurrentUser";
-import type { Activity, Expense, Group } from "@/src/shared/types";
+import type { Expense, Group, Trip } from "@/src/shared/types";
 import { Btn } from "../Kit/Button";
 import { FormDock } from "../Kit/Field";
+import { tripMemberEmails } from "../tripPeople";
 import { sortActivities } from "./activityOptions";
 import { DetailsStep } from "./components/DetailsStep";
 import { PaymentStep } from "./components/PaymentStep";
@@ -13,24 +14,30 @@ import { SplitStep } from "./components/SplitStep";
 import { EXPENSE_STEPS, useExpenseForm } from "./useExpenseForm";
 
 interface ExpenseFormProps {
-  tripId: string;
-  groupId: string;
+  trip: Trip;
   group: Group;
-  activities?: Activity[];
   onSuccess: () => void;
   /** The expense being edited; leave out to add one. */
   expense?: Expense;
 }
 
 /** Add or edit an expense in three steps: details, split, payment. */
-const ExpenseForm = ({ tripId, groupId, group, activities = [], onSuccess, expense }: ExpenseFormProps) => {
+const ExpenseForm = ({ trip, group, onSuccess, expense }: ExpenseFormProps) => {
   const { user } = useCurrentUser();
   const userEmail = user?.email ?? "";
   const members = useMemo(() => group.memberEmails ?? [], [group.memberEmails]);
   const [paidByGuest, setPaidByGuest] = useState(!!expense && !members.includes(expense.paidBy));
-  const sortedActivities = useMemo(() => sortActivities(activities), [activities]);
+  const sortedActivities = useMemo(() => sortActivities(trip.activities ?? []), [trip.activities]);
   const { form, currentStep, direction, isSaving, handleNext, handleBack, onSubmit, toggleMember, toggleSelectAll } =
-    useExpenseForm({ tripId, groupId, members, userEmail, initialData: expense, onSuccess });
+    useExpenseForm({
+      tripId: trip.id,
+      groupId: group.id,
+      members,
+      tripMembers: tripMemberEmails(trip, group),
+      userEmail,
+      initialData: expense,
+      onSuccess,
+    });
 
   const getDisplayName = (person: string) =>
     person === userEmail ? "You" : group.memberNames?.[person] || person.split("@")[0];

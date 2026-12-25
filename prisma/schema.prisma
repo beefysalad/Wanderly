@@ -32,6 +32,9 @@ model User {
   paymentLogsAsPayer PaymentLog[]     @relation("PaymentLogPayer")
   paymentLogsAsPayee PaymentLog[]     @relation("PaymentLogPayee")
   notifications      Notification[]
+  tripAnswers        TripAnswer[]
+  tripIdeas          TripIdea[]
+  tripIdeaVotes      TripIdeaVote[]
 }
 
 model Group {
@@ -84,10 +87,16 @@ model Trip {
   groupId     String
   createdById String? // null once the creator's account is deleted
   name        String
-  startDate   DateTime
-  endDate     DateTime
+  /// Both dates or neither, and never missing on a finalized trip: check constraints in the
+  /// trip_stages migration hold both rules, as Prisma can't express them.
+  startDate   DateTime?
+  endDate     DateTime?
   location    String?
+  /// What the group decided: planning is "Deciding", finalized is "Locked in". Happening now and
+  /// wrapped come from the dates. `ongoing` is no longer written.
   status      TripStatus @default(planning)
+  /// The trip's own cover photo. Without one it shows a landscape picked from its id.
+  coverImage  String?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
@@ -98,10 +107,70 @@ model Trip {
   expenses      Expense[]
   budgets       Budget[]
   paymentLogs   PaymentLog[]
+  answers       TripAnswer[]
+  ideas         TripIdea[]
   notifications Notification[] @relation("NotificationTrip")
 
   @@index([groupId, createdAt])
   @@index([createdById])
+}
+
+enum TripAnswerValue {
+  going
+  maybe
+  no
+}
+
+/// Whether a member is coming on a trip.
+model TripAnswer {
+  id        String          @id @default(cuid())
+  tripId    String
+  userId    String? // null once the account is deleted; tempName then keeps the name
+  tempName  String?
+  answer    TripAnswerValue
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  // Relationships
+  trip Trip  @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([tripId, userId])
+  @@index([userId])
+}
+
+/// Something the group might do on a trip. Putting it on a day makes an activity.
+model TripIdea {
+  id          String   @id @default(cuid())
+  tripId      String
+  title       String   @db.VarChar(80)
+  createdById String? // null once the account is deleted; tempName then keeps the name
+  tempName    String?
+  activityId  String?  @unique
+  createdAt   DateTime @default(now())
+
+  // Relationships
+  trip     Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  creator  User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  activity Activity?      @relation(fields: [activityId], references: [id], onDelete: SetNull)
+  votes    TripIdeaVote[]
+
+  @@index([tripId, createdAt])
+  @@index([createdById])
+}
+
+model TripIdeaVote {
+  id        String   @id @default(cuid())
+  ideaId    String
+  userId    String?
+  createdAt DateTime @default(now())
+
+  // Relationships
+  idea TripIdea @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  user User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@unique([ideaId, userId])
+  @@index([userId])
 }
 
 model Activity {
@@ -126,6 +195,7 @@ model Activity {
   trip          Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
   expenses      Expense[]      @relation("ActivityExpenses")
   budgets       Budget[]       @relation("ActivityBudgets")
+  idea          TripIdea?
   notifications Notification[] @relation("NotificationActivity")
 
   @@index([tripId, date])

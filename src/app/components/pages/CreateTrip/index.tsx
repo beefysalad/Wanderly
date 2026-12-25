@@ -7,28 +7,30 @@ import { useForm } from "react-hook-form";
 import { useGroup } from "@/src/hooks/useGroups";
 import { useCreateTrip } from "@/src/hooks/useTrips";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
-import type { TripStatus } from "@/src/lib/utils/tripStatus";
 import { FormPage } from "../../shared/AppShell/FormPage";
 import { Btn } from "../../shared/Kit/Button";
 import { FieldError, FormDock } from "../../shared/Kit/Field";
 import { TripFields } from "../../shared/TripForm/TripFields";
-import { tripDetailsSchema, type TTripDetailsSchema } from "./createTripZod";
+import { tripDetailsSchema, tripFormDates, type TTripDetailsSchema } from "./createTripZod";
 
 export default function CreateTrip({ groupId }: { groupId: string }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<TripStatus>("planning");
   const createTrip = useCreateTrip(groupId);
   const groupName = useGroup(groupId).data?.group?.name;
   const form = useForm<TTripDetailsSchema>({
     resolver: zodResolver(tripDetailsSchema),
-    defaultValues: { tripName: "", location: "", startDate: "", endDate: "" },
+    defaultValues: { tripName: "", location: "", undecided: false, startDate: "", endDate: "" },
   });
 
   const onSubmit = async (values: TTripDetailsSchema) => {
     setError(null);
     try {
-      const { trip } = await createTrip.mutateAsync({ ...values, status });
+      const { trip } = await createTrip.mutateAsync({
+        tripName: values.tripName,
+        location: values.location,
+        ...tripFormDates(values),
+      });
       if (trip) router.push(`/group/${groupId}/trip/${trip.id}`);
     } catch (err) {
       setError(apiErrorMessage(err, "Failed to create trip"));
@@ -45,7 +47,7 @@ export default function CreateTrip({ groupId }: { groupId: string }) {
       lead={`A trip for ${groupName ?? "your group"}. You can change all of this later.`}
     >
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
-        <TripFields form={form} status={status} onStatusChange={setStatus} />
+        <TripFields form={form} canBeUndecided />
         <FieldError message={error} />
         <FormDock>
           <Btn type='submit' disabled={isBusy}>

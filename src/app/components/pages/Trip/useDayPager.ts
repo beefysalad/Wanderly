@@ -12,6 +12,14 @@ export function useDayPager(count: number, initialDay: number) {
   const last = Math.max(count - 1, 0);
   const [selected, setSelected] = useState(Math.min(initialDay, last));
 
+  // The pager goes back to the day to open on when that changes (at midnight) or the trip's length does, so the
+  // strip has to as well.
+  const [opened, setOpened] = useState({ initialDay, last });
+  if (opened.initialDay !== initialDay || opened.last !== last) {
+    setOpened({ initialDay, last });
+    setSelected(Math.min(initialDay, last));
+  }
+
   const pageLeft = (index: number) => {
     const pages = pager.current?.children;
     const page = pages?.[index] as HTMLElement | undefined;

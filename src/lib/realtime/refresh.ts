@@ -9,23 +9,27 @@ export function staleKeys(event: RealtimeEvent): QueryKey[] {
     case "notifications:changed":
       return [queryKeys.notifications.all];
     // `groups.all` covers the list and every group's own page.
+    // Someone leaving takes their votes with them.
     case "group:updated":
+      return [queryKeys.groups.all, queryKeys.ideas.all];
     case "group:deleted":
     case "group:left":
     case "trip:created":
     case "trip:updated":
+    case "trip:locked":
     case "trip:deleted":
+    case "answer:changed":
       return [queryKeys.groups.all];
-    // Expenses can be linked to an activity and show its title.
+    case "idea:changed":
+      return [queryKeys.ideas.trip(event.tripId)];
+    // Expenses can be linked to an activity and show its title, and an idea can have become it.
     case "activity:created":
     case "activity:updated":
-      return [queryKeys.groups.detail(event.groupId), queryKeys.expenses.trip(event.tripId)];
-    // A budget item loses its link when its activity goes.
     case "activity:deleted":
       return [
         queryKeys.groups.detail(event.groupId),
         queryKeys.expenses.trip(event.tripId),
-        queryKeys.budgets.trip(event.tripId),
+        queryKeys.ideas.trip(event.tripId),
       ];
     case "expense:created":
     case "expense:updated":
@@ -35,8 +39,6 @@ export function staleKeys(event: RealtimeEvent): QueryKey[] {
         queryKeys.paymentLogs.trip(event.tripId),
         queryKeys.groups.detail(event.groupId),
       ];
-    case "budget:changed":
-      return [queryKeys.budgets.trip(event.tripId)];
   }
 }
 
@@ -44,8 +46,8 @@ export function staleKeys(event: RealtimeEvent): QueryKey[] {
 export const LIVE_KEYS: QueryKey[] = [
   queryKeys.groups.all,
   queryKeys.expenses.all,
+  queryKeys.ideas.all,
   queryKeys.paymentLogs.all,
-  queryKeys.budgets.all,
   queryKeys.notifications.all,
 ];
 
@@ -71,8 +73,8 @@ export async function refresh(queryClient: QueryClient, keys: QueryKey[]) {
 export function forgetTrip(queryClient: QueryClient, tripId: string) {
   const keys: QueryKey[] = [
     queryKeys.expenses.trip(tripId),
+    queryKeys.ideas.trip(tripId),
     queryKeys.paymentLogs.trip(tripId),
-    queryKeys.budgets.trip(tripId),
   ];
   for (const queryKey of keys) {
     void queryClient.resetQueries({ queryKey });

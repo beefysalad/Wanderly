@@ -14,7 +14,7 @@ interface EditTripProps {
   tripId: string;
 }
 
-/** Edit a trip's name, place, dates and status. Any member of the group can. */
+/** Edit a trip's name, place and dates. Any member of the group can. */
 export default function EditTrip({ groupId, tripId }: EditTripProps) {
   const router = useRouter();
   const groupQuery = useGroup(groupId);

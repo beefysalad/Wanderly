@@ -1,7 +1,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useDeleteGroup, useLeaveGroup, useRemoveGroupCover } from "@/src/hooks/useGroups";
+import { useDeleteGroup, useLeaveGroup, useRemoveGroupCover, useSetGroupCover } from "@/src/hooks/useGroups";
 import { logger } from "@/src/lib/logger";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { copyToClipboard } from "@/src/lib/utils/clipboard";
@@ -15,6 +15,7 @@ export function useGroupActions(group: Group | null) {
   const [modal, setModal] = useState<GroupModal | null>(null);
   const leaveGroup = useLeaveGroup();
   const deleteGroup = useDeleteGroup();
+  const setGroupCover = useSetGroupCover();
   const removeGroupCover = useRemoveGroupCover();
 
   const closeModal = () => setModal(null);
@@ -33,6 +34,10 @@ export function useGroupActions(group: Group | null) {
     } else {
       toast.error("Failed to copy invite link");
     }
+  };
+
+  const saveCover = async (file: File) => {
+    if (group) await setGroupCover.mutateAsync({ groupId: group.id, file });
   };
 
   const removeCover = async () => {
@@ -65,9 +70,11 @@ export function useGroupActions(group: Group | null) {
     closeModal,
     copyCode,
     copyInviteLink,
+    saveCover,
     removeCover,
     leave: () => exitGroup(leaveGroup.mutateAsync, "Failed to leave group"),
     remove: () => exitGroup(deleteGroup.mutateAsync, "Failed to delete group"),
+    isSavingCover: setGroupCover.isPending,
     isRemovingCover: removeGroupCover.isPending,
     isLeaving: leaveGroup.isPending,
     isDeleting: deleteGroup.isPending,

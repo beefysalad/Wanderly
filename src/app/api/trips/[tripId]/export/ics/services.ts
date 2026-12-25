@@ -1,4 +1,4 @@
-import { NotFoundError } from "@/src/lib/errors";
+import { NotFoundError, ValidationError } from "@/src/lib/errors";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { verifyTripAccess } from "../../../access";
 import { generateICSContent } from "./ics";
@@ -11,6 +11,7 @@ export async function exportTripIcsService(token: DecodedIdToken, tripId: string
   if (!trip) {
     throw new NotFoundError("Trip not found");
   }
+  if (!trip.startDate) throw new ValidationError("Set the trip's dates first");
 
   return {
     content: generateICSContent(trip, trip.activities),

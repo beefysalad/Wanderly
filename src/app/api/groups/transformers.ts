@@ -1,58 +1,9 @@
-import type { Group, Trip, Activity } from "@/src/shared/types";
-import type { Prisma } from "@prisma/client";
-import type { GROUP_LIST_INCLUDE } from "./repository";
+import type { Group, Trip, Activity, StoredStatus, TripAnswer } from "@/src/shared/types";
+import type { Prisma, TripStatus } from "@prisma/client";
+import type { GROUP_LIST_INCLUDE, GroupWithDetail } from "./repository";
 
-type GroupWithRelations = Prisma.GroupGetPayload<{
-  include: {
-    creator: {
-      select: {
-        id: true;
-        name: true;
-        email: true;
-      };
-    };
-    members: {
-      include: {
-        user: {
-          select: {
-            id: true;
-            name: true;
-            email: true;
-            imageUrl: true;
-          };
-        };
-      };
-    };
-    trips: {
-      include: {
-        activities: true;
-        creator: {
-          select: {
-            id: true;
-            name: true;
-            email: true;
-          };
-        };
-      };
-    };
-  };
-}>;
-
-type TripWithRelations =
-  | GroupWithRelations["trips"][number]
-  | Prisma.TripGetPayload<{
-      include: {
-        activities: true;
-        creator: {
-          select: {
-            id: true;
-            name: true;
-            email: true;
-          };
-        };
-      };
-    }>;
-
+type GroupWithRelations = GroupWithDetail;
+type TripWithRelations = GroupWithDetail["trips"][number];
 type GroupWithListRelations = Prisma.GroupGetPayload<{ include: typeof GROUP_LIST_INCLUDE }>;
 type TripListItemRelations = GroupWithListRelations["trips"][number];
 type MemberRelations = GroupWithRelations["members"] | GroupWithListRelations["members"];
@@ -133,6 +84,20 @@ export function transformGroupListItem(prismaGroup: GroupWithListRelations): Gro
 /** Shown in place of someone whose account was deleted when their name wasn't kept. */
 export const FORMER_MEMBER = "Former member";
 
+/** What to call someone where other people can read it: never their whole email. Null without either. */
+export const personName = (user: { name?: string | null; email: string } | null) =>
+  user && (user.name || user.email.split("@")[0]);
+
+const transformAnswer = ({ answer, userId, tempName, user }: TripWithRelations["answers"][number]): TripAnswer => ({
+  userId: userId ?? undefined,
+  name: personName(user) || tempName || FORMER_MEMBER,
+  imageUrl: user?.imageUrl || undefined,
+  answer,
+});
+
+/** "Ongoing" comes from the dates now; a row that still says so counts as locked in. */
+const storedStatus = (status: TripStatus): StoredStatus => (status === "ongoing" ? "finalized" : status);
+
 /**
  * Transforms Prisma Trip model to TypeScript Trip interface
  */
@@ -143,10 +108,12 @@ export function transformTrip(prismaTrip: TripWithRelations): Trip {
     id: prismaTrip.id,
     groupId: prismaTrip.groupId,
     name: prismaTrip.name,
-    startDate: prismaTrip.startDate.toISOString(),
-    endDate: prismaTrip.endDate.toISOString(),
+    startDate: prismaTrip.startDate?.toISOString(),
+    endDate: prismaTrip.endDate?.toISOString(),
     location: prismaTrip.location || undefined,
-    status: prismaTrip.status || undefined,
+    status: storedStatus(prismaTrip.status),
+    coverImage: prismaTrip.coverImage || undefined,
+    answers: prismaTrip.answers.map(transformAnswer),
     createdAt: prismaTrip.createdAt.toISOString(),
     createdBy: creator ? creator.name || creator.email : FORMER_MEMBER,
     createdById: creator?.id,
@@ -163,10 +130,12 @@ export function transformTripListItem(prismaTrip: TripListItemRelations): Trip {
     id: prismaTrip.id,
     groupId: prismaTrip.groupId,
     name: prismaTrip.name,
-    startDate: prismaTrip.startDate.toISOString(),
-    endDate: prismaTrip.endDate.toISOString(),
+    startDate: prismaTrip.startDate?.toISOString(),
+    endDate: prismaTrip.endDate?.toISOString(),
     location: prismaTrip.location || undefined,
-    status: prismaTrip.status || undefined,
+    status: storedStatus(prismaTrip.status),
+    coverImage: prismaTrip.coverImage || undefined,
+    answers: prismaTrip.answers.map(transformAnswer),
     createdAt: prismaTrip.createdAt.toISOString(),
     activityCount: prismaTrip._count.activities,
   };

@@ -18,14 +18,19 @@ export const realtimeEventSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("group:left"), ...groupEvent }),
   z.strictObject({ type: z.literal("trip:created"), ...tripEvent }),
   z.strictObject({ type: z.literal("trip:updated"), ...tripEvent }),
+  /** Someone decided the trip is happening. */
+  z.strictObject({ type: z.literal("trip:locked"), ...tripEvent }),
   z.strictObject({ type: z.literal("trip:deleted"), ...tripEvent }),
+  /** Someone said whether they are coming. */
+  z.strictObject({ type: z.literal("answer:changed"), ...tripEvent }),
+  /** An idea was added, voted on or deleted. */
+  z.strictObject({ type: z.literal("idea:changed"), ...itemEvent }),
   z.strictObject({ type: z.literal("activity:created"), ...itemEvent }),
   z.strictObject({ type: z.literal("activity:updated"), ...itemEvent }),
   z.strictObject({ type: z.literal("activity:deleted"), ...itemEvent }),
   z.strictObject({ type: z.literal("expense:created"), ...itemEvent }),
   z.strictObject({ type: z.literal("expense:updated"), ...itemEvent }),
   z.strictObject({ type: z.literal("expense:deleted"), ...itemEvent }),
-  z.strictObject({ type: z.literal("budget:changed"), ...itemEvent }),
   z.strictObject({ type: z.literal("notifications:changed") }),
 ]);
 

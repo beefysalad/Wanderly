@@ -1,14 +1,18 @@
 import { logger } from "@/src/lib/logger";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/src/lib/errors";
 import type { DecodedIdToken } from "firebase-admin/auth";
-import { NotificationType, type TripStatus } from "@prisma/client";
+import { NotificationType, type Prisma } from "@prisma/client";
 import { syncUserToDatabaseService } from "../../../sync/syncService";
 import { notifyGroupMembers } from "../../../notifications/notifyMembers";
 import { publishToGroup } from "../../../realtime/publish";
 import { deleteUnusedImages } from "@/src/app/api/upload/image/unused";
 import { findGroupMembership, findGroupOwnership } from "../../repository";
-import { createTripRow, deleteTripRow, findTripById, listTripImages, updateTripRow } from "./repository";
+import { FORMER_MEMBER, personName } from "../../transformers";
+import { withTripLock, type LockedTrip } from "@/src/app/api/trips/lockTrip";
+import { countTripActivities, createTripRow, deleteTripRow, findTripById, listTripImages, updateTripRow } from "./repository";
 import type { CreateTripBody, UpdateTripBody } from "./schemas";
+
+const DATES_TO_LOCK = "Set the trip's dates before locking it in";
 
 async function getOrCreateUser(token: DecodedIdToken) {
   return syncUserToDatabaseService(token);
@@ -49,15 +53,16 @@ export async function createTripService(
   data: CreateTripBody,
 ) {
   const { user, group } = await verifyGroupMembership(token, groupId);
+  if (data.status === "finalized" && !data.startDate) throw new ValidationError(DATES_TO_LOCK);
 
   const trip = await createTripRow({
     groupId,
     createdById: user.id,
     name: data.tripName,
-    startDate: data.startDate,
-    endDate: data.endDate,
+    startDate: data.startDate ?? null,
+    endDate: data.endDate ?? null,
     location: data.location || null,
-    status: data.status as TripStatus,
+    status: data.status,
   });
 
   publishToGroup({ type: "trip:created", groupId, tripId: trip.id, actorId: user.id });
@@ -73,6 +78,28 @@ export async function createTripService(
   return trip;
 }
 
+/** The dates and status a trip would end up with, checked together. `null` clears a date, a missing one stays. */
+async function assertDatesFit(current: LockedTrip, updates: UpdateTripBody, tx: Prisma.TransactionClient) {
+  const startDate = updates.startDate !== undefined ? updates.startDate : current.startDate;
+  const endDate = updates.endDate !== undefined ? updates.endDate : current.endDate;
+  if (!startDate !== !endDate) {
+    throw new ValidationError("Pick both dates, or leave both out");
+  }
+  if (startDate && endDate) {
+    if (startDate > endDate) throw new ValidationError("Start date must be before end date");
+    return;
+  }
+
+  if (updates.status === "finalized") throw new ValidationError(DATES_TO_LOCK);
+  if (!current.startDate) return;
+  if (current.status === "finalized" && updates.status === undefined) {
+    throw new ValidationError("Open the trip up again before clearing its dates");
+  }
+  if ((await countTripActivities(current.id, tx)) > 0) {
+    throw new ValidationError("Move or delete this trip's plans before clearing its dates");
+  }
+}
+
 export async function updateTripService(
   token: DecodedIdToken,
   groupId: string,
@@ -80,25 +107,37 @@ export async function updateTripService(
   updates: UpdateTripBody,
 ) {
   const { user } = await verifyGroupMembership(token, groupId);
-  const existing = await verifyTripInGroup(groupId, tripId);
 
-  // The schema only compares the two dates when both are sent; a lone date must also fit
-  // the stored one it pairs with.
-  const startDate = updates.startDate ?? existing.startDate;
-  const endDate = updates.endDate ?? existing.endDate;
-  if (startDate > endDate) {
-    throw new ValidationError("Start date must be before end date");
-  }
+  await verifyTripInGroup(groupId, tripId);
 
-  const trip = await updateTripRow(tripId, {
-    ...(updates.name !== undefined && { name: updates.name }),
-    ...(updates.startDate !== undefined && { startDate: updates.startDate }),
-    ...(updates.endDate !== undefined && { endDate: updates.endDate }),
-    ...(updates.location !== undefined && { location: updates.location || null }),
-    ...(updates.status !== undefined && { status: updates.status as TripStatus }),
+  const { trip, justLocked } = await withTripLock(tripId, user.id, async (tx, current) => {
+    await assertDatesFit(current, updates, tx);
+
+    const trip = await updateTripRow(
+      tripId,
+      {
+        ...(updates.name !== undefined && { name: updates.name }),
+        ...(updates.startDate !== undefined && { startDate: updates.startDate }),
+        ...(updates.endDate !== undefined && { endDate: updates.endDate }),
+        ...(updates.location !== undefined && { location: updates.location || null }),
+        ...(updates.status !== undefined && { status: updates.status }),
+      },
+      tx,
+    );
+    // Judged under the lock, so two people locking it in at once send one notice.
+    return { trip, justLocked: updates.status === "finalized" && current.status !== "finalized" };
   });
 
-  publishToGroup({ type: "trip:updated", groupId, tripId, actorId: user.id });
+  publishToGroup({ type: justLocked ? "trip:locked" : "trip:updated", groupId, tripId, actorId: user.id });
+
+  if (justLocked) {
+    await notifyGroupMembers(groupId, user.id, {
+      type: NotificationType.trip_updated,
+      title: "Trip locked in",
+      message: `${personName(user) ?? FORMER_MEMBER} locked in '${trip.name}'`,
+      relatedTripId: tripId,
+    });
+  }
 
   logger.info("Trip updated", { tripId, groupId });
   return trip;
@@ -117,9 +156,12 @@ export async function deleteTripService(
     throw new ForbiddenError("Only the trip creator can delete this trip");
   }
 
-  // Read first: the expenses are deleted with the trip.
-  const images = await listTripImages(tripId);
-  await deleteTripRow(tripId);
+  // Read first, as the expenses are deleted with the trip, and under the lock, so a cover saved meanwhile counts.
+  const images = await withTripLock(tripId, user.id, async (tx) => {
+    const images = await listTripImages(tripId, tx);
+    await deleteTripRow(tripId, tx);
+    return images;
+  });
   await deleteUnusedImages(images);
   publishToGroup({ type: "trip:deleted", groupId, tripId, actorId: user.id });
 

@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { useCurrentUser } from "@/src/hooks/useCurrentUser";
 import { useGroups } from "@/src/hooks/useGroups";
 import { useCurrentUserDB } from "@/src/hooks/useProfile";
+import { useNow } from "@/src/hooks/useNow";
 import { auth } from "@/src/lib/firebase";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { TripRow } from "../../shared/Cards/TripRow";
@@ -32,7 +33,7 @@ export default function ProfileComponent() {
   const { data: record } = profileQuery;
   const { data: groupsData, isLoading: loadingGroups } = useGroups();
   const [signingOut, setSigningOut] = useState(false);
-  const today = useMemo(() => new Date(), []);
+  const today = useNow();
   const trips = useMemo(() => allTrips(groupsData?.groups ?? []), [groupsData]);
   const recent = useMemo(
     () => [...pastTrips(trips, today), ...upcomingTrips(trips, today)].slice(0, RECENT_TRIPS),

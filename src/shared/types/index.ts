@@ -19,12 +19,43 @@ export interface Group {
   >; // email -> metadata with joined date and imageUrl
 }
 
+/** What the group decided about a trip. Whether it is on now or over comes from its dates. */
+export type StoredStatus = "planning" | "finalized" | "cancelled";
+
+export type TripAnswerValue = "going" | "maybe" | "no";
+
+/** Whether someone is coming. Never carries an email, as guests see it too. */
+export interface TripAnswer {
+  /** Left out once their account is deleted. */
+  userId?: string;
+  name: string;
+  imageUrl?: string;
+  answer: TripAnswerValue;
+}
+
+/** Something to do that members vote on, until it is put on a day. */
+export interface TripIdea {
+  id: string;
+  title: string;
+  /** Who added it. A name, never an email, as guests see it too. */
+  by: string;
+  /** Left out once their account is deleted. */
+  createdById?: string;
+  votes: number;
+  /** You voted for it. */
+  voted: boolean;
+  /** The activity it became. */
+  activity?: { id: string; date: string };
+  createdAt: string;
+}
+
 export interface Trip {
   id: string;
   groupId: string;
   name: string;
-  startDate: string;
-  endDate: string;
+  /** Both dates or neither. */
+  startDate?: string;
+  endDate?: string;
   // Present on trip/group-detail responses; list responses (groups list) send activityCount instead.
   activities?: Activity[];
   // Present on list responses in place of the full activities array; undefined on detail responses
@@ -32,7 +63,9 @@ export interface Trip {
   activityCount?: number;
   createdAt: string;
   location?: string; // Added optional location field
-  status?: "planning" | "finalized" | "ongoing" | "cancelled"; // Trip status
+  status?: StoredStatus;
+  coverImage?: string;
+  answers?: TripAnswer[];
   createdBy?: string; // Creator name or email
   createdById?: string; // Creator user ID
 }
@@ -166,22 +199,5 @@ export interface AdminUserSummary {
   stats: {
     trips: number;
     groups: number;
-  };
-}
-
-export interface Budget {
-  id: string;
-  tripId: string;
-  activityId?: string;
-  category?: string;
-  amount: number;
-  description?: string;
-  isBooked: boolean;
-  createdAt: string;
-  updatedAt: string;
-  activity?: {
-    id: string;
-    title: string;
-    date: string;
   };
 }
