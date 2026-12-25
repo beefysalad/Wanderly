@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asCaller } from "@/src/lib/auth/testCaller";
-import { UnauthorizedError, ValidationError } from "@/src/lib/errors";
+import { ConflictError, UnauthorizedError, ValidationError } from "@/src/lib/errors";
 
 const rows = { findProfile: vi.fn(), findUserImage: vi.fn(), updateProfile: vi.fn() };
 vi.mock("./repository", () => rows);
@@ -75,12 +75,20 @@ describe("updatePasswordService", () => {
     await expect(updatePasswordService(caller, "s1", change)).rejects.toThrow(ValidationError);
   });
 
-  it("saves the new one hashed, keeping only this session", async () => {
+  it("doesn't undo a reset that finished in between", async () => {
     passwords.findPasswordHash.mockResolvedValue(await hashPassword("right-password"));
+    passwords.changePassword.mockResolvedValue(false);
+    await expect(updatePasswordService(caller, "s1", change)).rejects.toThrow(ConflictError);
+  });
+
+  it("saves the new one hashed, keeping only this session", async () => {
+    const checkedHash = await hashPassword("right-password");
+    passwords.findPasswordHash.mockResolvedValue(checkedHash);
+    passwords.changePassword.mockResolvedValue(true);
     await updatePasswordService(caller, "s1", change);
 
     const [saved] = passwords.changePassword.mock.calls[0];
-    expect(saved).toMatchObject({ userId: "u1", keepSessionId: "s1" });
+    expect(saved).toMatchObject({ userId: "u1", keepSessionId: "s1", checkedHash });
     expect(await isRightPassword({ hash: saved.passwordHash, password: "new-password" })).toBe(true);
   });
 });

@@ -6,6 +6,7 @@ import { AppError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
 import { limit } from "@/src/lib/rate-limit";
 import { createResetLink, findUserByEmail } from "../repository";
+import { isReservedEmail } from "../reservedEmails";
 import { hashResetToken, newResetToken } from "../resetToken";
 
 const LINK_MS = 60 * 60 * 1000;
@@ -29,7 +30,7 @@ export function forgotPasswordService(typed: string) {
     }
 
     const user = await findUserByEmail(email);
-    if (!user || user.firebaseDisabled) return;
+    if (!user || user.firebaseDisabled || isReservedEmail(user.email)) return;
     const token = newResetToken();
     await createResetLink(user.id, hashResetToken(token), new Date(Date.now() + LINK_MS));
     // After the #, so it stays out of server logs.

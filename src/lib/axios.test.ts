@@ -19,6 +19,7 @@ vi.mock("./guest-session", () => ({
 }));
 
 await import("./axios");
+const { setShownUserId } = await import("./auth/shownUser");
 
 const [requestFulfilled] = mockApi.interceptors.request.use.mock.calls[0];
 const [responseFulfilled, responseRejected] = mockApi.interceptors.response.use.mock.calls[0];
@@ -28,6 +29,13 @@ beforeEach(() => {
 });
 
 describe("request interceptor", () => {
+  it("says whose page this is", async () => {
+    setShownUserId("u1");
+    expect((await requestFulfilled({ headers: {} })).headers["x-signed-in-as"]).toBe("u1");
+    setShownUserId(null);
+    expect((await requestFulfilled({ headers: {} })).headers).toEqual({});
+  });
+
   it("attaches the cached guest token when there is a guest session", async () => {
     mockGetGuestSession.mockReturnValue({ guestToken: "guest-1" });
 

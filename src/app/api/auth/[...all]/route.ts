@@ -41,6 +41,10 @@ export async function POST(req: NextRequest, { params }: Context) {
   const path = (await params).all.join("/");
   if (!Object.hasOwn(POST_PATHS, path)) return notFound();
   if (!isFromThisSite(req)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // Better Auth reads forms too, which the limit per account below doesn't.
+  if (!req.headers.get("content-type")?.startsWith("application/json")) {
+    return NextResponse.json({ error: "Send JSON" }, { status: 415 });
+  }
 
   const limiter = POST_PATHS[path];
   if (!limiter) return run(req);

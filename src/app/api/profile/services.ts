@@ -1,7 +1,7 @@
 import { isAdminEmail, isAdminUid } from "@/src/lib/auth/admin";
 import type { Caller } from "@/src/lib/auth/caller";
 import { hashPassword, isRightPassword } from "@/src/lib/auth/passwords";
-import { UnauthorizedError, ValidationError } from "@/src/lib/errors";
+import { ConflictError, UnauthorizedError, ValidationError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
 import { changePassword, findPasswordHash } from "../auth/repository";
 import { deleteUnusedImages } from "../upload/image/unused";
@@ -38,6 +38,9 @@ export async function updatePasswordService(
   if (!(await isRightPassword({ hash, password: currentPassword }))) {
     throw new UnauthorizedError("Incorrect current password");
   }
-  await changePassword({ userId: id, passwordHash: await hashPassword(newPassword), keepSessionId: sessionId });
+  const passwordHash = await hashPassword(newPassword);
+  if (!(await changePassword({ userId: id, checkedHash: hash, passwordHash, keepSessionId: sessionId }))) {
+    throw new ConflictError("Your password was changed somewhere else. Please log in again.");
+  }
   logger.info("Password updated successfully", { userId: id });
 }

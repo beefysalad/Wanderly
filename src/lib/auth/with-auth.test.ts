@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SIGNED_IN_AS } from "@/src/shared/signedInAs";
 import { AppError } from "../errors";
 
 const mockGetSession = vi.fn();
@@ -72,6 +73,19 @@ describe("withAuth", () => {
   it("accepts a change sent by our own pages", async () => {
     signedIn();
     expect((await withAuth(ok())(request({ cookie, origin: SITE }, "POST"))).status).toBe(200);
+  });
+
+  it("refuses a page that is showing someone else, so their changes don't mix", async () => {
+    signedIn();
+    const handler = ok();
+    expect((await withAuth(handler)(request({ cookie, [SIGNED_IN_AS]: "u2" }))).status).toBe(409);
+    expect(handler).not.toHaveBeenCalled();
+    expect((await withAuth(handler)(request({ cookie, [SIGNED_IN_AS]: "u1" }))).status).toBe(200);
+  });
+
+  it("refuses a tab from before the move off Firebase, whoever the cookie is for", async () => {
+    signedIn();
+    expect((await withAuth(ok())(request({ cookie, authorization: "Bearer old" }))).status).toBe(401);
   });
 
   it("answers 500, not 401, when the session can't be read, so nobody looks signed out", async () => {

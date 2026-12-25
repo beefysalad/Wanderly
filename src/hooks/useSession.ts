@@ -12,7 +12,9 @@ export interface SessionUser {
 }
 
 async function readSession(): Promise<SessionUser | null> {
-  const { data } = await axios.get<{ user: SessionUser | null }>("/api/auth/session");
+  const { data } = await axios.get<{ user: SessionUser | null }>("/api/auth/session", {
+    timeout: 15_000,
+  });
   return data.user;
 }
 
@@ -34,8 +36,11 @@ export function useSignIn() {
       await axios.post("/api/auth/sign-in/email", credentials);
       await forgetOldSession();
     },
-    // Awaited, so the page behind the login knows who this is.
-    onSuccess: () => queryClient.refetchQueries({ queryKey: queryKeys.session }),
+    // Awaited, so the page behind the login knows who this is. Going there without knowing would lead straight back.
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: queryKeys.session }, { throwOnError: true });
+      if (!queryClient.getQueryData(queryKeys.session)) throw new Error("Logged in, but the session wasn't kept");
+    },
   });
 }
 

@@ -1,4 +1,6 @@
 import axios from "axios";
+import { SIGNED_IN_AS } from "@/src/shared/signedInAs";
+import { getShownUserId } from "./auth/shownUser";
 import { getGuestSession, refreshGuestToken } from "./guest-session";
 
 // Create axios instance
@@ -10,6 +12,8 @@ const api = axios.create({
 // sends its token too. The stored group code is never sent here; it is only exchanged for a token
 // (see refreshGuestToken).
 api.interceptors.request.use(async (config) => {
+  const userId = getShownUserId();
+  if (userId) config.headers[SIGNED_IN_AS] = userId;
   const guestSession = getGuestSession();
   if (guestSession) {
     const guestToken = guestSession.guestToken ?? (await refreshGuestToken());

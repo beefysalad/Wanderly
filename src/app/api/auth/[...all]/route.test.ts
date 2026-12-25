@@ -11,11 +11,11 @@ vi.mock("@/src/lib/rate-limit", () => ({
 
 const { GET, POST } = await import("./route");
 
-const call = (method: "GET" | "POST", path: string, origin = "https://wanderly.test") =>
+const call = (method: "GET" | "POST", path: string, origin = "https://wanderly.test", type = "application/json") =>
   (method === "GET" ? GET : POST)(
     new NextRequest(`https://wanderly.test/api/auth/${path}`, {
       method,
-      headers: { host: "wanderly.test", origin },
+      headers: { host: "wanderly.test", origin, "content-type": type },
       body: method === "POST" ? JSON.stringify({ email: "ana@x.com", password: "p" }) : undefined,
     }),
     { params: Promise.resolve({ all: path.split("/") }) },
@@ -55,4 +55,10 @@ it("slows down guessing one account, counting by a hash and not the address", as
   mockLimit.mockResolvedValue({ allowed: false });
   expect((await call("POST", "sign-in/email")).status).toBe(429);
   expect(mockLimit.mock.calls[0][1]).not.toContain("ana");
+});
+
+it("refuses forms, which would get around the limit per account", async () => {
+  const response = await call("POST", "sign-in/email", undefined, "application/x-www-form-urlencoded");
+  expect(response.status).toBe(415);
+  expect(mockHandler).not.toHaveBeenCalled();
 });

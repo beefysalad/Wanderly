@@ -28,8 +28,14 @@ const bodies = {
   password: { currentPassword: "password1", newPassword: "password2" },
 };
 const cases = Object.keys(routes) as (keyof typeof routes)[];
-const call = (name: keyof typeof routes) =>
-  routes[name](new NextRequest("https://x.test/api", { method: "POST", body: JSON.stringify(bodies[name]) }));
+const call = (name: keyof typeof routes, origin = "https://x.test") =>
+  routes[name](
+    new NextRequest("https://x.test/api", {
+      method: "POST",
+      headers: { host: "x.test", origin },
+      body: JSON.stringify(bodies[name]),
+    }),
+  );
 
 beforeEach(() => vi.resetAllMocks());
 
@@ -42,4 +48,10 @@ it.each(cases)("%s changes nothing while paused", async (name) => {
 it.each(cases)("%s works when not paused", async (name) => {
   expect((await call(name)).ok).toBe(true);
   expect(services[name]).toHaveBeenCalledOnce();
+});
+
+// The password route gets this from withAuth, which is replaced here.
+it.each(["register", "forgot", "reset"] as const)("%s refuses requests other sites start", async (name) => {
+  expect((await call(name, "https://evil.test")).status).toBe(403);
+  expect(services[name]).not.toHaveBeenCalled();
 });

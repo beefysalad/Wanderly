@@ -1,7 +1,8 @@
 import type { NextResponse } from "next/server";
-import { ForbiddenError } from "@/src/lib/errors";
+import { ConflictError } from "@/src/lib/errors";
+import { SIGNED_IN_AS } from "@/src/shared/signedInAs";
 import type { Caller } from "./caller";
-import { isFromThisSite } from "./sameOrigin";
+import { assertFromThisSite } from "./sameOrigin";
 import { getAuth } from "./server";
 
 export interface SignedIn {
@@ -17,12 +18,18 @@ export interface SignedIn {
  */
 export async function readSession(req: Request): Promise<SignedIn | null> {
   if (!req.headers.get("cookie")?.includes("session_token")) return null;
-  if (!isFromThisSite(req)) throw new ForbiddenError("This request didn't come from Wanderly");
+  // A tab from before the move off Firebase, which may show someone else than the cookie is for.
+  if (req.headers.has("authorization")) return null;
+  assertFromThisSite(req);
 
   const { response, headers } = await getAuth().api.getSession({ headers: req.headers, returnHeaders: true });
   if (!response || response.user.firebaseDisabled) return null;
 
   const { id, name, email, emailVerified, image } = response.user;
+  const expected = req.headers.get(SIGNED_IN_AS);
+  if (expected && expected !== id) {
+    throw new ConflictError("Someone else is logged in to this browser now. Reload the page.");
+  }
   return {
     user: { id, name, email, emailVerified, image: image ?? null },
     sessionId: response.session.id,

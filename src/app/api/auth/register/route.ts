@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { assertFromThisSite } from "@/src/lib/auth/sameOrigin";
 import { handleApiError } from "@/src/lib/handle-api-error";
 import { withRateLimit } from "@/src/lib/rate-limit";
 import { assertHuman } from "@/src/lib/turnstile";
@@ -13,6 +14,7 @@ import { registerService } from "./services";
  */
 async function handler(req: NextRequest) {
   try {
+    assertFromThisSite(req);
     const { turnstileToken, ...account } = registerSchema.parse(await req.json());
     await assertHuman(req, turnstileToken, "signup");
     await assertAccountChangesOpen();

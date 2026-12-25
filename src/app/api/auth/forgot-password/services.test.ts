@@ -1,3 +1,4 @@
+import { DEMO_OWNER_EMAIL } from "../../groups/demoTrip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rows = { findUserByEmail: vi.fn(), createResetLink: vi.fn() };
@@ -24,7 +25,7 @@ beforeEach(() => {
   vi.stubEnv("BETTER_AUTH_URL", "");
   mockConfigured.mockReturnValue(true);
   mockLimit.mockResolvedValue({ allowed: true });
-  rows.findUserByEmail.mockResolvedValue({ id: "u1", firebaseDisabled: false });
+  rows.findUserByEmail.mockResolvedValue({ id: "u1", email: "maya@x.com", firebaseDisabled: false });
 });
 
 describe("forgotPasswordService", () => {
@@ -41,7 +42,11 @@ describe("forgotPasswordService", () => {
     expect(expiresAt.getTime() - Date.now()).toBeGreaterThan(59 * 60_000);
   });
 
-  it.each([null, { id: "u1", firebaseDisabled: true }])("quietly sends nothing for %o", async (user) => {
+  it.each([
+    null,
+    { id: "u1", email: "nobody@x.com", firebaseDisabled: true },
+    { id: "demo", email: DEMO_OWNER_EMAIL, firebaseDisabled: false },
+  ])("quietly sends nothing for %o", async (user) => {
     rows.findUserByEmail.mockResolvedValue(user);
     forgotPasswordService("nobody@x.com");
     await expect(work).resolves.toBeUndefined();
