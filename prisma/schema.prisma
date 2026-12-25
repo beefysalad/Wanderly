@@ -7,21 +7,26 @@ datasource db {
 }
 
 model User {
-  id                     String   @id @default(cuid())
+  id                     String    @id @default(cuid())
   name                   String
-  email                  String   @unique
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
+  email                  String    @unique
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
   imageUrl               String?
-  firebaseId             String   @unique
-  firebaseDisabled       Boolean  @default(false)
-  lastSeenWhatsNew       String?  @default("")
+  firebaseId             String    @unique
+  firebaseDisabled       Boolean   @default(false)
+  lastSeenWhatsNew       String?   @default("")
   bio                    String?
   travelStyle            String?
-  hasCompletedOnboarding Boolean  @default(false)
+  hasCompletedOnboarding Boolean   @default(false)
   referralSource         String?
+  emailVerified          Boolean   @default(false)
+  /// The last email or Google sign-in. Staying signed in doesn't change it.
+  lastLoginAt            DateTime?
 
   // Relationships
+  sessions           Session[]
+  accounts           Account[]
   createdGroups      Group[]          @relation("GroupCreator")
   createdTrips       Trip[]           @relation("TripCreator")
   createdExpenses    Expense[]        @relation("ExpenseCreator")
@@ -35,6 +40,58 @@ model User {
   tripAnswers        TripAnswer[]
   tripIdeas          TripIdea[]
   tripIdeaVotes      TripIdeaVote[]
+}
+
+/// Someone signed in on one device (Better Auth).
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One way a user can sign in: a password (`credential`) or Google (Better Auth).
+model Account {
+  id                    String    @id @default(cuid())
+  userId                String
+  providerId            String
+  /// The user's own id for a password, Google's id for Google.
+  accountId             String
+  /// Hashed. Ones brought over from Firebase start with "firebase:" (see lib/auth/firebasePassword.ts).
+  password              String?
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+/// Short-lived codes, such as password reset links and Google sign-ins under way (Better Auth).
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
 }
 
 model Group {

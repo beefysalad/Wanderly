@@ -6,6 +6,7 @@ import { AnimatedNumber } from "@/src/app/components/shared/Kit/AnimatedNumber";
 import { cssVars } from "@/src/app/components/shared/Kit/cssVars";
 import { Title } from "@/src/app/components/shared/Kit/Title";
 import LoadingState from "@/src/app/components/shared/LoadingState";
+import { AccountPauseSwitch } from "./components/AccountPauseSwitch";
 import { AnnouncementForm } from "./components/AnnouncementForm";
 import { MaintenanceSwitch } from "./components/MaintenanceSwitch";
 import { UsageField } from "./components/UsageField";
@@ -41,6 +42,7 @@ export default function AdminPage() {
             <UsageField label='Database' bytes={usage?.database.sizeBytes} index={1} />
           </div>
           <MaintenanceSwitch configs={configs} savingKey={savingKey} onUpdate={handleUpdateConfig} />
+          <AccountPauseSwitch configs={configs} savingKey={savingKey} onUpdate={handleUpdateConfig} />
           <div className='sec two'>
             <div>
               <div className='sh'>

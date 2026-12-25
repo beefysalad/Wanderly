@@ -26,6 +26,9 @@ vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), wa
 const mockWelcome = vi.fn();
 vi.mock("@/src/lib/email/welcome", () => ({ sendWelcomeEmail: (...a: unknown[]) => mockWelcome(...a) }));
 
+const mockPause = vi.fn();
+vi.mock("../admin/config/accountPause", () => ({ assertAccountChangesOpen: () => mockPause() }));
+
 const { syncUserToDatabaseService } = await import("./syncService");
 
 const token = { uid: "f1" } as DecodedIdToken;
@@ -83,6 +86,16 @@ describe("syncUserToDatabaseService", () => {
       disabled: false,
     });
     expect(result).toEqual({ id: "u2" });
+  });
+
+  it("makes no new user while account changes are paused, but lets existing ones in", async () => {
+    mockPause.mockRejectedValue(new Error("paused"));
+    mockFind.mockResolvedValue(null);
+    await expect(syncUserToDatabaseService(token)).rejects.toThrow("paused");
+    expect(mockCreate).not.toHaveBeenCalled();
+
+    mockFind.mockResolvedValue({ id: "u1" });
+    await expect(syncUserToDatabaseService(token)).resolves.toEqual({ id: "u1" });
   });
 
   it("refuses an unverified account that has no row, since sign-up would have made one", async () => {
