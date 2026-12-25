@@ -18,6 +18,12 @@ vi.mock("./repository", () => ({
   deleteActivityRow: (...a: unknown[]) => mockDeleteActivityRow(...a),
 }));
 
+const mockLockedTrip = vi.fn();
+vi.mock("../../lockTrip", () => ({
+  withTripLock: async (_tripId: string, _userId: string, work: (tx: unknown, trip: unknown) => unknown) =>
+    work("tx", mockLockedTrip()),
+}));
+
 const mockNotifyMembers = vi.fn();
 vi.mock("../../../notifications/notifyMembers", () => ({
   notifyGroupMembers: (...a: unknown[]) => mockNotifyMembers(...a),
@@ -59,6 +65,7 @@ const existingActivity = (over: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mockVerifyTripAccess.mockResolvedValue({ trip, user });
+  mockLockedTrip.mockReturnValue(trip);
   mockNotifyMembers.mockResolvedValue(undefined);
 });
 
@@ -75,6 +82,7 @@ describe("createActivityService", () => {
 
     expect(mockCreateActivityRow).toHaveBeenCalledWith(
       expect.objectContaining({ tripId: "trip-1", title: "Museum", startTime: null, notes: null }),
+      "tx",
     );
     expect(mockNotifyMembers).toHaveBeenCalledTimes(1);
     expect(mockNotifyMembers).toHaveBeenCalledWith(
@@ -92,6 +100,15 @@ describe("createActivityService", () => {
       itemId: "act-1",
       actorId: "user-1",
     });
+  });
+
+  it("needs the trip to have dates, as they are when it is saved", async () => {
+    mockLockedTrip.mockReturnValue({ ...trip, startDate: null, endDate: null });
+
+    await expect(
+      createActivityService(token, "trip-1", { title: "x", date: new Date("2026-10-01") }),
+    ).rejects.toThrow(new ValidationError("Set the trip's dates first"));
+    expect(mockCreateActivityRow).not.toHaveBeenCalled();
   });
 
   it("accepts the trip's first and last days", async () => {
@@ -193,7 +210,8 @@ describe("updateActivityService", () => {
       date: new Date("2026-10-09"),
     });
 
-    expect(mockUpdateActivityRow).toHaveBeenCalledTimes(1);
+    // The day it was sent with is left out: someone may have moved it since this one was read.
+    expect(mockUpdateActivityRow).toHaveBeenCalledExactlyOnceWith("a", { title: "Renamed" });
   });
 
   it("rejects an end time before the stored start time", async () => {

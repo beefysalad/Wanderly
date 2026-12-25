@@ -2,11 +2,11 @@
 
 import { EllipsisVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
 import { useCurrentUser } from "@/src/hooks/useCurrentUser";
 import { useGroup } from "@/src/hooks/useGroups";
 import { useMarkNotificationRead, useNotifications } from "@/src/hooks/useNotifications";
 import { useGroupUpdates } from "@/src/hooks/useGroupUpdates";
+import { useNow } from "@/src/hooks/useNow";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { StateCard } from "../../shared/AppShell/StateCard";
 import { AlertRow } from "../../shared/Cards/AlertRow";
@@ -26,7 +26,7 @@ const GroupComponent = ({ param }: { param: string }) => {
   const group = groupData?.group || null;
   const actions = useGroupActions(group);
   const { user } = useCurrentUser();
-  const today = useMemo(() => new Date(), []);
+  const today = useNow();
 
   useGroupUpdates(param);
 

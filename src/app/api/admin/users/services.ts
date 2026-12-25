@@ -1,5 +1,6 @@
 import { NotFoundError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
+import { publishToGroup } from "../../realtime/publish";
 import { deleteUnusedImages } from "../../upload/image/unused";
 import { listGroupImages } from "../../groups/repository";
 import { deleteFirebaseUser, getFirebaseUserInfo } from "./firebase";
@@ -51,7 +52,7 @@ export async function listUsersService() {
 
 /**
  * Deletes a user, then their Firebase account, without touching what other members share
- * with them: trips, expenses, splits, payments and payment logs stay and show the user's name.
+ * with them: trips, expenses, splits, payments, payment logs and ideas stay and show the user's name.
  * Each group they own goes to its longest-standing other member; groups nobody else is in are deleted.
  * Firebase goes last: a Firebase failure leaves the user gone from the app, so it is
  * reported as a warning instead of an error.
@@ -84,6 +85,9 @@ export async function deleteUserService(userId: string) {
     groupIdsToDelete,
   });
   await deleteUnusedImages(images);
+  for (const { groupId } of user.groupMemberships) {
+    if (!groupIdsToDelete.includes(groupId)) publishToGroup({ type: "group:updated", groupId });
+  }
   logger.info("Admin: Deleted user from DB", {
     userId,
     groupsHandedOver: groupTransfers.length,

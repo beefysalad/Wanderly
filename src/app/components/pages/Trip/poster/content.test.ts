@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Activity, Trip } from "@/src/shared/types";
+import type { Dated } from "../../../shared/tripDates";
 import { posterContent } from "./content";
 
 const today = new Date(2027, 0, 20);
@@ -9,7 +10,7 @@ const activity = (fields: Partial<Activity>) =>
   ({ id: "a", title: "Island hopping", date: on(2, 11), done: false, ...fields }) as Activity;
 
 const trip = (activities: Activity[], fields: Partial<Trip> = {}) =>
-  ({ name: "Siargao", location: "General Luna", startDate: on(2, 11), endDate: on(2, 12), activities, ...fields }) as Trip;
+  ({ name: "Siargao", location: "General Luna", startDate: on(2, 11), endDate: on(2, 12), activities, ...fields }) as Dated;
 
 const firstPlan = (fields: Partial<Activity>) =>
   posterContent(trip([activity(fields)]), "Barkada", today).days[0].plans[0];

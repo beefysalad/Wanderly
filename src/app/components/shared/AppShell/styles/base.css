@@ -253,21 +253,12 @@ html:has(.app) {
     color: var(--navy)
 }
 
-:where(.app) button.pill {
-    min-height: 44px;
-    padding: 0 10px 0 17px
-}
-
-:where(.app) .pill .ic {
-    width: 16px
-}
-
-:where(.app) .s-finalized {
+:where(.app) .s-locked {
     background: var(--amber);
     color: var(--ink)
 }
 
-:where(.app) .s-ongoing {
+:where(.app) .s-live {
     background: #34d399;
     color: #022c1d
 }

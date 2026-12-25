@@ -6,14 +6,16 @@ import { Hero } from "../../shared/Kit/Hero";
 import { setTapped, useIsTapped } from "../../shared/Kit/morph";
 import { RisingWords } from "../../shared/Kit/Title";
 import { AvatarStack } from "../../shared/UserAvatar";
-import { groupPeople } from "../../shared/groupPeople";
-import { daysToGo, shortRange, tripWhen, type TripWithGroup } from "../../shared/tripDates";
+import { daysToGo, shortRange, tripWhen, type Dated, type TripWithGroup } from "../../shared/tripDates";
+import { tripPeople } from "../../shared/tripPeople";
+import { tripPicture } from "../../shared/tripScheme";
 
 /** The trip that is on now or next, filling the top of the home page. */
-export function NextTripHero({ trip, firstName, today }: { trip: TripWithGroup; firstName: string; today: Date }) {
+export function NextTripHero({ trip, firstName, today }: { trip: Dated<TripWithGroup>; firstName: string; today: Date }) {
   const target = `trip-${trip.id}`;
   const key = `home-hero:${target}`;
   const tapped = useIsTapped(key);
+  const { colorScheme, coverImage } = tripPicture(trip, trip.group);
   const days = daysToGo(trip, today);
 
   return (
@@ -24,8 +26,8 @@ export function NextTripHero({ trip, firstName, today }: { trip: TripWithGroup; 
       onClick={() => setTapped(key)}
     >
       <Hero
-        scheme={trip.group.colorScheme}
-        cover={trip.group.coverImage}
+        scheme={colorScheme}
+        cover={coverImage}
         morphId={tapped ? target : undefined}
         className='tall'
       >
@@ -48,7 +50,7 @@ export function NextTripHero({ trip, firstName, today }: { trip: TripWithGroup; 
           </span>
           <span className='hmeta'>
             {shortRange(trip)}
-            <AvatarStack people={groupPeople(trip.group)} />
+            <AvatarStack people={tripPeople(trip, trip.group, today)} />
           </span>
         </div>
       </Hero>

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Guard against z.coerce.date() turning null/"" into a valid (1970) date.
-const dateInputSchema = z
+export const activityDateSchema = z
   .union([z.string().min(1), z.number()], { error: "Invalid date" })
   .pipe(z.coerce.date({ error: "Invalid date" }));
 
@@ -46,7 +46,7 @@ const detailFields = {
 export const createActivitySchema = z
   .object({
     title: z.string().trim().min(1, "Title is required"),
-    date: dateInputSchema,
+    date: activityDateSchema,
     ...detailFields,
   })
   .refine((data) => timesInOrder(data.startTime, data.endTime), timeOrderIssue);
@@ -56,7 +56,7 @@ export type CreateActivityBody = z.infer<typeof createActivitySchema>;
 export const updateActivitySchema = z
   .object({
     title: z.string().trim().min(1, "Title cannot be empty").optional(),
-    date: dateInputSchema.optional(),
+    date: activityDateSchema.optional(),
     done: z.boolean().optional(),
     ...detailFields,
   })

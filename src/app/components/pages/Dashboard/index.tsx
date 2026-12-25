@@ -4,13 +4,14 @@ import { useMemo } from "react";
 import { useCurrentUser } from "@/src/hooks/useCurrentUser";
 import { useGroups } from "@/src/hooks/useGroups";
 import { useCurrentUserDB } from "@/src/hooks/useProfile";
+import { useNow } from "@/src/hooks/useNow";
 import { AppShell } from "../../shared/AppShell/AppShell";
 import { newestFirst } from "../../shared/AppShell/groupOrder";
 import LoadingState from "../../shared/LoadingState";
 import WhatsNewModal from "../../shared/Modal/WhatsNewModal";
 import { StateMessage } from "../../shared/StateMessage";
 import { blockingQuery } from "../../shared/StateMessage/loadError";
-import { allTrips, upcomingTrips } from "../../shared/tripDates";
+import { allTrips, undatedTrips, upcomingTrips } from "../../shared/tripDates";
 import { ComingUp } from "./ComingUp";
 import { GroupRail } from "./GroupRail";
 import { NextTripFields } from "./NextTripFields";
@@ -28,8 +29,7 @@ const DashboardComponent = () => {
   const { data: dbUser } = useCurrentUserDB();
   const whatsNew = useDashboardEffects(user);
 
-  // "Today" is fixed for the visit so the calendar and countdowns agree with each other.
-  const today = useMemo(() => new Date(), []);
+  const today = useNow();
   const groups = useMemo(() => newestFirst(groupsData?.groups ?? []), [groupsData]);
   const trips = useMemo(() => allTrips(groups), [groups]);
   const upcoming = useMemo(() => upcomingTrips(trips, today), [trips, today]);
@@ -56,7 +56,13 @@ const DashboardComponent = () => {
           {trips.length > 0 ? (
             <section className='sec two'>
               <TripCalendar trips={trips} today={today} />
-              <ComingUp upcoming={upcoming} groupCount={groups.length} tripCount={trips.length} today={today} />
+              <ComingUp
+                upcoming={upcoming}
+                undated={undatedTrips(trips)}
+                groupCount={groups.length}
+                tripCount={trips.length}
+                today={today}
+              />
             </section>
           ) : null}
         </>

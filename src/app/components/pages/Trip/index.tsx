@@ -2,7 +2,6 @@
 
 import { EllipsisVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import type { Trip } from "@/src/shared/types";
 import { useGroup } from "@/src/hooks/useGroups";
 import { useCurrentUserDB } from "@/src/hooks/useProfile";
@@ -16,9 +15,8 @@ import { TripPanel } from "./components/TripPanel";
 import { TripSheets } from "./components/TripSheets";
 import { TripTabs } from "./components/TripTabs";
 import { useItineraryImage } from "./poster/useItineraryImage";
-import { TRIP_TABS } from "./tripTabs";
 import { useTripActions } from "./useTripActions";
-import { useTripTab } from "./useTripTab";
+import { useTripView } from "./useTripView";
 
 const TripComponent = ({ groupId, tripId }: { tripId: string; groupId: string }) => {
   const router = useRouter();
@@ -26,9 +24,9 @@ const TripComponent = ({ groupId, tripId }: { tripId: string; groupId: string })
   const { data: groupData, isLoading } = groupQuery;
   const group = groupData?.group || null;
   const trip = group?.trips?.find((t: Trip) => t.id === tripId) || null;
-  const currentUserId = useCurrentUserDB().data?.id;
-  const [dayIndex, setDayIndex] = useState(0);
-  const { activeTab, direction, changeTab } = useTripTab();
+  const { data: dbUser } = useCurrentUserDB();
+  const currentUserId = dbUser?.id;
+  const view = useTripView(trip);
   const actions = useTripActions(groupId, tripId, trip);
   const image = useItineraryImage(trip, group);
 
@@ -68,8 +66,12 @@ const TripComponent = ({ groupId, tripId }: { tripId: string; groupId: string })
   return (
     <AppShell
       back={back}
-      hero={<TripHero trip={trip} group={group} isMine={!!currentUserId && trip.createdById === currentUserId} onChangeStatus={() => actions.openSheet("status")} />}
-      below={<TripTabs tabs={TRIP_TABS} activeTab={activeTab} onChange={changeTab} />}
+      hero={
+        view.showsHero ? (
+          <TripHero trip={trip} group={group} view={view} isMine={!!currentUserId && trip.createdById === currentUserId} />
+        ) : undefined
+      }
+      below={<TripTabs tabs={view.tabs} activeTab={view.activeTab} onChange={view.changeTab} />}
       right={
         <button id='trip-menu' type='button' className='rnd' aria-haspopup='dialog' aria-label='Trip actions' onClick={() => actions.openSheet("menu")}>
           <EllipsisVertical className='ic' />
@@ -79,19 +81,19 @@ const TripComponent = ({ groupId, tripId }: { tripId: string; groupId: string })
       <TripPanel
         group={group}
         trip={trip}
-        activeTab={activeTab}
-        direction={direction}
-        dayIndex={dayIndex}
-        // Tapping a day in the calendar opens it in the Day tab.
-        onPickDay={(day) => {
-          setDayIndex(day);
-          changeTab("daily");
+        view={view}
+        me={{
+          id: currentUserId,
+          name: dbUser?.name || dbUser?.email.split("@")[0] || "You",
+          imageUrl: dbUser?.imageUrl ?? undefined,
         }}
-        onUpdateActivity={actions.changeActivity}
-        onToggleDone={actions.toggleDone}
+        actions={actions}
       />
       <TripSheets
         trip={trip}
+        group={group}
+        stage={view.stage}
+        currentUserId={currentUserId}
         editHref={`/group/${groupId}/trip/${tripId}/edit`}
         canDelete={canDelete}
         actions={actions}

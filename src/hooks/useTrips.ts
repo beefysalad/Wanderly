@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { patchTripInCache } from "@/src/app/components/pages/Trip/tripCache";
 import api from "@/src/lib/axios";
-import type { Trip, Group } from "@/src/shared/types";
+import type { Trip, Group, StoredStatus } from "@/src/shared/types";
 import { queryKeys } from "./queryKeys";
 
 interface TripResponse {
@@ -9,19 +10,19 @@ interface TripResponse {
 
 interface CreateTripRequest {
   tripName: string;
-  startDate: string;
-  endDate: string;
+  /** Both dates, or `null` for both while they are undecided. */
+  startDate: string | null;
+  endDate: string | null;
   location?: string;
-  status: "planning" | "finalized" | "ongoing" | "cancelled";
 }
 
-/** Only the fields being changed; `location: null` clears it. */
+/** Only the fields being changed; `null` clears a place or both dates. */
 export interface UpdateTripRequest {
   name?: string;
-  startDate?: string;
-  endDate?: string;
+  startDate?: string | null;
+  endDate?: string | null;
   location?: string | null;
-  status?: CreateTripRequest["status"];
+  status?: StoredStatus;
 }
 
 /**
@@ -58,31 +59,55 @@ export function useCreateTrip(groupId: string) {
   });
 }
 
+/** Shows a saved trip straight away, then refetches the lists (dashboard, calendar), which carry trips too. */
+function useTripSaved(groupId: string, tripId: string) {
+  const queryClient = useQueryClient();
+  return (data: TripResponse) => {
+    patchTripInCache(queryClient, groupId, tripId, () => data.trip);
+    queryClient.invalidateQueries({ queryKey: queryKeys.groups.all });
+  };
+}
+
 /**
- * Mutation hook to edit a trip (name, dates, location, status)
+ * Mutation hook to edit a trip (name, dates, location, stage)
  */
 export function useUpdateTrip(groupId: string, tripId: string) {
-  const queryClient = useQueryClient();
-
   return useMutation<TripResponse, Error, UpdateTripRequest>({
     mutationFn: async (data) => {
       const response = await api.patch<TripResponse>(`/groups/${groupId}/trips/${tripId}`, data);
       return response.data;
     },
-    onSuccess: (data) => {
-      // Swap in the saved trip so the trip page shows it straight away, then refetch the group
-      // detail and the groups list (dashboard, calendar), which both carry trip dates.
-      queryClient.setQueryData<{ group: Group }>(queryKeys.groups.detail(groupId), (old) => {
-        if (!old) return old;
-        return {
-          group: {
-            ...old.group,
-            trips: old.group.trips?.map((trip) => (trip.id === tripId ? data.trip : trip)),
-          },
-        };
+    onSuccess: useTripSaved(groupId, tripId),
+  });
+}
+
+/**
+ * Mutation hook to set a trip's cover photo (any member)
+ */
+export function useSetTripCover(groupId: string, tripId: string) {
+  return useMutation<TripResponse, Error, File>({
+    mutationFn: async (file) => {
+      const formData = new FormData();
+      formData.append("file", file);
+      const response = await api.put<TripResponse>(`/trips/${tripId}/cover`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
       });
-      queryClient.invalidateQueries({ queryKey: queryKeys.groups.all });
+      return response.data;
     },
+    onSuccess: useTripSaved(groupId, tripId),
+  });
+}
+
+/**
+ * Mutation hook to remove a trip's cover photo (any member)
+ */
+export function useRemoveTripCover(groupId: string, tripId: string) {
+  return useMutation<TripResponse, Error, void>({
+    mutationFn: async () => {
+      const response = await api.delete<TripResponse>(`/trips/${tripId}/cover`);
+      return response.data;
+    },
+    onSuccess: useTripSaved(groupId, tripId),
   });
 }
 

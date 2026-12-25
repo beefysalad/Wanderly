@@ -2,10 +2,10 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { prefersStill } from "../../../shared/Site/engine/scrollEngine";
-import type { TRIP_TABS, TabType } from "../tripTabs";
+import type { TabType, TripTab } from "../tripTabs";
 
 interface TripTabsProps {
-  tabs: typeof TRIP_TABS;
+  tabs: TripTab[];
   activeTab: TabType;
   onChange: (tab: TabType) => void;
 }
@@ -15,6 +15,9 @@ export function TripTabs({ tabs, activeTab, onChange }: TripTabsProps) {
   const bar = useRef<HTMLDivElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const pill = useRef<HTMLElement>(null);
+
+  // The first tab is named after the stage, which can change while the page is open.
+  const labels = tabs.map(({ label }) => label).join();
 
   useLayoutEffect(() => {
     const list = row.current;
@@ -33,12 +36,13 @@ export function TripTabs({ tabs, activeTab, onChange }: TripTabsProps) {
     const resized = new ResizeObserver(place);
     resized.observe(list);
     return () => resized.disconnect();
-  }, [activeTab]);
+  }, [activeTab, labels]);
 
   const choose = (tab: TabType) => {
     onChange(tab);
     // Deep in a long tab, the next one should start at its top.
-    const hero = bar.current?.previousElementSibling as HTMLElement | null;
+    const above = bar.current?.previousElementSibling as HTMLElement | null;
+    const hero = above?.classList.contains("hero") ? above : null;
     const start = hero ? hero.offsetTop + hero.offsetHeight - 66 : 0;
     if (window.scrollY > start) window.scrollTo({ top: start, behavior: "instant" });
   };

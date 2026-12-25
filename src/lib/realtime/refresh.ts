@@ -9,18 +9,28 @@ export function staleKeys(event: RealtimeEvent): QueryKey[] {
     case "notifications:changed":
       return [queryKeys.notifications.all];
     // `groups.all` covers the list and every group's own page.
+    // Someone leaving takes their votes with them.
     case "group:updated":
+      return [queryKeys.groups.all, queryKeys.ideas.all];
     case "group:deleted":
     case "group:left":
     case "trip:created":
     case "trip:updated":
+    case "trip:locked":
     case "trip:deleted":
+    case "answer:changed":
       return [queryKeys.groups.all];
-    // Expenses can be linked to an activity and show its title.
+    case "idea:changed":
+      return [queryKeys.ideas.trip(event.tripId)];
+    // Expenses can be linked to an activity and show its title, and an idea can have become it.
     case "activity:created":
     case "activity:updated":
     case "activity:deleted":
-      return [queryKeys.groups.detail(event.groupId), queryKeys.expenses.trip(event.tripId)];
+      return [
+        queryKeys.groups.detail(event.groupId),
+        queryKeys.expenses.trip(event.tripId),
+        queryKeys.ideas.trip(event.tripId),
+      ];
     case "expense:created":
     case "expense:updated":
     case "expense:deleted":
@@ -36,6 +46,7 @@ export function staleKeys(event: RealtimeEvent): QueryKey[] {
 export const LIVE_KEYS: QueryKey[] = [
   queryKeys.groups.all,
   queryKeys.expenses.all,
+  queryKeys.ideas.all,
   queryKeys.paymentLogs.all,
   queryKeys.notifications.all,
 ];
@@ -62,6 +73,7 @@ export async function refresh(queryClient: QueryClient, keys: QueryKey[]) {
 export function forgetTrip(queryClient: QueryClient, tripId: string) {
   const keys: QueryKey[] = [
     queryKeys.expenses.trip(tripId),
+    queryKeys.ideas.trip(tripId),
     queryKeys.paymentLogs.trip(tripId),
   ];
   for (const queryKey of keys) {

@@ -4,8 +4,8 @@
  *
  * Keys are hierarchical and TanStack matches invalidations by prefix: `groups.all` covers every
  * group key, and `groups.detail(id)` also covers `groups.guest(id)`, so a live update for a group
- * refreshes a guest's view of it too. `expenses.all` and `paymentLogs.all`
- * cover every trip.
+ * refreshes a guest's view of it too. `expenses.all`, `ideas.all` and
+ * `paymentLogs.all` cover every trip.
  */
 export const queryKeys = {
   groups: {
@@ -16,6 +16,12 @@ export const queryKeys = {
   expenses: {
     all: ["expenses"] as const,
     trip: (tripId: string | null) => ["expenses", tripId] as const,
+  },
+  ideas: {
+    all: ["ideas"] as const,
+    trip: (tripId: string | null) => ["ideas", tripId] as const,
+    /** Kept apart, as "you voted" depends on who asks. */
+    list: (tripId: string | null, viewer: "member" | "guest") => ["ideas", tripId, viewer] as const,
   },
   paymentLogs: {
     all: ["paymentLogs"] as const,

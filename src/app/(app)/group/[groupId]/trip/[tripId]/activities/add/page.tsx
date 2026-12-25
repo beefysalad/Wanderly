@@ -7,7 +7,9 @@ import { AppShell } from "@/src/app/components/shared/AppShell/AppShell";
 import { StateCard } from "@/src/app/components/shared/AppShell/StateCard";
 import LoadingState from "@/src/app/components/shared/LoadingState";
 import ActivityForm from "@/src/app/components/pages/ActivityForm";
+import { DatesFirst } from "@/src/app/components/pages/ActivityForm/DatesFirst";
 import { getActivityFormLoadState } from "@/src/app/components/pages/ActivityForm/activityFormLoadState";
+import { hasDates } from "@/src/app/components/shared/tripDates";
 import type { Trip } from "@/src/shared/types";
 
 interface AddActivityPageProps {
@@ -47,6 +49,10 @@ const AddActivityPage = ({ params }: AddActivityPageProps) => {
 
   if (loadState.status === "not-found") {
     return <StateCard back={back} title={loadState.what} actionLabel='Go back' onAction={() => router.back()} />;
+  }
+
+  if (!hasDates(loadState.trip)) {
+    return <DatesFirst tripHref={`/group/${groupId}/trip/${tripId}`} back={back} />;
   }
 
   return (

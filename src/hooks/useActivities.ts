@@ -77,6 +77,8 @@ export function useUpdateActivity(tripId: string, groupId: string) {
     onSuccess: () => {
       // Invalidate group query to refetch with updated activity
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.detail(groupId) });
+      // An idea on the plan shows its day, and opens again once its activity is gone
+      queryClient.invalidateQueries({ queryKey: queryKeys.ideas.trip(tripId) });
       // The other members get their toast from the live update
     },
   });
@@ -95,6 +97,8 @@ export function useDeleteActivity(tripId: string, groupId: string) {
     onSuccess: () => {
       // Invalidate group query to refetch without deleted activity
       queryClient.invalidateQueries({ queryKey: queryKeys.groups.detail(groupId) });
+      // An idea on the plan shows its day, and opens again once its activity is gone
+      queryClient.invalidateQueries({ queryKey: queryKeys.ideas.trip(tripId) });
       // The other members get their toast from the live update
     },
   });

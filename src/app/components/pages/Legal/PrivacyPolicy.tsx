@@ -23,8 +23,8 @@ export function PrivacyPolicy() {
           about Wanderly.
         </li>
         <li>
-          <b>Your trips.</b> Groups, trips, activities, places, notes, expenses, who owes what, and payments marked as
-          settled. Budgets saved before we removed that feature are still stored with their trip.
+          <b>Your trips.</b> Groups, trips, activities, places, notes, whether you&apos;re coming on a trip, ideas and votes,
+          expenses, who owes what, and payments marked as settled. Budgets saved before we removed that feature are still stored with their trip.
         </li>
         <li>
           <b>Payment details you add to an expense.</b> A bank or e-wallet name, account name, account number or QR
@@ -36,8 +36,8 @@ export function PrivacyPolicy() {
           name. Please only add people who are fine with that.
         </li>
         <li>
-          <b>Photos you upload.</b> Your profile photo, payment QR codes and group cover photos. We remove hidden details
-          from them, such as where a photo was taken, before storing them.
+          <b>Photos you upload.</b> Your profile photo, payment QR codes and cover photos of groups and trips. We
+          remove hidden details from them, such as where a photo was taken, before storing them.
         </li>
         <li>
           <b>Reviews.</b> The rating, comment and name you post on the reviews page are public.
@@ -58,10 +58,19 @@ export function PrivacyPolicy() {
 
       <h2>Who can see your trips</h2>
       <ul>
-        <li>Members of a group can see everything in it, including names, the cover photo, expenses and payment details.</li>
+        <li>
+          Members of a group can see everything in it, including names, cover photos, who is coming on a trip, ideas,
+          expenses and payment details. They can&apos;t see who voted for an idea, only how many did.
+        </li>
         <li>
           <b>Anyone with the group code can view the group without an account.</b> They can&apos;t change anything, but
-          they can see its cover photo, trips, expenses and payment details. Share the code only with people you trust.
+          they can see its cover photos, trips, who is coming, ideas, expenses and payment details. Share the code only
+          with people you trust.
+        </li>
+        <li>
+          When a trip is over, a member can share its recap as an image: the group&apos;s name, the trip&apos;s picture,
+          name and dates, how many people went and, unless they switch it off, what was spent. It names no members. It is
+          made on their device, and where it goes is up to them.
         </li>
         <li>Uploaded images can be opened by anyone who has the image&apos;s direct link.</li>
         <li>The developer can access stored data when that&apos;s needed to run Wanderly, fix a problem or help you.</li>
@@ -125,6 +134,11 @@ export function PrivacyPolicy() {
         <li>
           Trips and expenses you shared with others stay, so their records still add up, and your name stays on those
           expenses and payments. A group you own passes to another member, or is deleted if you were the only one in it.
+        </li>
+        <li>
+          When you leave a group or delete your account, your answers and votes on trips that haven&apos;t started are
+          removed. On trips that have, your answers stay with your name and your votes still count. If you deleted your
+          account, those votes are no longer linked to you. Ideas you added stay with your name on every trip.
         </li>
         <li>
           When you replace or remove a photo, or delete what it belongs to, the stored image is deleted too. Copies can

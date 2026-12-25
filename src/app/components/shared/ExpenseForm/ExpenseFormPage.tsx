@@ -52,10 +52,8 @@ export function ExpenseFormPage({ groupId, expenseId }: { groupId: string; expen
   return (
     <FormPage back={back} title={expense ? "Edit expense" : "Add expense"}>
       <ExpenseForm
-        tripId={tripId}
-        groupId={groupId}
+        trip={trip}
         group={group}
-        activities={trip.activities}
         expense={expense}
         onSuccess={() => router.push(listHref)}
       />

@@ -1,10 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
 import { toast } from "sonner";
 import { useGroupAsGuest } from "@/src/hooks/useGroups";
 import { useGroupUpdates } from "@/src/hooks/useGroupUpdates";
+import { useNow } from "@/src/hooks/useNow";
 import { copyToClipboard } from "@/src/lib/utils/clipboard";
 import { GuestShell } from "../../shared/AppShell/GuestShell";
 import LoadingState from "../../shared/LoadingState";
@@ -17,7 +17,7 @@ const GuestGroupComponent = ({ groupId }: { groupId: string }) => {
   const router = useRouter();
   const groupQuery = useGroupAsGuest(groupId);
   const { data: group, isLoading } = groupQuery;
-  const today = useMemo(() => new Date(), []);
+  const today = useNow();
 
   useGroupUpdates(groupId);
 

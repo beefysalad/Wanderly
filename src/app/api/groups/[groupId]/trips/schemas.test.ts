@@ -35,9 +35,18 @@ describe("createTripSchema", () => {
     expect(createTripSchema.safeParse({ ...validCreate, status: "bogus" }).success).toBe(false);
   });
 
-  it("rejects a null date rather than coercing it to 1970-01-01", () => {
+  it("accepts a trip without dates, and never turns null into 1970-01-01", () => {
+    const { tripName } = validCreate;
+    const missing = createTripSchema.parse({ tripName });
+    const empty = createTripSchema.parse({ tripName, startDate: null, endDate: null });
+
+    expect(missing.startDate ?? null).toBeNull();
+    expect(empty).toMatchObject({ startDate: null, endDate: null });
+  });
+
+  it("rejects one date without the other", () => {
     expect(createTripSchema.safeParse({ ...validCreate, startDate: null }).success).toBe(false);
-    expect(createTripSchema.safeParse({ ...validCreate, endDate: null }).success).toBe(false);
+    expect(createTripSchema.safeParse({ ...validCreate, endDate: undefined }).success).toBe(false);
   });
 
   it("rejects an unparseable date", () => {
@@ -67,10 +76,12 @@ describe("createTripSchema", () => {
 
 describe("updateTripSchema", () => {
   it("accepts the status-only payload the Trip page sends", () => {
-    const result = updateTripSchema.safeParse({ status: "ongoing" });
+    expect(updateTripSchema.parse({ status: "cancelled" }).status).toBe("cancelled");
+  });
 
-    expect(result.success).toBe(true);
-    if (result.success) expect(result.data.status).toBe("ongoing");
+  it("stores the old ongoing status, which an open tab may still send, as locked in", () => {
+    expect(updateTripSchema.parse({ status: "ongoing" }).status).toBe("finalized");
+    expect(createTripSchema.parse({ ...validCreate, status: "ongoing" }).status).toBe("finalized");
   });
 
   it("rejects an invalid status", () => {
@@ -81,8 +92,10 @@ describe("updateTripSchema", () => {
     expect(updateTripSchema.safeParse({ name: "  " }).success).toBe(false);
   });
 
-  it("rejects a null date rather than coercing it to 1970-01-01", () => {
+  it("clears both dates with null, but never only one", () => {
+    expect(updateTripSchema.parse({ startDate: null, endDate: null })).toEqual({ startDate: null, endDate: null });
     expect(updateTripSchema.safeParse({ startDate: null }).success).toBe(false);
+    expect(updateTripSchema.safeParse({ startDate: null, endDate: "2026-06-01" }).success).toBe(false);
   });
 
   it("allows null location so a client can clear it", () => {

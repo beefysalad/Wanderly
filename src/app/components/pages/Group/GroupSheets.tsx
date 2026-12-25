@@ -2,14 +2,15 @@ import { ImageIcon, LogOut, Pencil, Trash2 } from "lucide-react";
 import type { Group } from "@/src/shared/types";
 import { BottomSheet } from "../../shared/Kit/BottomSheet";
 import { ConfirmSheet } from "../../shared/Kit/ConfirmSheet";
+import { CoverSheet } from "../../shared/Kit/CoverSheet";
 import { SheetItem } from "../../shared/Kit/SheetItem";
 import EditGroupModal from "../../shared/Modal/EditGroupModal";
-import { CoverSheet } from "./CoverSheet";
 import type { GroupActions } from "./useGroupActions";
 
 /** The group's actions: a cover photo for every member, edit and delete for the owner, leave for everyone else. At most one sheet is open. */
 export function GroupSheets({ group, isOwner, actions }: { group: Group; isOwner: boolean; actions: GroupActions }) {
-  const { modal, openModal, closeModal, removeCover, leave, remove, isRemovingCover, isLeaving, isDeleting } = actions;
+  const { modal, openModal, closeModal, saveCover, removeCover, leave, remove } = actions;
+  const { isSavingCover, isRemovingCover, isLeaving, isDeleting } = actions;
 
   return (
     <>
@@ -34,9 +35,13 @@ export function GroupSheets({ group, isOwner, actions }: { group: Group; isOwner
         )}
       </BottomSheet>
       <CoverSheet
-        group={group}
+        name={group.name}
+        scheme={group.colorScheme}
+        cover={group.coverImage}
         open={modal === "cover"}
+        saving={isSavingCover}
         onClose={closeModal}
+        onSave={saveCover}
         onRemove={() => openModal("remove-cover")}
       />
       <ConfirmSheet

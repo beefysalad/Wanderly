@@ -82,6 +82,13 @@ describe("toasts", () => {
     ]);
   });
 
+  it("says who locked a trip in", async () => {
+    await handle({ type: "trip:locked", ...ids });
+
+    expect(show).toHaveBeenCalledWith({ tone: "success", message: "Ana locked in a trip", description: "Trip t1" });
+    expect(staleKeys({ type: "trip:locked", ...ids })).toEqual([queryKeys.groups.all]);
+  });
+
   it("stays quiet for your own change, and a group that isn't open, but still refetches", async () => {
     const page = openPage(queryKeys.expenses.trip("t1"), () => expenses("Dinner"));
     await settle();
@@ -163,6 +170,19 @@ describe("forgetTrips", () => {
 describe("staleKeys", () => {
   it("covers expenses when an activity they link to is deleted", () => {
     expect(staleKeys({ type: "activity:deleted", ...ids, itemId: "a1" })).toContainEqual(queryKeys.expenses.trip("t1"));
+  });
+
+  it("covers the lists as well as the group when someone answers, without a toast", async () => {
+    const event = { type: "answer:changed", ...ids } as const;
+    expect(staleKeys(event)).toEqual([queryKeys.groups.all]);
+    await handle(event);
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  it("covers a trip's ideas when they, an activity or the members change", () => {
+    expect(staleKeys({ type: "idea:changed", ...ids, itemId: "i1" })).toEqual([queryKeys.ideas.trip("t1")]);
+    expect(staleKeys({ type: "activity:deleted", ...ids, itemId: "a1" })).toContainEqual(queryKeys.ideas.trip("t1"));
+    expect(staleKeys({ type: "group:updated", groupId: "g1" })).toContainEqual(queryKeys.ideas.all);
   });
 
   it("covers payment logs for every expense change", () => {

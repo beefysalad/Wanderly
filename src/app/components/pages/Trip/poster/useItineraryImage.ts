@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { downloadBlob } from "@/src/lib/export/download";
 import { logger } from "@/src/lib/logger";
 import type { Group, Trip } from "@/src/shared/types";
+import { hasDates } from "../../../shared/tripDates";
+import { canShareFiles, saveFiles, shareFiles } from "../image/share";
 
 export interface PosterImage {
   file: File;
   url: string;
 }
-
-const saveAll = (files: File[]) => files.forEach((file) => downloadBlob(file, file.name));
 
 /**
  * Saves the itinerary as an image. Laptops download it straight away. Phones show it first, because they only
@@ -25,7 +24,7 @@ export function useItineraryImage(trip: Trip | null, group: Group | null) {
   useEffect(() => () => images.forEach(({ url }) => URL.revokeObjectURL(url)), [images]);
 
   const files = images.map(({ file }) => file);
-  const canShare = files.length > 0 && !!navigator.canShare?.({ files });
+  const canShare = canShareFiles(files);
 
   const close = () => {
     request.current++;
@@ -34,7 +33,7 @@ export function useItineraryImage(trip: Trip | null, group: Group | null) {
   };
 
   const make = async () => {
-    if (!trip || !group || busy) return;
+    if (!trip || !hasDates(trip) || !group || busy) return;
     const current = ++request.current;
     const preview = window.matchMedia("(pointer: coarse)").matches;
     setBusy(true);
@@ -46,7 +45,7 @@ export function useItineraryImage(trip: Trip | null, group: Group | null) {
       const made = await makePoster(trip, group);
       if (current !== request.current) return;
       if (preview) setImages(made.map((file) => ({ file, url: URL.createObjectURL(file) })));
-      else saveAll(made);
+      else saveFiles(made);
     } catch (error) {
       logger.error("Failed to make the itinerary image", error);
       if (current !== request.current) return;
@@ -57,20 +56,7 @@ export function useItineraryImage(trip: Trip | null, group: Group | null) {
     }
   };
 
-  const send = async () => {
-    if (!canShare) {
-      saveAll(files);
-      return;
-    }
-    try {
-      await navigator.share({ files });
-    } catch (error) {
-      // Closing the share menu lands here too, and needs no message.
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      logger.warn("Failed to share the itinerary image", { error });
-      saveAll(files);
-    }
-  };
+  const send = () => shareFiles(files);
 
   return { open, busy, images, canShare, make, send, close };
 }
