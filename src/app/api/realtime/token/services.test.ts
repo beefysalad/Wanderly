@@ -1,16 +1,14 @@
 import { createHmac } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { asCaller } from "@/src/lib/auth/testCaller";
 import type { OptionalAuthContext } from "@/src/lib/auth/with-auth";
-
-const mockResolveUserId = vi.fn();
-vi.mock("../../trips/access", () => ({ resolveUserId: (...a: unknown[]) => mockResolveUserId(...a) }));
 
 const { createRealtimeGrantService } = await import("./services");
 
 const NOW = 1_800_000_000_000;
 const HOUR = 60 * 60 * 1000;
 const guestId = "7f6c1a52-0a3f-4a6e-9a51-0d5a2f1b7c11";
-const member = { uid: "fb-1", isGuest: false, decodedToken: { uid: "fb-1" } } as OptionalAuthContext;
+const member = { uid: "u1", isGuest: false, sessionId: "s1", user: asCaller() } satisfies OptionalAuthContext;
 const guest = (secondsLeft: number) =>
   ({ uid: "guest", isGuest: true, guestGroupId: "g1", guestExpiresAt: NOW / 1000 + secondsLeft }) as OptionalAuthContext;
 
@@ -18,7 +16,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers({ now: NOW });
   vi.stubEnv("ABLY_API_KEY", "app.key:secret");
-  mockResolveUserId.mockResolvedValue("u1");
 });
 
 describe("createRealtimeGrantService", () => {
@@ -36,7 +33,6 @@ describe("createRealtimeGrantService", () => {
     expect({ channel, userId }).toEqual({ channel: "guests:g1", userId: null });
     expect(JSON.parse(tokenRequest.capability)).toEqual({ "guests:g1": ["subscribe"] });
     expect(tokenRequest).toMatchObject({ clientId: `guest:${guestId}`, ttl: HOUR });
-    expect(mockResolveUserId).not.toHaveBeenCalled();
   });
 
   it("ends a guest's pass by the time their guest token does, even if it is traded in at the last moment", async () => {

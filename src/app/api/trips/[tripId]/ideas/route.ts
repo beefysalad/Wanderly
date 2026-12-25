@@ -12,9 +12,9 @@ async function getHandler(_req: NextRequest, context: OptionalAuthContext, { par
   try {
     const { tripId } = await params;
     const { ideas, viewerId } =
-      context.isGuest && context.guestGroupId
+      context.isGuest
         ? await listIdeasForGuestService(context.guestGroupId, tripId)
-        : await listIdeasService(context.decodedToken, tripId);
+        : await listIdeasService(context.user, tripId);
     return NextResponse.json({ ideas: transformIdeas(ideas, viewerId) });
   } catch (error) {
     return handleApiError(error);
@@ -26,7 +26,7 @@ async function postHandler(req: NextRequest, context: OptionalAuthContext, { par
     if (context.isGuest) throw new ForbiddenError("Guests can't add ideas");
     const { tripId } = await params;
     const body = createIdeaSchema.parse(await req.json());
-    const { id } = await addIdeaService(context.decodedToken, tripId, body);
+    const { id } = await addIdeaService(context.user, tripId, body);
     return NextResponse.json({ id }, { status: 201 });
   } catch (error) {
     return handleApiError(error);

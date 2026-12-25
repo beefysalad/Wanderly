@@ -1,8 +1,7 @@
 import { logger } from "@/src/lib/logger";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/src/lib/errors";
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
 import { NotificationType } from "@prisma/client";
-import { syncUserToDatabaseService } from "../sync/syncService";
 import { isUniqueConstraintError } from "@/src/lib/prisma-errors";
 import { notifyGroupMembers } from "../notifications/notifyMembers";
 import { publishGroupDeleted, publishToGroup, publishToUsers } from "../realtime/publish";
@@ -27,10 +26,6 @@ import {
 } from "./repository";
 import type { CreateGroupBody, UpdateGroupBody } from "./schemas";
 
-async function getOrCreateUser(token: DecodedIdToken) {
-  return syncUserToDatabaseService(token);
-}
-
 const MAX_CODE_ATTEMPTS = 5;
 
 /** Inserts the group, picking a new code whenever another group already has the one drawn. */
@@ -44,8 +39,7 @@ async function createGroupWithFreeCode(data: Omit<CreateGroupRow, "code">) {
   }
 }
 
-export async function createGroupService(token: DecodedIdToken, input: CreateGroupBody) {
-  const user = await getOrCreateUser(token);
+export async function createGroupService(user: Caller, input: CreateGroupBody) {
 
   const group = await createGroupWithFreeCode({
     name: input.name,
@@ -60,12 +54,11 @@ export async function createGroupService(token: DecodedIdToken, input: CreateGro
   return group;
 }
 
-export async function joinGroupService(token: DecodedIdToken, groupCode: string) {
+export async function joinGroupService(user: Caller, groupCode: string) {
   if (groupCode.toUpperCase() === DEMO_GROUP_CODE) {
     throw new ForbiddenError("This demo trip is read-only and can't be joined.");
   }
 
-  const user = await getOrCreateUser(token);
 
   const group = await findGroupCodeLookup(groupCode);
   if (!group) {
@@ -93,14 +86,12 @@ export async function joinGroupService(token: DecodedIdToken, groupCode: string)
   return updatedGroup!;
 }
 
-export async function listGroupsService(token: DecodedIdToken) {
-  const user = await getOrCreateUser(token);
+export async function listGroupsService(user: Caller) {
   const memberships = await listGroupMembershipsForUser(user.id);
   return memberships.map((m) => m.group);
 }
 
-export async function getGroupByIdService(token: DecodedIdToken, groupId: string) {
-  const user = await getOrCreateUser(token);
+export async function getGroupByIdService(user: Caller, groupId: string) {
 
   const membership = await findGroupMembership(groupId, user.id);
   if (!membership) {
@@ -115,8 +106,7 @@ export async function getGroupByIdService(token: DecodedIdToken, groupId: string
   return group;
 }
 
-export async function leaveGroupService(token: DecodedIdToken, groupId: string) {
-  const user = await getOrCreateUser(token);
+export async function leaveGroupService(user: Caller, groupId: string) {
 
   const membership = await findGroupMembership(groupId, user.id);
   if (!membership) {
@@ -144,8 +134,7 @@ export async function leaveGroupService(token: DecodedIdToken, groupId: string) 
   logger.info("User left group", { userId: user.id, groupId });
 }
 
-export async function deleteGroupService(token: DecodedIdToken, groupId: string) {
-  const user = await getOrCreateUser(token);
+export async function deleteGroupService(user: Caller, groupId: string) {
 
   const ownership = await findGroupOwnership(groupId);
   if (!ownership) {
@@ -166,11 +155,10 @@ export async function deleteGroupService(token: DecodedIdToken, groupId: string)
 }
 
 export async function updateGroupService(
-  token: DecodedIdToken,
+  user: Caller,
   groupId: string,
   updates: UpdateGroupBody,
 ) {
-  const user = await getOrCreateUser(token);
 
   const group = await findGroupWithMembership(groupId, user.id);
   if (!group) {

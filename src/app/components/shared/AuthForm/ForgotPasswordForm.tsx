@@ -9,7 +9,6 @@ import { useForgotPassword } from "@/src/hooks/useForgotPassword";
 import { logger } from "@/src/lib/logger";
 import { cn } from "@/src/lib/utils";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
-import { errorCode } from "@/src/lib/utils/errorCode";
 import { stagger } from "../Site/stagger";
 import { forgotPasswordSchema, type TForgotPasswordSchema } from "./authSchema";
 
@@ -46,11 +45,8 @@ export default function ForgotPasswordForm({ startEmail, loginHref, active }: Fo
       await forgotPassword.mutateAsync(email);
     } catch (err) {
       logger.error("Password reset failed", err);
-      // Firebase's own email says when there is no account. That must look the same as a sent one.
-      if (errorCode(err) !== "auth/user-not-found") {
-        setError(apiErrorMessage(err, "We couldn't send the email. Please try again."));
-        return;
-      }
+      setError(apiErrorMessage(err, "We couldn't send the email. Please try again."));
+      return;
     }
     setSentTo(email);
     setWaiting(true);

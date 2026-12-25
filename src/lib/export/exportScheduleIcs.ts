@@ -1,5 +1,4 @@
 import type { Activity, Trip } from "@/src/shared/types";
-import { getToken } from "@/src/lib/auth/get-token";
 import { logger } from "@/src/lib/logger";
 import { downloadBlob, safeFileName } from "./download";
 
@@ -221,10 +220,7 @@ const isMobileSafari = () =>
 
 /** The calendar file as served by the API, with the headers mobile Safari needs. */
 async function fetchScheduleIcs(tripId: string): Promise<Blob> {
-  const token = await getToken();
-  const response = await fetch(`/api/trips/${tripId}/export/ics`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
+  const response = await fetch(`/api/trips/${tripId}/export/ics`);
   if (!response.ok) throw new Error("Failed to export calendar file");
   return response.blob();
 }

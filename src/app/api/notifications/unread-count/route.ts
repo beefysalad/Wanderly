@@ -5,7 +5,7 @@ import { getUnreadCountService } from "../services";
 
 async function getHandler(_req: NextRequest, auth: AuthContext) {
   try {
-    return NextResponse.json(await getUnreadCountService(auth.decodedToken));
+    return NextResponse.json(await getUnreadCountService(auth.user));
   } catch (error) {
     return handleApiError(error);
   }

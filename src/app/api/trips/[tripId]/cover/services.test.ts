@@ -1,4 +1,4 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import { asCaller } from "@/src/lib/auth/testCaller";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForbiddenError, NotFoundError } from "@/src/lib/errors";
 
@@ -13,7 +13,6 @@ vi.mock("../../../groups/[groupId]/trips/repository", () => ({ updateTripRow: (.
 vi.mock("../../lockTrip", () => ({
   withTripLock: async (_tripId: string, _userId: string, work: (tx: unknown) => unknown) => work("tx"),
 }));
-vi.mock("../../../sync/syncService", () => ({ syncUserToDatabaseService: async () => ({ id: "u1" }) }));
 const mockPublish = vi.fn();
 vi.mock("../../../realtime/publish", () => ({ publishToGroup: (...a: unknown[]) => mockPublish(...a) }));
 const mockStore = vi.fn();
@@ -24,7 +23,7 @@ vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), wa
 
 const { removeTripCoverService, setTripCoverService } = await import("./services");
 
-const token = { uid: "f1" } as DecodedIdToken;
+const caller = asCaller();
 const file = new File([new Uint8Array(3)], "beach.jpg", { type: "image/jpeg" });
 const trip = { groupId: "g1", group: { code: "ABC123", members: [{ role: "member" }] } };
 const updated = { id: "t1", coverImage: "https://img.test/new" };
@@ -39,7 +38,7 @@ beforeEach(() => {
 
 describe("setTripCoverService", () => {
   it("lets any member set the cover, then drops the old one and tells the group", async () => {
-    await expect(setTripCoverService(token, "t1", file)).resolves.toBe(updated);
+    await expect(setTripCoverService(caller, "t1", file)).resolves.toBe(updated);
 
     expect(mockFindTrip).toHaveBeenCalledWith("t1", "u1");
     expect(mockStore).toHaveBeenCalledWith(file, "cover");
@@ -52,7 +51,7 @@ describe("setTripCoverService", () => {
   it("cleans up the new photo when it can't be saved", async () => {
     mockUpdateTrip.mockRejectedValue(new Error("db down"));
 
-    await expect(setTripCoverService(token, "t1", file)).rejects.toThrow("db down");
+    await expect(setTripCoverService(caller, "t1", file)).rejects.toThrow("db down");
     expect(mockDeleteUnused).toHaveBeenCalledExactlyOnceWith(["https://img.test/new"]);
     expect(mockPublish).not.toHaveBeenCalled();
   });
@@ -60,7 +59,7 @@ describe("setTripCoverService", () => {
 
 describe("removeTripCoverService", () => {
   it("lets any member bring the landscape back", async () => {
-    await removeTripCoverService(token, "t1");
+    await removeTripCoverService(caller, "t1");
 
     expect(mockUpdateTrip).toHaveBeenCalledWith("t1", { coverImage: null }, "tx");
     expect(mockDeleteUnused).toHaveBeenCalledExactlyOnceWith(["https://img.test/old"]);
@@ -69,8 +68,8 @@ describe("removeTripCoverService", () => {
 });
 
 describe.each([
-  ["setting", () => setTripCoverService(token, "t1", file)],
-  ["removing", () => removeTripCoverService(token, "t1")],
+  ["setting", () => setTripCoverService(caller, "t1", file)],
+  ["removing", () => removeTripCoverService(caller, "t1")],
 ])("%s a trip's cover", (_, act) => {
   it.each([
     ["a missing trip", null, NotFoundError],

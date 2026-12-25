@@ -195,7 +195,6 @@ export interface AdminUserSummary {
   imageUrl: string | null;
   createdAt: string;
   lastLoginAt: string | null;
-  authCreationTime: string | null;
   stats: {
     trips: number;
     groups: number;

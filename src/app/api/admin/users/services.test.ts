@@ -1,10 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFoundError } from "@/src/lib/errors";
 
-const mockGetInfo = vi.fn();
 const mockDeleteFirebase = vi.fn();
 vi.mock("./firebase", () => ({
-  getFirebaseUserInfo: (...a: unknown[]) => mockGetInfo(...a),
   deleteFirebaseUser: (...a: unknown[]) => mockDeleteFirebase(...a),
 }));
 
@@ -34,12 +32,6 @@ vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), wa
 
 const { deleteUserService, listUsersService } = await import("./services");
 
-const dbUser = (id: string, firebaseId: string) => ({
-  id,
-  firebaseId,
-  _count: { createdTrips: 2, createdGroups: 1 },
-});
-
 beforeEach(() => {
   vi.resetAllMocks();
   mockDeleteUser.mockResolvedValue(undefined);
@@ -49,38 +41,17 @@ beforeEach(() => {
 });
 
 describe("listUsersService", () => {
-  it("merges Firebase sign-in info and creation stats into each user", async () => {
-    mockList.mockResolvedValue([dbUser("u1", "f1"), dbUser("u2", "")]);
-    mockGetInfo.mockResolvedValue({
-      f1: { lastSignInTime: "L", creationTime: "C", emailVerified: true, disabled: false },
-    });
+  it("lists users with their last login and what they made", async () => {
+    mockList.mockResolvedValue([{ id: "u1", lastLoginAt: "L", _count: { createdTrips: 2, createdGroups: 1 } }]);
 
     const result = await listUsersService();
 
-    expect(mockGetInfo).toHaveBeenCalledWith(["f1"]);
     expect(result.stats).toEqual({ total: 2, newToday: 1 });
-    expect(result.users[0]).toMatchObject({
-      lastLoginAt: "L",
-      authCreationTime: "C",
-      emailVerified: true,
-      stats: { trips: 2, groups: 1 },
-    });
-    expect(result.users[1]).toMatchObject({ lastLoginAt: null, emailVerified: false, disabled: false });
-  });
-
-  it("still returns users when Firebase lookup fails", async () => {
-    mockList.mockResolvedValue([dbUser("u1", "f1")]);
-    mockGetInfo.mockRejectedValue(new Error("firebase down"));
-
-    const result = await listUsersService();
-
-    expect(result.users).toHaveLength(1);
-    expect(result.users[0].lastLoginAt).toBeNull();
+    expect(result.users[0]).toMatchObject({ lastLoginAt: "L", stats: { trips: 2, groups: 1 } });
   });
 
   it("counts new users from local midnight", async () => {
     mockList.mockResolvedValue([]);
-    mockGetInfo.mockResolvedValue({});
 
     await listUsersService();
 

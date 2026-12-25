@@ -11,7 +11,7 @@ type Params = RouteContext<{ groupId: string }>;
 async function getHandler(_req: NextRequest, auth: AuthContext, { params }: Params) {
   try {
     const { groupId } = await params;
-    const group = await getGroupByIdService(auth.decodedToken, groupId);
+    const group = await getGroupByIdService(auth.user, groupId);
     return NextResponse.json({ group: transformGroup(group) });
   } catch (error) {
     return handleApiError(error);
@@ -22,7 +22,7 @@ async function patchHandler(req: NextRequest, auth: AuthContext, { params }: Par
   try {
     const { groupId } = await params;
     const body = updateGroupSchema.parse(await req.json());
-    const group = await updateGroupService(auth.decodedToken, groupId, body);
+    const group = await updateGroupService(auth.user, groupId, body);
     logger.info("Group updated via API", { groupId });
     return NextResponse.json({ group: transformGroup(group) });
   } catch (error) {
@@ -33,7 +33,7 @@ async function patchHandler(req: NextRequest, auth: AuthContext, { params }: Par
 async function deleteHandler(_req: NextRequest, auth: AuthContext, { params }: Params) {
   try {
     const { groupId } = await params;
-    await deleteGroupService(auth.decodedToken, groupId);
+    await deleteGroupService(auth.user, groupId);
     logger.info("Group deleted via API", { groupId });
     return NextResponse.json({ message: "Group deleted successfully" }, { status: 200 });
   } catch (error) {

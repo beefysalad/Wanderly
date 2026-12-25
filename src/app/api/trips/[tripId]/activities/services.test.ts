@@ -1,10 +1,11 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
+import { asCaller } from "@/src/lib/auth/testCaller";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NotFoundError, ValidationError } from "@/src/lib/errors";
 
 const mockVerifyTripAccess = vi.fn();
 vi.mock("../../access", () => ({
-  verifyTripAccessWithProfile: (...a: unknown[]) => mockVerifyTripAccess(...a),
+  verifyTripAccess: (...a: unknown[]) => mockVerifyTripAccess(...a),
 }));
 
 const mockFindActivityById = vi.fn();
@@ -40,7 +41,7 @@ const { createActivityService, deleteActivityService, updateActivityService } = 
   "./services"
 );
 
-const token = { uid: "firebase-1" } as DecodedIdToken;
+let caller: Caller;
 const user = { id: "user-1", name: "Alice", email: "alice@example.com" };
 // Stored like the app saves them: the picked day at UTC midnight.
 const trip = {
@@ -64,7 +65,8 @@ const existingActivity = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockVerifyTripAccess.mockResolvedValue({ trip, user });
+  caller = asCaller(user);
+  mockVerifyTripAccess.mockResolvedValue({ trip });
   mockLockedTrip.mockReturnValue(trip);
   mockNotifyMembers.mockResolvedValue(undefined);
 });
@@ -73,7 +75,7 @@ describe("createActivityService", () => {
   it("normalizes empty optional fields to null, notifies other members only, and emits", async () => {
     mockCreateActivityRow.mockResolvedValue({ id: "act-1" });
 
-    await createActivityService(token, "trip-1", {
+    await createActivityService(caller, "trip-1", {
       title: "Museum",
       date: new Date("2026-10-01"),
       startTime: "",
@@ -106,7 +108,7 @@ describe("createActivityService", () => {
     mockLockedTrip.mockReturnValue({ ...trip, startDate: null, endDate: null });
 
     await expect(
-      createActivityService(token, "trip-1", { title: "x", date: new Date("2026-10-01") }),
+      createActivityService(caller, "trip-1", { title: "x", date: new Date("2026-10-01") }),
     ).rejects.toThrow(new ValidationError("Set the trip's dates first"));
     expect(mockCreateActivityRow).not.toHaveBeenCalled();
   });
@@ -114,8 +116,8 @@ describe("createActivityService", () => {
   it("accepts the trip's first and last days", async () => {
     mockCreateActivityRow.mockResolvedValue({ id: "act-1" });
 
-    await createActivityService(token, "trip-1", { title: "x", date: new Date("2026-10-01") });
-    await createActivityService(token, "trip-1", { title: "x", date: new Date("2026-10-05") });
+    await createActivityService(caller, "trip-1", { title: "x", date: new Date("2026-10-01") });
+    await createActivityService(caller, "trip-1", { title: "x", date: new Date("2026-10-05") });
 
     expect(mockCreateActivityRow).toHaveBeenCalledTimes(2);
   });
@@ -123,33 +125,31 @@ describe("createActivityService", () => {
   it("rejects a date before or after the trip without saving", async () => {
     for (const date of ["2026-09-30", "2026-10-06"]) {
       await expect(
-        createActivityService(token, "trip-1", { title: "x", date: new Date(date) }),
+        createActivityService(caller, "trip-1", { title: "x", date: new Date(date) }),
       ).rejects.toThrow(new ValidationError(RANGE_ERROR));
     }
     expect(mockCreateActivityRow).not.toHaveBeenCalled();
   });
 
   it("judges the range by the picked day even for a trip end saved with a time", async () => {
-    mockVerifyTripAccess.mockResolvedValue({
-      trip: { ...trip, endDate: new Date("2026-10-05T15:00:00.000Z") },
-      user,
-    });
+    caller = asCaller(user);
+    mockVerifyTripAccess.mockResolvedValue({ trip: { ...trip, endDate: new Date("2026-10-05T15:00:00.000Z") } });
     mockCreateActivityRow.mockResolvedValue({ id: "act-1" });
 
     await expect(
-      createActivityService(token, "trip-1", { title: "x", date: new Date("2026-10-05T20:00:00.000Z") }),
+      createActivityService(caller, "trip-1", { title: "x", date: new Date("2026-10-05T20:00:00.000Z") }),
     ).resolves.toEqual({ id: "act-1" });
   });
 
   it("saves the location and stores an empty one as null", async () => {
     mockCreateActivityRow.mockResolvedValue({ id: "act-1" });
 
-    await createActivityService(token, "trip-1", {
+    await createActivityService(caller, "trip-1", {
       title: "x",
       date: new Date("2026-10-02"),
       location: "Louvre, Paris",
     });
-    await createActivityService(token, "trip-1", { title: "x", date: new Date("2026-10-02"), location: "" });
+    await createActivityService(caller, "trip-1", { title: "x", date: new Date("2026-10-02"), location: "" });
 
     expect(mockCreateActivityRow.mock.calls[0][0]).toMatchObject({ location: "Louvre, Paris" });
     expect(mockCreateActivityRow.mock.calls[1][0]).toMatchObject({ location: null });
@@ -160,7 +160,7 @@ describe("updateActivityService", () => {
   it("throws NotFoundError when the activity belongs to another trip", async () => {
     mockFindActivityById.mockResolvedValue({ id: "a", tripId: "other", title: "t" });
 
-    await expect(updateActivityService(token, "trip-1", "a", { done: true })).rejects.toThrow(
+    await expect(updateActivityService(caller, "trip-1", "a", { done: true })).rejects.toThrow(
       NotFoundError,
     );
     expect(mockUpdateActivityRow).not.toHaveBeenCalled();
@@ -170,7 +170,7 @@ describe("updateActivityService", () => {
     mockFindActivityById.mockResolvedValue({ id: "a", tripId: "trip-1", title: "Old" });
     mockUpdateActivityRow.mockResolvedValue({ id: "a" });
 
-    await updateActivityService(token, "trip-1", "a", { done: true });
+    await updateActivityService(caller, "trip-1", "a", { done: true });
 
     expect(mockUpdateActivityRow).toHaveBeenCalledWith("a", { done: true });
     expect(mockNotifyMembers).not.toHaveBeenCalled();
@@ -181,7 +181,7 @@ describe("updateActivityService", () => {
     mockFindActivityById.mockResolvedValue({ id: "a", tripId: "trip-1", title: "Old" });
     mockUpdateActivityRow.mockResolvedValue({ id: "a" });
 
-    await updateActivityService(token, "trip-1", "a", { title: "New", pickupTime: "" });
+    await updateActivityService(caller, "trip-1", "a", { title: "New", pickupTime: "" });
 
     expect(mockUpdateActivityRow).toHaveBeenCalledWith("a", { title: "New", pickupTime: null });
     expect(mockNotifyMembers).toHaveBeenCalledWith(
@@ -196,7 +196,7 @@ describe("updateActivityService", () => {
     mockFindActivityById.mockResolvedValue(existingActivity());
 
     await expect(
-      updateActivityService(token, "trip-1", "a", { date: new Date("2026-10-06") }),
+      updateActivityService(caller, "trip-1", "a", { date: new Date("2026-10-06") }),
     ).rejects.toThrow(new ValidationError(RANGE_ERROR));
     expect(mockUpdateActivityRow).not.toHaveBeenCalled();
   });
@@ -205,7 +205,7 @@ describe("updateActivityService", () => {
     mockFindActivityById.mockResolvedValue(existingActivity({ date: new Date("2026-10-09T00:00:00.000Z") }));
     mockUpdateActivityRow.mockResolvedValue({ id: "a" });
 
-    await updateActivityService(token, "trip-1", "a", {
+    await updateActivityService(caller, "trip-1", "a", {
       title: "Renamed",
       date: new Date("2026-10-09"),
     });
@@ -217,7 +217,7 @@ describe("updateActivityService", () => {
   it("rejects an end time before the stored start time", async () => {
     mockFindActivityById.mockResolvedValue(existingActivity({ startTime: "14:00", endTime: "15:00" }));
 
-    await expect(updateActivityService(token, "trip-1", "a", { endTime: "13:00" })).rejects.toThrow(
+    await expect(updateActivityService(caller, "trip-1", "a", { endTime: "13:00" })).rejects.toThrow(
       new ValidationError("End time can't be before the start time"),
     );
     expect(mockUpdateActivityRow).not.toHaveBeenCalled();
@@ -226,7 +226,7 @@ describe("updateActivityService", () => {
   it("rejects a start time after the stored end time", async () => {
     mockFindActivityById.mockResolvedValue(existingActivity({ startTime: "09:00", endTime: "10:00" }));
 
-    await expect(updateActivityService(token, "trip-1", "a", { startTime: "10:30" })).rejects.toThrow(
+    await expect(updateActivityService(caller, "trip-1", "a", { startTime: "10:30" })).rejects.toThrow(
       ValidationError,
     );
   });
@@ -235,7 +235,7 @@ describe("updateActivityService", () => {
     mockFindActivityById.mockResolvedValue(existingActivity({ startTime: "09:00", endTime: "10:00" }));
     mockUpdateActivityRow.mockResolvedValue({ id: "a" });
 
-    await updateActivityService(token, "trip-1", "a", { startTime: "10:30", endTime: "" });
+    await updateActivityService(caller, "trip-1", "a", { startTime: "10:30", endTime: "" });
 
     expect(mockUpdateActivityRow).toHaveBeenCalledWith("a", { startTime: "10:30", endTime: null });
   });
@@ -244,7 +244,7 @@ describe("updateActivityService", () => {
     mockFindActivityById.mockResolvedValue(existingActivity({ startTime: "15:00", endTime: "09:00" }));
     mockUpdateActivityRow.mockResolvedValue({ id: "a" });
 
-    await updateActivityService(token, "trip-1", "a", { done: true, title: "Renamed" });
+    await updateActivityService(caller, "trip-1", "a", { done: true, title: "Renamed" });
 
     expect(mockUpdateActivityRow).toHaveBeenCalledTimes(1);
   });
@@ -253,8 +253,8 @@ describe("updateActivityService", () => {
     mockFindActivityById.mockResolvedValue(existingActivity());
     mockUpdateActivityRow.mockResolvedValue({ id: "a" });
 
-    await updateActivityService(token, "trip-1", "a", { location: "Shibuya" });
-    await updateActivityService(token, "trip-1", "a", { location: "" });
+    await updateActivityService(caller, "trip-1", "a", { location: "Shibuya" });
+    await updateActivityService(caller, "trip-1", "a", { location: "" });
 
     expect(mockUpdateActivityRow.mock.calls[0][1]).toEqual({ location: "Shibuya" });
     expect(mockUpdateActivityRow.mock.calls[1][1]).toEqual({ location: null });
@@ -265,7 +265,7 @@ describe("deleteActivityService", () => {
   it("throws NotFoundError when the activity is missing", async () => {
     mockFindActivityById.mockResolvedValue(null);
 
-    await expect(deleteActivityService(token, "trip-1", "a")).rejects.toThrow(NotFoundError);
+    await expect(deleteActivityService(caller, "trip-1", "a")).rejects.toThrow(NotFoundError);
     expect(mockDeleteActivityRow).not.toHaveBeenCalled();
   });
 
@@ -276,7 +276,7 @@ describe("deleteActivityService", () => {
     mockDeleteActivityRow.mockImplementationOnce(async () => void order.push("delete"));
     mockPublish.mockImplementationOnce(() => void order.push("publish"));
 
-    await deleteActivityService(token, "trip-1", "a");
+    await deleteActivityService(caller, "trip-1", "a");
 
     expect(order).toEqual(["delete", "publish", "notify"]);
     expect(mockNotifyMembers.mock.calls[0][2]).not.toHaveProperty("relatedActivityId");
@@ -293,7 +293,7 @@ describe("deleteActivityService", () => {
     mockFindActivityById.mockResolvedValue({ id: "a", tripId: "trip-1", title: "Museum" });
     mockDeleteActivityRow.mockRejectedValueOnce(new Error("db down"));
 
-    await expect(deleteActivityService(token, "trip-1", "a")).rejects.toThrow("db down");
+    await expect(deleteActivityService(caller, "trip-1", "a")).rejects.toThrow("db down");
     expect(mockPublish).not.toHaveBeenCalled();
     expect(mockNotifyMembers).not.toHaveBeenCalled();
   });

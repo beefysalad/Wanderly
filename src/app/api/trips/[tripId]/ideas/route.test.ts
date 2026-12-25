@@ -15,7 +15,7 @@ const request = { json: async () => ({ title: "Surf" }) } as unknown as NextRequ
 
 beforeEach(() => {
   vi.clearAllMocks();
-  auth.mockReturnValue({ isGuest: true, guestGroupId: "g1", decodedToken: {} });
+  auth.mockReturnValue({ isGuest: true, guestGroupId: "g1" });
   services.listIdeasForGuestService.mockResolvedValue({ ideas: [], viewerId: null });
 });
 

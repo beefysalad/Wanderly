@@ -1,8 +1,7 @@
 import { logger } from "@/src/lib/logger";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/src/lib/errors";
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
 import { NotificationType, type Prisma } from "@prisma/client";
-import { syncUserToDatabaseService } from "../../../sync/syncService";
 import { notifyGroupMembers } from "../../../notifications/notifyMembers";
 import { publishToGroup } from "../../../realtime/publish";
 import { deleteUnusedImages } from "@/src/app/api/upload/image/unused";
@@ -14,12 +13,7 @@ import type { CreateTripBody, UpdateTripBody } from "./schemas";
 
 const DATES_TO_LOCK = "Set the trip's dates before locking it in";
 
-async function getOrCreateUser(token: DecodedIdToken) {
-  return syncUserToDatabaseService(token);
-}
-
-async function verifyGroupMembership(token: DecodedIdToken, groupId: string) {
-  const user = await getOrCreateUser(token);
+async function verifyGroupMembership(user: Caller, groupId: string) {
 
   const membership = await findGroupMembership(groupId, user.id);
   if (!membership) {
@@ -48,11 +42,11 @@ async function verifyTripInGroup(groupId: string, tripId: string) {
 }
 
 export async function createTripService(
-  token: DecodedIdToken,
+  user: Caller,
   groupId: string,
   data: CreateTripBody,
 ) {
-  const { user, group } = await verifyGroupMembership(token, groupId);
+  const { group } = await verifyGroupMembership(user, groupId);
   if (data.status === "finalized" && !data.startDate) throw new ValidationError(DATES_TO_LOCK);
 
   const trip = await createTripRow({
@@ -101,12 +95,12 @@ async function assertDatesFit(current: LockedTrip, updates: UpdateTripBody, tx: 
 }
 
 export async function updateTripService(
-  token: DecodedIdToken,
+  user: Caller,
   groupId: string,
   tripId: string,
   updates: UpdateTripBody,
 ) {
-  const { user } = await verifyGroupMembership(token, groupId);
+  await verifyGroupMembership(user, groupId);
 
   await verifyTripInGroup(groupId, tripId);
 
@@ -144,11 +138,11 @@ export async function updateTripService(
 }
 
 export async function deleteTripService(
-  token: DecodedIdToken,
+  user: Caller,
   groupId: string,
   tripId: string,
 ) {
-  const { user, group } = await verifyGroupMembership(token, groupId);
+  const { group } = await verifyGroupMembership(user, groupId);
   const trip = await verifyTripInGroup(groupId, tripId);
 
   // Once the creator's account is deleted, the trip is the group owner's to delete.

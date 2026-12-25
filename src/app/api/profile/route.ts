@@ -6,7 +6,7 @@ import { getProfileService, updateProfileService } from "./services";
 
 async function getHandler(_req: NextRequest, context: AuthContext) {
   try {
-    const user = await getProfileService(context.decodedToken);
+    const user = await getProfileService(context.user);
     return NextResponse.json({ user }, { status: 200 });
   } catch (error) {
     return handleApiError(error);
@@ -16,7 +16,7 @@ async function getHandler(_req: NextRequest, context: AuthContext) {
 async function patchHandler(req: NextRequest, context: AuthContext) {
   try {
     const body = updateProfileSchema.parse(await req.json());
-    const user = await updateProfileService(context.decodedToken, body);
+    const user = await updateProfileService(context.user, body);
     return NextResponse.json(
       { message: "Profile updated successfully", user },
       { status: 200 },

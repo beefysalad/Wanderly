@@ -1,7 +1,6 @@
 import type { OptionalAuthContext } from "@/src/lib/auth/with-auth";
 import { AppError, UnauthorizedError, ValidationError } from "@/src/lib/errors";
 import type { RealtimeGrant } from "@/src/shared/realtime";
-import { resolveUserId } from "../../trips/access";
 import { ablyKey, guestChannel, memberChannel, signTokenRequest } from "../ably";
 import type { RealtimeTokenBody } from "./schemas";
 
@@ -22,7 +21,7 @@ export async function createRealtimeGrantService(
   }
 
   if (!context.isGuest) {
-    const userId = await resolveUserId(context.decodedToken);
+    const userId = context.user.id;
     const channel = memberChannel(userId);
     return {
       channel,
@@ -32,9 +31,6 @@ export async function createRealtimeGrantService(
   }
 
   // The group comes from the signed guest token, never from the request body.
-  if (!context.guestGroupId || !context.guestExpiresAt) {
-    throw new UnauthorizedError("Invalid or expired guest token");
-  }
   if (!guestId) {
     throw new ValidationError("A guest id is required");
   }

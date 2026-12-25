@@ -13,7 +13,7 @@ async function postHandler(
   try {
     const { tripId } = await params;
     const body = createActivitySchema.parse(await req.json());
-    const activity = await createActivityService(auth.decodedToken, tripId, body);
+    const activity = await createActivityService(auth.user, tripId, body);
     return NextResponse.json({ activity: transformActivity(activity) }, { status: 201 });
   } catch (error) {
     return handleApiError(error);

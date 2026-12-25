@@ -1,9 +1,8 @@
 import { NotFoundError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
 import type { NotificationType } from "@prisma/client";
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
 import { publishToUsers } from "../realtime/publish";
-import { syncUserToDatabaseService } from "../sync/syncService";
 import {
   countUnreadNotifications,
   createNotificationRow,
@@ -48,8 +47,7 @@ export async function createNotificationService(
   return notification;
 }
 
-export async function listNotificationsService(token: DecodedIdToken, query: ListNotificationsQuery) {
-  const user = await syncUserToDatabaseService(token);
+export async function listNotificationsService(user: Caller, query: ListNotificationsQuery) {
 
   const { notifications, total } = await listNotificationsByUser(user.id, query);
 
@@ -60,8 +58,7 @@ export async function listNotificationsService(token: DecodedIdToken, query: Lis
   };
 }
 
-export async function markNotificationReadService(token: DecodedIdToken, notificationId: string) {
-  const user = await syncUserToDatabaseService(token);
+export async function markNotificationReadService(user: Caller, notificationId: string) {
 
   // Someone else's notification is reported as missing rather than confirming it exists.
   const notification = await findNotificationById(notificationId);
@@ -80,8 +77,7 @@ export async function markNotificationReadService(token: DecodedIdToken, notific
   return updated;
 }
 
-export async function markAllNotificationsReadService(token: DecodedIdToken) {
-  const user = await syncUserToDatabaseService(token);
+export async function markAllNotificationsReadService(user: Caller) {
 
   const result = await markAllNotificationsRead(user.id);
 
@@ -90,8 +86,7 @@ export async function markAllNotificationsReadService(token: DecodedIdToken) {
   return result;
 }
 
-export async function getUnreadCountService(token: DecodedIdToken) {
-  const user = await syncUserToDatabaseService(token);
+export async function getUnreadCountService(user: Caller) {
 
   return { count: await countUnreadNotifications(user.id) };
 }

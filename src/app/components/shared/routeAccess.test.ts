@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { User } from "firebase/auth";
+import type { SessionUser } from "@/src/hooks/useSession";
 import { guardOutcome, routeAccess } from "./routeAccess";
 
-const user = { uid: "u1" } as User;
+const user = { id: "u1" } as SessionUser;
+const next = "/invite/ABC123";
 
 describe("routeAccess", () => {
   it.each(["/", "/about", "/faq", "/reviews", "/how-to", "/features", "/how-it-works", "/privacy", "/terms"])(
@@ -38,27 +39,27 @@ describe("the reset link from an email", () => {
 });
 
 describe("guardOutcome", () => {
-  it("holds a protected page while Firebase has not reported yet", () => {
-    expect(guardOutcome("protected", { user: null, loading: true })).toEqual({ render: false, redirectTo: null });
+  it("holds a protected page until we know who is signed in", () => {
+    expect(guardOutcome("protected", { user: null, loading: true, next })).toEqual({ render: false, redirectTo: null });
   });
 
-  it("holds a guest-only page while Firebase has not reported yet", () => {
-    expect(guardOutcome("guestOnly", { user: null, loading: true })).toEqual({ render: false, redirectTo: null });
+  it("holds a guest-only page until we know who is signed in", () => {
+    expect(guardOutcome("guestOnly", { user: null, loading: true, next })).toEqual({ render: false, redirectTo: null });
   });
 
   it("sends a signed-out visitor away from a protected page", () => {
-    expect(guardOutcome("protected", { user: null, loading: false })).toEqual({ render: false, redirectTo: "/" });
+    expect(guardOutcome("protected", { user: null, loading: false, next })).toEqual({ render: false, redirectTo: "/" });
   });
 
   it("renders a protected page for a signed-in user", () => {
-    expect(guardOutcome("protected", { user, loading: false })).toEqual({ render: true, redirectTo: null });
+    expect(guardOutcome("protected", { user, loading: false, next })).toEqual({ render: true, redirectTo: null });
   });
 
-  it("sends a signed-in user from login/register to the dashboard", () => {
-    expect(guardOutcome("guestOnly", { user, loading: false })).toEqual({ render: false, redirectTo: "/dashboard" });
+  it("sends a signed-in user from login/register to where they were going", () => {
+    expect(guardOutcome("guestOnly", { user, loading: false, next })).toEqual({ render: false, redirectTo: next });
   });
 
   it("renders login/register for a signed-out visitor", () => {
-    expect(guardOutcome("guestOnly", { user: null, loading: false })).toEqual({ render: true, redirectTo: null });
+    expect(guardOutcome("guestOnly", { user: null, loading: false, next })).toEqual({ render: true, redirectTo: null });
   });
 });

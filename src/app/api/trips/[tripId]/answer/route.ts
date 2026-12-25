@@ -8,7 +8,7 @@ async function putHandler(req: NextRequest, auth: AuthContext, { params }: Route
   try {
     const { tripId } = await params;
     const body = answerSchema.parse(await req.json());
-    await saveAnswerService(auth.decodedToken, tripId, body);
+    await saveAnswerService(auth.user, tripId, body);
     return NextResponse.json(body);
   } catch (error) {
     return handleApiError(error);

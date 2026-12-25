@@ -116,6 +116,20 @@ describe("logger in production", () => {
     expect(consoleSpy.error).toHaveBeenCalledTimes(1);
   });
 
+  it("never logs what a failed request sent", () => {
+    const failed = Object.assign(new Error("Request failed"), {
+      isAxiosError: true,
+      code: "ERR_BAD_REQUEST",
+      config: { data: "secret-password" },
+      response: { status: 429, config: { data: "secret-password" } },
+    });
+    logger.error("Sign in failed", { error: failed });
+
+    const [line] = consoleSpy.error.mock.calls[0];
+    expect(line).not.toContain("secret-password");
+    expect(JSON.parse(line as string).data.error).toMatchObject({ status: 429, code: "ERR_BAD_REQUEST" });
+  });
+
   it("drops debug entries", () => {
     logger.debug("noisy", { detail: 1 });
 

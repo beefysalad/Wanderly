@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { safeRedirectPath } from "@/src/lib/utils/redirect";
 import { cn } from "@/src/lib/utils";
 import ForgotPasswordForm from "../../shared/AuthForm/ForgotPasswordForm";
+import { googleErrorMessage } from "../../shared/AuthForm/googleError";
 import ResetPasswordForm from "../../shared/AuthForm/ResetPasswordForm";
 import SignInForm from "../../shared/AuthForm/SignInForm";
 import SignUpForm from "../../shared/AuthForm/SignUpForm";
@@ -26,8 +27,9 @@ const AuthScreen = () => {
   const router = useRouter();
   const pathname = usePathname();
   const registering = pathname === "/register";
+  const params = useSearchParams();
   const [typedEmail, setTypedEmail] = useState("");
-  const redirectUrl = safeRedirectPath(useSearchParams().get("redirect"));
+  const redirectUrl = safeRedirectPath(params.get("redirect"));
   const query = redirectUrl !== "/dashboard" ? `?redirect=${encodeURIComponent(redirectUrl)}` : "";
   const screen = useRef<HTMLDivElement>(null);
   const enterApp = () => router.push(redirectUrl);
@@ -68,11 +70,13 @@ const AuthScreen = () => {
         <SignInForm
           active={pathname === "/login"}
           onAuthSuccess={enterApp}
+          next={redirectUrl}
+          googleError={googleErrorMessage(params.get("error"))}
           signUpHref={`/register${query}`}
           forgotHref={`/forgot-password${query}`}
           onForgot={setTypedEmail}
         />
-        <SignUpForm active={registering} onAuthSuccess={enterApp} loginHref={`/login${query}`} />
+        <SignUpForm active={registering} onAuthSuccess={enterApp} next={redirectUrl} loginHref={`/login${query}`} />
         <ForgotPasswordForm
           active={pathname === "/forgot-password"}
           startEmail={typedEmail}

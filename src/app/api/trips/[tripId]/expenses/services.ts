@@ -1,7 +1,7 @@
 import { NotFoundError, ValidationError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
 import { NotificationType, type PaymentMethod } from "@prisma/client";
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
 import { notifyGroupMembers } from "../../../notifications/notifyMembers";
 import { publishToGroup } from "../../../realtime/publish";
 import { findGroupOwnership } from "../../../groups/repository";
@@ -10,7 +10,6 @@ import {
   isPublicDemoTrip,
   verifyGuestTripAccess,
   verifyTripAccess,
-  verifyTripAccessWithProfile,
 } from "../../access";
 import { deleteUnusedImages } from "@/src/app/api/upload/image/unused";
 import { findUserIdByEmail } from "../../repository";
@@ -81,9 +80,9 @@ async function assertCanChangeExpense(
   );
 }
 
-export async function listExpensesService(token: DecodedIdToken, tripId: string) {
+export async function listExpensesService(user: Caller, tripId: string) {
   if (!(await isPublicDemoTrip(tripId))) {
-    await verifyTripAccess(token, tripId);
+    await verifyTripAccess(user, tripId);
   }
   return listExpensesByTrip(tripId);
 }
@@ -94,11 +93,11 @@ export async function listExpensesForGuestService(guestGroupId: string, tripId: 
 }
 
 export async function getExpenseByIdService(
-  token: DecodedIdToken,
+  user: Caller,
   tripId: string,
   expenseId: string,
 ) {
-  await verifyTripAccess(token, tripId);
+  await verifyTripAccess(user, tripId);
 
   const expense = await findExpenseById(expenseId);
   if (!expense || expense.tripId !== tripId) {
@@ -108,11 +107,11 @@ export async function getExpenseByIdService(
 }
 
 export async function createExpenseService(
-  token: DecodedIdToken,
+  user: Caller,
   tripId: string,
   data: CreateExpenseBody,
 ) {
-  const { trip, user } = await verifyTripAccessWithProfile(token, tripId);
+  const { trip } = await verifyTripAccess(user, tripId);
 
   if (data.activityId) {
     await assertActivityInTrip(data.activityId, tripId);
@@ -153,12 +152,12 @@ export async function createExpenseService(
 }
 
 export async function updateExpenseService(
-  token: DecodedIdToken,
+  user: Caller,
   tripId: string,
   expenseId: string,
   data: UpdateExpenseBody,
 ) {
-  const { trip, user } = await verifyTripAccessWithProfile(token, tripId);
+  const { trip } = await verifyTripAccess(user, tripId);
   const before = await findExpenseInTrip(expenseId, tripId);
   await assertCanChangeExpense(before, user.id, trip.groupId);
 
@@ -219,11 +218,11 @@ export async function updateExpenseService(
 }
 
 export async function deleteExpenseService(
-  token: DecodedIdToken,
+  user: Caller,
   tripId: string,
   expenseId: string,
 ) {
-  const { trip, user } = await verifyTripAccessWithProfile(token, tripId);
+  const { trip } = await verifyTripAccess(user, tripId);
   const existing = await findExpenseInTrip(expenseId, tripId);
   await assertCanChangeExpense(existing, user.id, trip.groupId);
 

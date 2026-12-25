@@ -1,9 +1,8 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
+import { asCaller } from "@/src/lib/auth/testCaller";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForbiddenError, ValidationError } from "@/src/lib/errors";
 
-const mockSync = vi.fn();
-vi.mock("../../../sync/syncService", () => ({ syncUserToDatabaseService: (...a: unknown[]) => mockSync(...a) }));
 
 const mockLock = vi.fn();
 vi.mock("../../lockTrip", () => ({
@@ -25,13 +24,13 @@ vi.mock("../../../realtime/publish", () => ({ publishToGroup: (...a: unknown[]) 
 
 const { saveAnswerService } = await import("./services");
 
-const token = { uid: "f1" } as DecodedIdToken;
+let caller: Caller;
 const trip = { id: "t1", groupId: "g1", name: "Siargao", startDate: null, endDate: null, status: "planning" };
-const save = (answer: "going" | "maybe" | "no") => saveAnswerService(token, "t1", { answer });
+const save = (answer: "going" | "maybe" | "no") => saveAnswerService(caller, "t1", { answer });
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockSync.mockResolvedValue({ id: "u1", name: "", email: "ana@x.com" });
+  caller = asCaller({ id: "u1", name: "", email: "ana@x.com" });
   mockLock.mockResolvedValue(trip);
   mockFindAnswer.mockResolvedValue(null);
 });

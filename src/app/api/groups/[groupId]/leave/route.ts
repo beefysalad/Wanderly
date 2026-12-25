@@ -9,7 +9,7 @@ type Params = RouteContext<{ groupId: string }>;
 async function handler(_req: NextRequest, auth: AuthContext, { params }: Params) {
   try {
     const { groupId } = await params;
-    await leaveGroupService(auth.decodedToken, groupId);
+    await leaveGroupService(auth.user, groupId);
     logger.info("User left group via API", { groupId });
     return NextResponse.json({ message: "Successfully left group" }, { status: 200 });
   } catch (error) {

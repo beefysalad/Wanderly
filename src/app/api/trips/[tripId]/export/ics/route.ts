@@ -10,7 +10,7 @@ async function getHandler(
 ) {
   try {
     const { tripId } = await params;
-    const { content, fileName } = await exportTripIcsService(auth.decodedToken, tripId);
+    const { content, fileName } = await exportTripIcsService(auth.user, tripId);
 
     return new NextResponse(content, {
       status: 200,

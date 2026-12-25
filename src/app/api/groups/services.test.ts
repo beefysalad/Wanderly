@@ -1,4 +1,5 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
+import { asCaller } from "@/src/lib/auth/testCaller";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/src/lib/errors";
 
@@ -40,10 +41,6 @@ vi.mock("./repository", () => ({
   deleteGroupRow: (...a: unknown[]) => mockDeleteGroupRow(...a),
 }));
 
-const mockSyncUserToDatabaseService = vi.fn();
-vi.mock("../sync/syncService", () => ({
-  syncUserToDatabaseService: (...a: unknown[]) => mockSyncUserToDatabaseService(...a),
-}));
 
 const mockNotifyGroupMembers = vi.fn();
 vi.mock("../notifications/notifyMembers", () => ({
@@ -76,12 +73,12 @@ const {
   validateGroupCodeService,
 } = await import("./services");
 
-const token = { uid: "firebase-1" } as DecodedIdToken;
+let caller: Caller;
 const user = { id: "user-1", name: "Alice", email: "alice@example.com" };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockSyncUserToDatabaseService.mockResolvedValue(user);
+  caller = asCaller(user);
   mockNotifyGroupMembers.mockResolvedValue(undefined);
 });
 
@@ -90,7 +87,7 @@ describe("createGroupService", () => {
     mockGenerateGroupCode.mockReturnValue("ABC123");
     mockCreateGroupRow.mockResolvedValue({ id: "group-1", code: "ABC123" });
 
-    const result = await createGroupService(token, {
+    const result = await createGroupService(caller, {
       name: "Trip Squad",
       colorScheme: "blue",
       emoji: "✈️",
@@ -112,25 +109,24 @@ describe("createGroupService", () => {
     mockGenerateGroupCode.mockReturnValueOnce("TAKEN2").mockReturnValueOnce("FREE22");
     mockCreateGroupRow.mockRejectedValueOnce({ code: "P2002" }).mockResolvedValueOnce({ id: "group-1" });
 
-    await expect(createGroupService(token, input)).resolves.toEqual({ id: "group-1" });
+    await expect(createGroupService(caller, input)).resolves.toEqual({ id: "group-1" });
     expect(mockCreateGroupRow.mock.calls.map(([row]) => row.code)).toEqual(["TAKEN2", "FREE22"]);
   });
 
   it("gives up after five taken codes, and doesn't retry other errors", async () => {
     mockCreateGroupRow.mockReset().mockRejectedValue({ code: "P2002" });
-    await expect(createGroupService(token, input)).rejects.toEqual({ code: "P2002" });
+    await expect(createGroupService(caller, input)).rejects.toEqual({ code: "P2002" });
     expect(mockCreateGroupRow).toHaveBeenCalledTimes(5);
 
     mockCreateGroupRow.mockReset().mockRejectedValue(new Error("db down"));
-    await expect(createGroupService(token, input)).rejects.toThrow("db down");
+    await expect(createGroupService(caller, input)).rejects.toThrow("db down");
     expect(mockCreateGroupRow).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("joinGroupService", () => {
   it("refuses to join the read-only demo trip", async () => {
-    await expect(joinGroupService(token, "SAMPLE")).rejects.toMatchObject({ status: 403 });
-    expect(mockSyncUserToDatabaseService).not.toHaveBeenCalled();
+    await expect(joinGroupService(caller, "SAMPLE")).rejects.toMatchObject({ status: 403 });
     expect(mockFindGroupCodeLookup).not.toHaveBeenCalled();
     expect(mockAddGroupMember).not.toHaveBeenCalled();
   });
@@ -138,14 +134,14 @@ describe("joinGroupService", () => {
   it("throws NotFoundError when the code doesn't match a group", async () => {
     mockFindGroupCodeLookup.mockResolvedValue(null);
 
-    await expect(joinGroupService(token, "NOPE")).rejects.toThrow(NotFoundError);
+    await expect(joinGroupService(caller, "NOPE")).rejects.toThrow(NotFoundError);
   });
 
   it("throws ValidationError when the user is already a member", async () => {
     mockFindGroupCodeLookup.mockResolvedValue({ id: "group-1", name: "Trip Squad", code: "ABC123" });
     mockFindGroupMembership.mockResolvedValue({ groupId: "group-1", userId: "user-1" });
 
-    await expect(joinGroupService(token, "ABC123")).rejects.toThrow(ValidationError);
+    await expect(joinGroupService(caller, "ABC123")).rejects.toThrow(ValidationError);
     expect(mockAddGroupMember).not.toHaveBeenCalled();
   });
 
@@ -154,7 +150,7 @@ describe("joinGroupService", () => {
     mockFindGroupMembership.mockResolvedValue(null);
     mockFindGroupById.mockResolvedValue({ id: "group-1", name: "Trip Squad" });
 
-    await joinGroupService(token, "ABC123");
+    await joinGroupService(caller, "ABC123");
 
     expect(mockAddGroupMember).toHaveBeenCalledWith("group-1", "user-1", "member");
     expect(mockNotifyGroupMembers).toHaveBeenCalledTimes(1);
@@ -173,7 +169,7 @@ describe("listGroupsService", () => {
       { group: { id: "group-2" } },
     ]);
 
-    const result = await listGroupsService(token);
+    const result = await listGroupsService(caller);
 
     expect(mockListGroupMembershipsForUser).toHaveBeenCalledWith("user-1");
     expect(result).toEqual([{ id: "group-1" }, { id: "group-2" }]);
@@ -184,21 +180,21 @@ describe("getGroupByIdService", () => {
   it("throws ForbiddenError when the user isn't a member", async () => {
     mockFindGroupMembership.mockResolvedValue(null);
 
-    await expect(getGroupByIdService(token, "group-1")).rejects.toThrow(ForbiddenError);
+    await expect(getGroupByIdService(caller, "group-1")).rejects.toThrow(ForbiddenError);
   });
 
   it("throws NotFoundError when the membership exists but the group doesn't", async () => {
     mockFindGroupMembership.mockResolvedValue({ groupId: "group-1", userId: "user-1" });
     mockFindGroupById.mockResolvedValue(null);
 
-    await expect(getGroupByIdService(token, "group-1")).rejects.toThrow(NotFoundError);
+    await expect(getGroupByIdService(caller, "group-1")).rejects.toThrow(NotFoundError);
   });
 
   it("returns the group when membership and group both exist", async () => {
     mockFindGroupMembership.mockResolvedValue({ groupId: "group-1", userId: "user-1" });
     mockFindGroupById.mockResolvedValue({ id: "group-1" });
 
-    const result = await getGroupByIdService(token, "group-1");
+    const result = await getGroupByIdService(caller, "group-1");
 
     expect(result).toEqual({ id: "group-1" });
   });
@@ -208,14 +204,14 @@ describe("leaveGroupService", () => {
   it("throws ForbiddenError when the user isn't a member", async () => {
     mockFindGroupMembership.mockResolvedValue(null);
 
-    await expect(leaveGroupService(token, "group-1")).rejects.toThrow(ForbiddenError);
+    await expect(leaveGroupService(caller, "group-1")).rejects.toThrow(ForbiddenError);
   });
 
   it("throws ValidationError when the creator tries to leave", async () => {
     mockFindGroupMembership.mockResolvedValue({ groupId: "group-1", userId: "user-1" });
     mockFindGroupOwnership.mockResolvedValue({ createdById: "user-1", name: "Trip Squad" });
 
-    await expect(leaveGroupService(token, "group-1")).rejects.toThrow(ValidationError);
+    await expect(leaveGroupService(caller, "group-1")).rejects.toThrow(ValidationError);
     expect(mockRemoveGroupMember).not.toHaveBeenCalled();
   });
 
@@ -223,7 +219,7 @@ describe("leaveGroupService", () => {
     mockFindGroupMembership.mockResolvedValue({ groupId: "group-1", userId: "user-1" });
     mockFindGroupOwnership.mockResolvedValue({ createdById: "someone-else", name: "Trip Squad" });
 
-    await leaveGroupService(token, "group-1");
+    await leaveGroupService(caller, "group-1");
 
     // The group hears that it changed; the leaver's other tabs hear that they're out.
     expect(mockPublishToGroup).toHaveBeenCalledWith({ type: "group:updated", groupId: "group-1", actorId: "user-1" });
@@ -246,7 +242,7 @@ describe("deleteGroupService", () => {
   it("throws ForbiddenError when the user isn't the creator", async () => {
     mockFindGroupOwnership.mockResolvedValue({ createdById: "someone-else" });
 
-    await expect(deleteGroupService(token, "group-1")).rejects.toThrow(ForbiddenError);
+    await expect(deleteGroupService(caller, "group-1")).rejects.toThrow(ForbiddenError);
     expect(mockDeleteGroupRow).not.toHaveBeenCalled();
   });
 
@@ -263,7 +259,7 @@ describe("deleteGroupService", () => {
     });
     mockDeleteGroupRow.mockImplementationOnce(async () => void order.push("delete"));
 
-    await deleteGroupService(token, "group-1");
+    await deleteGroupService(caller, "group-1");
 
     expect(mockDeleteGroupRow).toHaveBeenCalledWith("group-1");
     // The memberships and images go with the group, so they have to be read before it.
@@ -278,7 +274,7 @@ describe("deleteGroupService", () => {
     mockListGroupMemberIds.mockResolvedValue(["user-1"]);
     mockDeleteGroupRow.mockRejectedValueOnce(new Error("db down"));
 
-    await expect(deleteGroupService(token, "group-1")).rejects.toThrow("db down");
+    await expect(deleteGroupService(caller, "group-1")).rejects.toThrow("db down");
     expect(mockPublishGroupDeleted).not.toHaveBeenCalled();
     expect(mockDeleteUnused).not.toHaveBeenCalled();
   });
@@ -292,7 +288,7 @@ describe("updateGroupService", () => {
     });
 
     await expect(
-      updateGroupService(token, "group-1", { name: "New Name" }),
+      updateGroupService(caller, "group-1", { name: "New Name" }),
     ).rejects.toThrow(ForbiddenError);
   });
 
@@ -303,7 +299,7 @@ describe("updateGroupService", () => {
     });
     mockUpdateGroupRow.mockResolvedValue({ id: "group-1", name: "New Name" });
 
-    const result = await updateGroupService(token, "group-1", { name: "New Name" });
+    const result = await updateGroupService(caller, "group-1", { name: "New Name" });
 
     expect(mockUpdateGroupRow).toHaveBeenCalledWith("group-1", { name: "New Name" });
     expect(result).toEqual({ id: "group-1", name: "New Name" });

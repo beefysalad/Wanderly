@@ -8,7 +8,6 @@ const apply = process.argv.includes("--apply");
 
 async function main() {
   console.log(`Database: ${new URL(process.env.DATABASE_URL ?? "").host}`);
-  console.log(`Firebase: ${process.env.FIREBASE_PROJECT_ID}`);
   console.log(`Bucket:   ${process.env.R2_BUCKET} (${process.env.NEXT_PUBLIC_IMAGE_BASE_URL})`);
 
   const { found, moved, failed } = await moveImages({ apply });

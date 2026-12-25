@@ -1,11 +1,11 @@
 import { NotFoundError, ValidationError } from "@/src/lib/errors";
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
 import { verifyTripAccess } from "../../../access";
 import { generateICSContent } from "./ics";
 import { findTripWithActivities } from "./repository";
 
-export async function exportTripIcsService(token: DecodedIdToken, tripId: string) {
-  await verifyTripAccess(token, tripId);
+export async function exportTripIcsService(user: Caller, tripId: string) {
+  await verifyTripAccess(user, tripId);
 
   const trip = await findTripWithActivities(tripId);
   if (!trip) {

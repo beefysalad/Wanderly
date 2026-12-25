@@ -1,12 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { signInWithEmailAndPassword } from "firebase/auth";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useRegister } from "@/src/hooks/useRegister";
-import { auth } from "@/src/lib/firebase";
+import { useSignIn } from "@/src/hooks/useSession";
 import { logger } from "@/src/lib/logger";
 import { cn } from "@/src/lib/utils";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
@@ -17,20 +16,23 @@ import { signUpSchema, type TSignUpSchema } from "./authSchema";
 import { GoogleButton } from "./GoogleButton";
 import { PasswordField } from "./PasswordField";
 import { PasswordStrength } from "./PasswordStrength";
-import { useGoogleSignIn } from "./useGoogleSignIn";
+import { useGoogleButton } from "./useGoogleButton";
 
 interface ISignUpFormProps {
   onAuthSuccess: () => void;
+  /** Where Google comes back to. */
+  next: string;
   /** Where "Login" leads (keeps any ?redirect= the visitor arrived with). */
   loginHref: string;
   /** Both forms stay mounted so they can slide past each other; the inactive one is hidden. */
   active: boolean;
 }
 
-export default function SignUpForm({ onAuthSuccess, loginHref, active }: ISignUpFormProps) {
+export default function SignUpForm({ onAuthSuccess, next, loginHref, active }: ISignUpFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const register = useRegister();
+  const signIn = useSignIn();
   const { token, renew, widget } = useTurnstile();
 
   const form = useForm<TSignUpSchema>({
@@ -38,7 +40,7 @@ export default function SignUpForm({ onAuthSuccess, loginHref, active }: ISignUp
     defaultValues: { name: "", email: "", password: "" },
   });
   const errors = form.formState.errors;
-  const google = useGoogleSignIn(onAuthSuccess, setError);
+  const google = useGoogleButton(next, setError);
   const password = form.watch("password");
 
   const onSubmit = async (values: TSignUpSchema) => {
@@ -55,7 +57,7 @@ export default function SignUpForm({ onAuthSuccess, loginHref, active }: ISignUp
       return;
     }
     try {
-      await signInWithEmailAndPassword(auth, values.email, values.password);
+      await signIn.mutateAsync({ email: values.email, password: values.password });
       onAuthSuccess();
     } catch (err) {
       logger.error("Sign in after sign up failed", err);
