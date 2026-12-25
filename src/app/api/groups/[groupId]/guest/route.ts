@@ -21,7 +21,7 @@ async function handler(
 ) {
   try {
     const { groupId } = await params;
-    const group = await getGroupByIdForGuestService(context.guestGroupId, groupId);
+    const group = await getGroupByIdForGuestService(context.isGuest ? context.guestGroupId : undefined, groupId);
 
     return NextResponse.json(transformGroup(group));
   } catch (error) {

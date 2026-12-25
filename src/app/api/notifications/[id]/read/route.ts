@@ -10,7 +10,7 @@ async function postHandler(
 ) {
   try {
     const { id } = await params;
-    const notification = await markNotificationReadService(auth.decodedToken, id);
+    const notification = await markNotificationReadService(auth.user, id);
     return NextResponse.json({ notification });
   } catch (error) {
     return handleApiError(error);

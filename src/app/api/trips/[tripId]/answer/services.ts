@@ -1,10 +1,9 @@
 import { NotificationType } from "@prisma/client";
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
 import { logger } from "@/src/lib/logger";
 import { FORMER_MEMBER, personName } from "../../../groups/transformers";
 import { notifyGroupMembers } from "../../../notifications/notifyMembers";
 import { publishToGroup } from "../../../realtime/publish";
-import { syncUserToDatabaseService } from "../../../sync/syncService";
 import { withTripLock } from "../../lockTrip";
 import { assertTripOpen } from "../../tripClock";
 import { findAnswer, saveAnswer } from "./repository";
@@ -17,8 +16,7 @@ const NEWS: Record<AnswerBody["answer"], string> = {
 };
 
 /** Saves whether the caller is coming. Once a trip is locked in, the group hears who joins or drops out. */
-export async function saveAnswerService(token: DecodedIdToken, tripId: string, { answer }: AnswerBody) {
-  const user = await syncUserToDatabaseService(token);
+export async function saveAnswerService(user: Caller, tripId: string, { answer }: AnswerBody) {
 
   const { trip, previous } = await withTripLock(tripId, user.id, async (tx, trip) => {
     assertTripOpen(trip);

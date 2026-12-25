@@ -1,8 +1,6 @@
 import type { ImageKind } from "@/src/lib/image-processing";
 import { logger } from "@/src/lib/logger";
 import { storeImage } from "@/src/lib/store-image";
-import { findUserImage } from "../../profile/repository";
-import { swapFirebasePhoto } from "./firebasePhoto";
 import { listCloudinaryPhotos, listCloudinaryQrCodes, replaceQrCode, replaceUserPhoto } from "./repository";
 import { deleteUnusedImages } from "./unused";
 
@@ -18,19 +16,6 @@ async function download(url: string): Promise<File> {
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) throw new Error(`Image request failed with status ${response.status}`);
   return new File([await response.blob()], "image");
-}
-
-/** Firebase goes first: signing in copies its photo to the row, which would bring the old address back. */
-async function switchPhoto(user: { id: string; firebaseId: string; url: string }, copy: string): Promise<boolean> {
-  await swapFirebasePhoto(user.firebaseId, user.url, copy);
-  try {
-    if (await replaceUserPhoto(user.id, user.url, copy)) return true;
-  } catch (error) {
-    await swapFirebasePhoto(user.firebaseId, copy, user.url);
-    throw error;
-  }
-  await swapFirebasePhoto(user.firebaseId, copy, await findUserImage(user.firebaseId));
-  return false;
 }
 
 async function moveImage({ url, kind, switchTo }: Move): Promise<boolean> {
@@ -52,7 +37,7 @@ async function moveImage({ url, kind, switchTo }: Move): Promise<boolean> {
 export async function moveImages({ apply }: { apply: boolean }) {
   const [photos, qrCodes] = await Promise.all([listCloudinaryPhotos(), listCloudinaryQrCodes()]);
   const moves: Move[] = [
-    ...photos.map((user) => ({ ...user, kind: "avatar" as const, switchTo: (copy: string) => switchPhoto(user, copy) })),
+    ...photos.map((user) => ({ ...user, kind: "avatar" as const, switchTo: (copy: string) => replaceUserPhoto(user.id, user.url, copy) })),
     ...qrCodes.map(({ id, url }) => ({
       id,
       url,

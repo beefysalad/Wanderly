@@ -8,7 +8,7 @@ import { registerService } from "./services";
 
 /**
  * POST /api/auth/register
- * Creates an email/password account after the bot check. The browser then signs in with Firebase.
+ * Creates an email/password account after the bot check. The browser then signs in.
  * No authentication required
  */
 async function handler(req: NextRequest) {

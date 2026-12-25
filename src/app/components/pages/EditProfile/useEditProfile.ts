@@ -1,10 +1,10 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { User as FirebaseUser } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useUpdatePassword, useUpdateProfile } from "@/src/hooks/useProfile";
 import { useProfileImageUpload } from "@/src/hooks/useProfileImageUpload";
+import type { SessionUser } from "@/src/hooks/useSession";
 import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import { composeProfileBio, parseProfileBio } from "../Dashboard/OnboardingWizard/onboardingProfile";
 import { editProfileSchema, type TEditProfileSchema } from "./editProfileZod";
@@ -17,10 +17,10 @@ export interface ProfileRecord {
   travelStyle?: string | null;
 }
 
-const toFormValues = (record: ProfileRecord | undefined, firebaseUser: FirebaseUser | null): TEditProfileSchema => {
+const toFormValues = (record: ProfileRecord | undefined, user: SessionUser | null): TEditProfileSchema => {
   const { about, bucketList } = parseProfileBio(record?.bio);
   return {
-    name: record?.name || firebaseUser?.displayName || "",
+    name: record?.name || user?.name || "",
     photo: null,
     currentPassword: "",
     newPassword: "",
@@ -32,7 +32,7 @@ const toFormValues = (record: ProfileRecord | undefined, firebaseUser: FirebaseU
 };
 
 /** The edit profile form: its fields, the photo picker, and saving both. */
-export function useEditProfile(record: ProfileRecord | undefined, firebaseUser: FirebaseUser | null) {
+export function useEditProfile(record: ProfileRecord | undefined, user: SessionUser | null) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [showPasswordSection, setShowPasswordSection] = useState(false);
@@ -42,15 +42,15 @@ export function useEditProfile(record: ProfileRecord | undefined, firebaseUser: 
 
   const form = useForm<TEditProfileSchema>({
     resolver: zodResolver(editProfileSchema),
-    defaultValues: toFormValues(record, firebaseUser),
+    defaultValues: toFormValues(record, user),
   });
 
   // Fresh data starts over from what is saved.
   useEffect(() => {
-    if (!record && !firebaseUser) return;
-    form.reset(toFormValues(record, firebaseUser));
-    resetUpload(record?.imageUrl || firebaseUser?.photoURL || null);
-  }, [record, firebaseUser, form, resetUpload]);
+    if (!record && !user) return;
+    form.reset(toFormValues(record, user));
+    resetUpload(record?.imageUrl || user?.image || null);
+  }, [record, user, form, resetUpload]);
 
   const save = async (values: TEditProfileSchema) => {
     try {
@@ -61,7 +61,7 @@ export function useEditProfile(record: ProfileRecord | undefined, firebaseUser: 
       const bio = bioEdited
         ? composeProfileBio(values.bio ?? "", values.bucketList ?? "", before.crew)
         : (record?.bio ?? "");
-      const saved = { ...record, name: record?.name || firebaseUser?.displayName };
+      const saved = { ...record, name: record?.name || user?.name };
 
       const changes = profileChanges({ ...values, bio }, saved, uploadedPhotoURL);
       if (Object.keys(changes).length > 0) await updateProfile.mutateAsync(changes);

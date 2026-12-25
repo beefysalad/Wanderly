@@ -2,10 +2,7 @@
 
 import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { useState, useEffect } from "react";
-// import { auth } from "@/src/lib/firebase/admin/firebase";
-import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "@/src/lib/firebase";
+import { useState } from "react";
 import { dropLostAccess } from "@/src/lib/realtime/lostAccess";
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
@@ -25,19 +22,6 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
     });
     return client;
   });
-
-  // Clear the cache when a signed-in user leaves. Not on the first "nobody is signed in" report: that
-  // would drop requests already under way and leave signed-out visitors on a loading state for good.
-  useEffect(() => {
-    let previousUid: string | null = null;
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      const uid = user?.uid ?? null;
-      if (previousUid && uid !== previousUid) queryClient.clear();
-      previousUid = uid;
-    });
-
-    return () => unsubscribe();
-  }, [queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

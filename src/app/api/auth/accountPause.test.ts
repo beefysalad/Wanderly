@@ -2,9 +2,10 @@ import { NextRequest } from "next/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { AppError } from "@/src/lib/errors";
 
-const services = vi.hoisted(() => ({ register: vi.fn(), forgot: vi.fn(), password: vi.fn() }));
+const services = vi.hoisted(() => ({ register: vi.fn(), forgot: vi.fn(), password: vi.fn(), reset: vi.fn() }));
 vi.mock("./register/services", () => ({ registerService: services.register }));
 vi.mock("./forgot-password/services", () => ({ forgotPasswordService: services.forgot }));
+vi.mock("./reset-password/services", () => ({ resetPasswordService: services.reset }));
 vi.mock("../profile/services", () => ({ updatePasswordService: services.password }));
 const mockPause = vi.hoisted(() => vi.fn());
 vi.mock("../admin/config/accountPause", () => ({ assertAccountChangesOpen: mockPause }));
@@ -17,11 +18,13 @@ vi.mock("@/src/lib/auth/with-auth", () => ({
 const routes = {
   register: (await import("./register/route")).POST,
   forgot: (await import("./forgot-password/route")).POST,
+  reset: (await import("./reset-password/route")).POST,
   password: (await import("../profile/password/route")).PATCH,
 };
 const bodies = {
   register: { name: "Ana", email: "ana@x.com", password: "password1", turnstileToken: "token" },
   forgot: { email: "ana@x.com" },
+  reset: { token: "t", password: "password2" },
   password: { currentPassword: "password1", newPassword: "password2" },
 };
 const cases = Object.keys(routes) as (keyof typeof routes)[];

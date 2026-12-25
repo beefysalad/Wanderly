@@ -66,12 +66,12 @@ export default async function RootLayout({
           isEnabled={isMaintenanceMode}
           estimate={maintenanceEstimate}
         >
-          <AuthProvider>
-            <QueryProvider>
+          <QueryProvider>
+            <AuthProvider>
               <AuthLayout>{children}</AuthLayout>
               <Toaster />
-            </QueryProvider>
-          </AuthProvider>
+            </AuthProvider>
+          </QueryProvider>
         </MaintenanceProvider>
         <Analytics />
       </body>

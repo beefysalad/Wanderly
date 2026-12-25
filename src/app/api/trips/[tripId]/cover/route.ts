@@ -18,7 +18,7 @@ async function putHandler(req: NextRequest, auth: AuthContext, { params }: Param
   try {
     const { tripId } = await params;
     const { file } = await readImageForm(req);
-    const trip = await setTripCoverService(auth.decodedToken, tripId, file);
+    const trip = await setTripCoverService(auth.user, tripId, file);
     return NextResponse.json({ trip: withoutEmail(trip) });
   } catch (error) {
     return handleApiError(error);
@@ -28,7 +28,7 @@ async function putHandler(req: NextRequest, auth: AuthContext, { params }: Param
 async function deleteHandler(_req: NextRequest, auth: AuthContext, { params }: Params) {
   try {
     const { tripId } = await params;
-    const trip = await removeTripCoverService(auth.decodedToken, tripId);
+    const trip = await removeTripCoverService(auth.user, tripId);
     return NextResponse.json({ trip: withoutEmail(trip) });
   } catch (error) {
     return handleApiError(error);

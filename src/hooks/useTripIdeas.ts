@@ -50,7 +50,7 @@ export function useVoteIdea(tripId: string) {
     onMutate: async ({ ideaId, voted }) => {
       const idea = queryClient.getQueryData<IdeasResponse>(listKey)?.ideas.find(({ id }) => id === ideaId);
       // Per person, as someone else can sign in on this device while a vote is still being saved.
-      const key = `${user?.uid}:${ideaId}`;
+      const key = `${user?.id}:${ideaId}`;
       saved.begin(key, idea?.voted ?? !voted);
       await queryClient.cancelQueries({ queryKey: queryKeys.ideas.trip(tripId) });
       patch(ideaId, voted);

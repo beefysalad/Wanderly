@@ -4,9 +4,9 @@ import { passwordResetEmail, welcomeEmail } from "./messages";
 
 describe("passwordResetEmail", () => {
   it("carries the link in both versions, escaped in the HTML", () => {
-    const link = "https://x.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=abc";
+    const link = "https://x.test/action?mode=resetPassword&oobCode=abc";
     const { html, text } = passwordResetEmail(link);
-    expect(html).toContain('href="https://x.firebaseapp.com/__/auth/action?mode=resetPassword&amp;oobCode=abc"');
+    expect(html).toContain('href="https://x.test/action?mode=resetPassword&amp;oobCode=abc"');
     expect(text).toContain(link);
   });
 });

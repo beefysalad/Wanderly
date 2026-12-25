@@ -41,7 +41,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
   // Requests use the account when there is one, even with a guest session around.
   const guest = !user;
-  const identity = loading ? null : user ? `user:${user.uid}` : guestGroup && `guest:${guestGroup}`;
+  const identity = loading ? null : user ? `user:${user.id}` : guestGroup && `guest:${guestGroup}`;
 
   // A guest who moved to another group (in another tab) can't see the last one any more. This doesn't
   // wait for a live update, so it holds while Ably is down.

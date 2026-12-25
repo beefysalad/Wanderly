@@ -10,7 +10,7 @@ type Params = RouteContext<{ tripId: string; expenseId: string }>;
 async function getHandler(_req: NextRequest, auth: AuthContext, { params }: Params) {
   try {
     const { tripId, expenseId } = await params;
-    const expense = await getExpenseByIdService(auth.decodedToken, tripId, expenseId);
+    const expense = await getExpenseByIdService(auth.user, tripId, expenseId);
     return NextResponse.json({ expense: transformExpense(expense) });
   } catch (error) {
     return handleApiError(error);
@@ -21,7 +21,7 @@ async function patchHandler(req: NextRequest, auth: AuthContext, { params }: Par
   try {
     const { tripId, expenseId } = await params;
     const body = updateExpenseSchema.parse(await req.json());
-    const expense = await updateExpenseService(auth.decodedToken, tripId, expenseId, body);
+    const expense = await updateExpenseService(auth.user, tripId, expenseId, body);
     return NextResponse.json({ expense: transformExpense(expense) });
   } catch (error) {
     return handleApiError(error);
@@ -31,7 +31,7 @@ async function patchHandler(req: NextRequest, auth: AuthContext, { params }: Par
 async function deleteHandler(_req: NextRequest, auth: AuthContext, { params }: Params) {
   try {
     const { tripId, expenseId } = await params;
-    await deleteExpenseService(auth.decodedToken, tripId, expenseId);
+    await deleteExpenseService(auth.user, tripId, expenseId);
     return NextResponse.json({ message: "Expense deleted successfully" });
   } catch (error) {
     return handleApiError(error);

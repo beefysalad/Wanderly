@@ -8,7 +8,7 @@ import { transformGroup, transformGroupListItem } from "./transformers";
 
 async function getHandler(_req: NextRequest, auth: AuthContext) {
   try {
-    const groups = await listGroupsService(auth.decodedToken);
+    const groups = await listGroupsService(auth.user);
     return NextResponse.json({ groups: groups.map(transformGroupListItem) });
   } catch (error) {
     return handleApiError(error);
@@ -18,7 +18,7 @@ async function getHandler(_req: NextRequest, auth: AuthContext) {
 async function postHandler(req: NextRequest, auth: AuthContext) {
   try {
     const body = createGroupSchema.parse(await req.json());
-    const group = await createGroupService(auth.decodedToken, body);
+    const group = await createGroupService(auth.user, body);
     logger.info("Group created via API", { groupId: group.id });
     return NextResponse.json({ group: transformGroup(group) }, { status: 201 });
   } catch (error) {

@@ -5,6 +5,7 @@ import { withDeadlockRetry } from "../../trips/lockTrip";
 export function listUsersWithCreationCounts() {
   return prisma.user.findMany({
     orderBy: { createdAt: "desc" },
+    omit: { firebaseId: true, firebaseSessionsClosed: true },
     include: { _count: { select: { createdTrips: true, createdGroups: true } } },
   });
 }

@@ -10,7 +10,7 @@ import { transformGroup } from "../transformers";
 async function handler(req: NextRequest, auth: AuthContext) {
   try {
     const { groupCode } = joinGroupSchema.parse(await req.json());
-    const group = await joinGroupService(auth.decodedToken, groupCode.toUpperCase());
+    const group = await joinGroupService(auth.user, groupCode.toUpperCase());
     logger.info("User joined group via API", { userId: auth.uid, groupId: group.id });
     return NextResponse.json({ group: transformGroup(group) }, { status: 200 });
   } catch (error) {

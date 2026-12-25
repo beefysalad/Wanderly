@@ -3,7 +3,7 @@ import { logger } from "@/src/lib/logger";
 import { publishToGroup } from "../../realtime/publish";
 import { deleteUnusedImages } from "../../upload/image/unused";
 import { listGroupImages } from "../../groups/repository";
-import { deleteFirebaseUser, getFirebaseUserInfo } from "./firebase";
+import { deleteFirebaseUser } from "./firebase";
 import {
   countUsers,
   countUsersCreatedSince,
@@ -23,31 +23,13 @@ export async function listUsersService() {
     countUsersCreatedSince(startOfToday),
   ]);
 
-  // Sign-in info is a nice-to-have: if Firebase is unreachable the list still loads.
-  let firebaseInfo: Awaited<ReturnType<typeof getFirebaseUserInfo>> = {};
-  try {
-    const firebaseIds = users.map((u) => u.firebaseId).filter((id) => id && id.length > 0);
-    firebaseInfo = await getFirebaseUserInfo(firebaseIds);
-  } catch (fbError) {
-    logger.error("Failed to fetch Firebase users", fbError);
-  }
-
-  const enhancedUsers = users.map((user) => {
-    const fb = firebaseInfo[user.firebaseId];
-    return {
+  return {
+    users: users.map((user) => ({
       ...user,
-      lastLoginAt: fb?.lastSignInTime || null,
-      authCreationTime: fb?.creationTime || null,
-      emailVerified: fb?.emailVerified ?? false,
-      disabled: fb?.disabled ?? false,
-      stats: {
-        trips: user._count.createdTrips,
-        groups: user._count.createdGroups,
-      },
-    };
-  });
-
-  return { users: enhancedUsers, stats: { total, newToday } };
+      stats: { trips: user._count.createdTrips, groups: user._count.createdGroups },
+    })),
+    stats: { total, newToday },
+  };
 }
 
 /**

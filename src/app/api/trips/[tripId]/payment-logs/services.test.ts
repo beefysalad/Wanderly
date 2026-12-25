@@ -1,4 +1,5 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
+import { asCaller } from "@/src/lib/auth/testCaller";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ConflictError, NotFoundError, ValidationError } from "@/src/lib/errors";
 
@@ -38,7 +39,7 @@ vi.mock("@/src/lib/logger", () => ({ logger: { info: vi.fn(), error: vi.fn(), wa
 const { createPaymentLogService, listPaymentLogsForGuestService, listPaymentLogsService } =
   await import("./services");
 
-const token = { uid: "f1" } as DecodedIdToken;
+let caller: Caller;
 const body = { expenseId: "e1", payerEmail: "a@x.com", payeeEmail: "b@x.com", amount: 50 };
 const log = {
   id: "log-1",
@@ -48,7 +49,8 @@ const log = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" }, user: { id: "u1" } });
+  caller = asCaller({ id: "u1" });
+  mockVerifyTripAccess.mockResolvedValue({ trip: { id: "t1", groupId: "g1" } });
   mockIsPublicDemoTrip.mockResolvedValue(false);
   mockFindExpense.mockResolvedValue({ id: "e1", tripId: "t1", paymentMethod: "gcash" });
   mockFindUserId.mockImplementation(async (email: string) => ({ id: `id-${email}` }));
@@ -60,15 +62,15 @@ describe("list services", () => {
   it("member list checks trip access first", async () => {
     mockList.mockResolvedValue([{ id: "l" }]);
 
-    expect(await listPaymentLogsService(token, "t1")).toEqual([{ id: "l" }]);
-    expect(mockVerifyTripAccess).toHaveBeenCalledWith(token, "t1");
+    expect(await listPaymentLogsService(caller, "t1")).toEqual([{ id: "l" }]);
+    expect(mockVerifyTripAccess).toHaveBeenCalledWith(caller, "t1");
   });
 
   it("member list skips the membership check for the public demo trip", async () => {
     mockIsPublicDemoTrip.mockResolvedValue(true);
     mockList.mockResolvedValue([{ id: "l" }]);
 
-    expect(await listPaymentLogsService(token, "t1")).toEqual([{ id: "l" }]);
+    expect(await listPaymentLogsService(caller, "t1")).toEqual([{ id: "l" }]);
     expect(mockVerifyTripAccess).not.toHaveBeenCalled();
   });
 
@@ -92,19 +94,19 @@ describe("createPaymentLogService", () => {
   it("rejects an expense from another trip", async () => {
     mockFindExpense.mockResolvedValue({ id: "e1", tripId: "other", paymentMethod: null });
 
-    await expect(createPaymentLogService(token, "t1", body)).rejects.toThrow(ValidationError);
+    await expect(createPaymentLogService(caller, "t1", body)).rejects.toThrow(ValidationError);
     expect(mockCreateRow).not.toHaveBeenCalled();
   });
 
   it("throws NotFoundError when payer or payee email is unknown", async () => {
     mockFindUserId.mockResolvedValue(null);
 
-    await expect(createPaymentLogService(token, "t1", body)).rejects.toThrow(NotFoundError);
+    await expect(createPaymentLogService(caller, "t1", body)).rejects.toThrow(NotFoundError);
   });
 
   it("falls back to the expense's method for cash or no method", async () => {
-    await createPaymentLogService(token, "t1", { ...body, paymentMethod: "cash" });
-    await createPaymentLogService(token, "t1", body);
+    await createPaymentLogService(caller, "t1", { ...body, paymentMethod: "cash" });
+    await createPaymentLogService(caller, "t1", body);
 
     for (const call of mockCreateRow.mock.calls) {
       expect(call[0].paymentMethod).toBe("gcash");
@@ -112,7 +114,7 @@ describe("createPaymentLogService", () => {
   });
 
   it("uses an explicit non-cash method and notifies the payee", async () => {
-    await createPaymentLogService(token, "t1", { ...body, paymentMethod: "bank" });
+    await createPaymentLogService(caller, "t1", { ...body, paymentMethod: "bank" });
 
     expect(mockCreateRow).toHaveBeenCalledWith(
       expect.objectContaining({ payerId: "id-a@x.com", payeeId: "id-b@x.com", paymentMethod: "bank" }),
@@ -133,13 +135,13 @@ describe("createPaymentLogService", () => {
   it("still returns the log when the notification fails", async () => {
     mockNotify.mockRejectedValue(new Error("boom"));
 
-    await expect(createPaymentLogService(token, "t1", body)).resolves.toBe(log);
+    await expect(createPaymentLogService(caller, "t1", body)).resolves.toBe(log);
   });
 
   it("returns a 409 conflict, without notifying, when the share already has a log", async () => {
     mockCreateRow.mockResolvedValue(null);
 
-    await expect(createPaymentLogService(token, "t1", body)).rejects.toThrow(ConflictError);
+    await expect(createPaymentLogService(caller, "t1", body)).rejects.toThrow(ConflictError);
     expect(mockNotify).not.toHaveBeenCalled();
     expect(mockPublish).not.toHaveBeenCalled();
   });

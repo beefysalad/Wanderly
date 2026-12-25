@@ -12,7 +12,7 @@ async function postHandler(req: NextRequest, auth: AuthContext, { params }: Para
   try {
     const { groupId } = await params;
     const body = createTripSchema.parse(await req.json());
-    const trip = await createTripService(auth.decodedToken, groupId, body);
+    const trip = await createTripService(auth.user, groupId, body);
     logger.info("Trip created via API", { tripId: trip.id, groupId });
     return NextResponse.json({ trip: transformTrip(trip) }, { status: 201 });
   } catch (error) {

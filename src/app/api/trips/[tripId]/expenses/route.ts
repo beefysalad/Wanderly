@@ -20,9 +20,9 @@ async function getHandler(_req: NextRequest, context: OptionalAuthContext, { par
   try {
     const { tripId } = await params;
     const expenses =
-      context.isGuest && context.guestGroupId
+      context.isGuest
         ? await listExpensesForGuestService(context.guestGroupId, tripId)
-        : await listExpensesService(context.decodedToken, tripId);
+        : await listExpensesService(context.user, tripId);
     return NextResponse.json({ expenses: expenses.map(transformExpense) });
   } catch (error) {
     return handleApiError(error);
@@ -36,7 +36,7 @@ async function postHandler(req: NextRequest, context: OptionalAuthContext, { par
     }
     const { tripId } = await params;
     const body = createExpenseSchema.parse(await req.json());
-    const expense = await createExpenseService(context.decodedToken, tripId, body);
+    const expense = await createExpenseService(context.user, tripId, body);
     return NextResponse.json({ expense: transformExpense(expense) }, { status: 201 });
   } catch (error) {
     return handleApiError(error);

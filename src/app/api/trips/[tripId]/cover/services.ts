@@ -1,4 +1,4 @@
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Caller } from "@/src/lib/auth/caller";
 import { deleteUnusedImages } from "@/src/app/api/upload/image/unused";
 import { ForbiddenError, NotFoundError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
@@ -6,13 +6,11 @@ import { storeImage } from "@/src/lib/store-image";
 import { updateTripRow } from "../../../groups/[groupId]/trips/repository";
 import { DEMO_GROUP_CODE } from "../../../groups/demoTrip";
 import { publishToGroup } from "../../../realtime/publish";
-import { syncUserToDatabaseService } from "../../../sync/syncService";
 import { withTripLock } from "../../lockTrip";
 import { findTripCover, findTripWithMembership } from "./repository";
 
 /** Any member may change the cover, like a group's. */
-async function findTripAsMember(token: DecodedIdToken, tripId: string) {
-  const user = await syncUserToDatabaseService(token);
+async function findTripAsMember(user: Caller, tripId: string) {
   const trip = await findTripWithMembership(tripId, user.id);
   if (!trip) throw new NotFoundError("Trip not found");
   if (trip.group.members.length === 0) throw new ForbiddenError("User is not a member of this group");
@@ -34,8 +32,8 @@ async function saveCover(tripId: string, userId: string, groupId: string, coverI
 }
 
 /** Stores a photo and makes it the trip's cover. */
-export async function setTripCoverService(token: DecodedIdToken, tripId: string, file: File) {
-  const { userId, groupId } = await findTripAsMember(token, tripId);
+export async function setTripCoverService(user: Caller, tripId: string, file: File) {
+  const { userId, groupId } = await findTripAsMember(user, tripId);
   const coverImage = await storeImage(file, "cover");
 
   let trip;
@@ -50,8 +48,8 @@ export async function setTripCoverService(token: DecodedIdToken, tripId: string,
 }
 
 /** Goes back to the trip's landscape. */
-export async function removeTripCoverService(token: DecodedIdToken, tripId: string) {
-  const { userId, groupId } = await findTripAsMember(token, tripId);
+export async function removeTripCoverService(user: Caller, tripId: string) {
+  const { userId, groupId } = await findTripAsMember(user, tripId);
   const trip = await saveCover(tripId, userId, groupId, null);
   logger.info("Trip cover removed", { tripId, userId });
   return trip;

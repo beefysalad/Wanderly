@@ -13,7 +13,7 @@ async function postHandler(
   try {
     const { tripId, expenseId } = await params;
     const body = markPaidSchema.parse(await req.json());
-    const expense = await markExpensePaidService(auth.decodedToken, tripId, expenseId, body);
+    const expense = await markExpensePaidService(auth.user, tripId, expenseId, body);
     return NextResponse.json({ expense: transformExpense(expense) });
   } catch (error) {
     return handleApiError(error);

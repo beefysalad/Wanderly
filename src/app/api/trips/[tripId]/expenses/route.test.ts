@@ -23,8 +23,8 @@ vi.mock("./transformers", () => ({ transformExpense: (e: unknown) => e }));
 const { GET, POST } = (await import("./route")) as any;
 
 const params = Promise.resolve({ tripId: "t1" });
-const memberContext = { decodedToken: { uid: "f1" }, isGuest: false };
-const guestContext = { decodedToken: null, isGuest: true, guestGroupId: "g1" };
+const memberContext = { user: { id: "u1" }, isGuest: false };
+const guestContext = { isGuest: true, guestGroupId: "g1" };
 
 const postRequest = (body: string) =>
   new NextRequest("http://localhost/api/trips/t1/expenses", {
@@ -75,7 +75,7 @@ describe("POST /api/trips/[tripId]/expenses", () => {
     expect(json).toEqual({ expense: { id: "e1" } });
     // date is coerced to a real Date by the schema, so compare the rest and the date separately.
     expect(mockCreateExpenseService).toHaveBeenCalledWith(
-      memberContext.decodedToken,
+      memberContext.user,
       "t1",
       expect.objectContaining({ ...validBody, date: new Date(validBody.date) }),
     );
@@ -94,6 +94,6 @@ describe("GET /api/trips/[tripId]/expenses", () => {
 
     const memberRes = await GET(req, memberContext, { params });
     expect(await memberRes.json()).toEqual({ expenses: [{ id: "member-e1" }] });
-    expect(mockListExpensesService).toHaveBeenCalledWith(memberContext.decodedToken, "t1");
+    expect(mockListExpensesService).toHaveBeenCalledWith(memberContext.user, "t1");
   });
 });

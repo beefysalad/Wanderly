@@ -17,9 +17,9 @@ const ON_CLOUDINARY = { startsWith: "https://res.cloudinary.com/" };
 export async function listCloudinaryPhotos() {
   const users = await prisma.user.findMany({
     where: { imageUrl: ON_CLOUDINARY },
-    select: { id: true, firebaseId: true, imageUrl: true },
+    select: { id: true, imageUrl: true },
   });
-  return users.map(({ id, firebaseId, imageUrl }) => ({ id, firebaseId, url: imageUrl ?? "" }));
+  return users.map(({ id, imageUrl }) => ({ id, url: imageUrl ?? "" }));
 }
 
 /** Payment QR codes that are still on Cloudinary. */
