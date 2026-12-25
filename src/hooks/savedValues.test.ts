@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { savedValues } from "./savedValues";
+import { savedValues, sharedSavedValues } from "./savedValues";
 
 it("goes back to the last saved value once every overlapping change has failed", () => {
   const answers = savedValues<string | undefined>();
@@ -26,4 +26,16 @@ it("starts afresh after settling, and keeps each key apart", () => {
   votes.begin("i1", true);
   expect(votes.fail("i1")).toEqual({ value: true });
   expect(votes.fail("i2")).toEqual({ value: true });
+});
+
+it("remembers across mounts of the same app, but not between apps or kinds", () => {
+  const app = {};
+  const before = sharedSavedValues<string | undefined>(app, "answer");
+  before.begin("ana", undefined);
+  const after = sharedSavedValues<string | undefined>(app, "answer");
+  after.begin("ana", "going");
+  expect(before.fail("ana")).toBeNull();
+  expect(after.fail("ana")).toEqual({ value: undefined });
+  expect(sharedSavedValues(app, "vote")).not.toBe(after);
+  expect(sharedSavedValues({}, "answer")).not.toBe(after);
 });

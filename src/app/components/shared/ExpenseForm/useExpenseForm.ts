@@ -37,7 +37,9 @@ export function useExpenseForm({
 }: IUseExpenseFormArgs) {
   const [currentStep, setCurrentStep] = useState(1);
   const [direction, setDirection] = useState(0);
+  /** Someone was added or taken out by hand, so new answers no longer change who's in. */
   const splitChosen = useRef(!!initialData);
+  const [suggestedNobody, setSuggestedNobody] = useState(!initialData && tripMembers.length === 0);
 
   const createExpenseMutation = useCreateExpense(tripId, groupId);
   const updateExpenseMutation = useUpdateExpense(tripId, initialData?.id || "", groupId);
@@ -91,16 +93,16 @@ export function useExpenseForm({
     const isValid = await form.trigger(fieldsToValidate);
 
     // Nobody was picked to start with, so an empty split is an oversight rather than a choice.
-    if (currentStep === 2 && !initialData && tripMembers.length === 0 && form.getValues("splitWith").length === 0) {
+    if (currentStep === 2 && suggestedNobody && form.getValues("splitWith").length === 0) {
       form.setError("splitWith", { message: "Pick at least one person" });
       return;
     }
 
     if (isValid && currentStep < LAST_STEP) {
-      // Answers can change until the split is on screen; after that, nobody is added or dropped unseen.
+      // Answers may have changed since the form opened. Only on the way in, so nobody changes while it's on screen.
       if (currentStep === 1 && !splitChosen.current) {
-        splitChosen.current = true;
         form.setValue("splitWith", tripMembers);
+        setSuggestedNobody(tripMembers.length === 0);
       }
       setDirection(1);
       setCurrentStep((prev) => prev + 1);
@@ -136,6 +138,7 @@ export function useExpenseForm({
   };
 
   const toggleMember = (member: string) => {
+    splitChosen.current = true;
     const currentSplitWith = form.getValues("splitWith");
     const newSplitWith = currentSplitWith.includes(member)
       ? currentSplitWith.filter((m) => m !== member)
@@ -144,6 +147,7 @@ export function useExpenseForm({
   };
 
   const toggleSelectAll = () => {
+    splitChosen.current = true;
     const currentSplitWith = form.getValues("splitWith");
     const allSelected = currentSplitWith.length === members.length;
     form.setValue("splitWith", allSelected ? [] : [...members], {

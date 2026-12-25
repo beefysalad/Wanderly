@@ -1,11 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { patchTripInCache } from "@/src/app/components/pages/Trip/tripCache";
 import api from "@/src/lib/axios";
 import { cachedGroup } from "@/src/lib/realtime/cache";
 import type { Trip, TripAnswer, TripAnswerValue } from "@/src/shared/types";
 import { queryKeys } from "./queryKeys";
-import { savedValues } from "./savedValues";
+import { sharedSavedValues } from "./savedValues";
 
 /** The trip with one person's answer put in, or taken out when there is none. */
 export function withAnswer(trip: Trip, userId: string, answer: TripAnswer | undefined): Trip {
@@ -17,7 +16,7 @@ export function withAnswer(trip: Trip, userId: string, answer: TripAnswer | unde
 export function useTripAnswer(groupId: string, tripId: string, me: { id?: string; name: string; imageUrl?: string }) {
   const queryClient = useQueryClient();
   const mutationKey = ["trip-answer", tripId];
-  const [saved] = useState(() => savedValues<TripAnswer | undefined>());
+  const saved = sharedSavedValues<TripAnswer | undefined>(queryClient, `trip-answer:${tripId}`);
 
   return useMutation({
     mutationKey,

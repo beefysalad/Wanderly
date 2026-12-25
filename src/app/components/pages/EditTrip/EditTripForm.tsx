@@ -24,17 +24,14 @@ export function EditTripForm({ groupId, trip }: { groupId: string; trip: Trip })
   const updateTrip = useUpdateTrip(groupId, trip.id);
   const [error, setError] = useState<string | null>(null);
   const activities = trip.activities ?? [];
-  const form = useForm<TTripDetailsSchema>({
-    resolver: zodResolver(tripDetailsSchema),
-    defaultValues: {
-      tripName: trip.name,
-      location: trip.location ?? "",
-      undecided: !hasDates(trip),
-      startDate: trip.startDate ? dateInputValue(trip.startDate) : "",
-      endDate: trip.endDate ? dateInputValue(trip.endDate) : "",
-    },
-  });
-  const { dirtyFields } = form.formState;
+  const [opened] = useState<TTripDetailsSchema>(() => ({
+    tripName: trip.name,
+    location: trip.location ?? "",
+    undecided: !hasDates(trip),
+    startDate: trip.startDate ? dateInputValue(trip.startDate) : "",
+    endDate: trip.endDate ? dateInputValue(trip.endDate) : "",
+  }));
+  const form = useForm<TTripDetailsSchema>({ resolver: zodResolver(tripDetailsSchema), defaultValues: opened });
   const [startDate, endDate] = useWatch({ control: form.control, name: ["startDate", "endDate"] });
   const outside = activitiesOutside(activities, startDate, endDate);
 
@@ -44,7 +41,7 @@ export function EditTripForm({ groupId, trip }: { groupId: string; trip: Trip })
       await updateTrip.mutateAsync({
         name: values.tripName,
         location: values.location || null,
-        ...changedDates(values, dirtyFields),
+        ...changedDates(values, opened),
       });
       toast.success("Trip updated");
       router.push(`/group/${groupId}/trip/${trip.id}`, { transitionTypes: ["nav-back"] });

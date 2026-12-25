@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { withVote } from "@/src/app/components/pages/Trip/overview/ideaCache";
 import api from "@/src/lib/axios";
 import type { TripIdea } from "@/src/shared/types";
 import { queryKeys } from "./queryKeys";
-import { savedValues } from "./savedValues";
+import { sharedSavedValues } from "./savedValues";
 
 interface IdeasResponse {
   ideas: TripIdea[];
@@ -35,7 +34,7 @@ export function useVoteIdea(tripId: string) {
   const queryClient = useQueryClient();
   const mutationKey = ["idea-vote", tripId];
   const listKey = queryKeys.ideas.list(tripId, "member");
-  const [saved] = useState(() => savedValues<boolean>());
+  const saved = sharedSavedValues<boolean>(queryClient, "idea-vote");
   const patch = (ideaId: string, voted: boolean) =>
     queryClient.setQueryData<IdeasResponse>(listKey, (old) => old && { ideas: withVote(old.ideas, ideaId, voted) });
 

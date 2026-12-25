@@ -1,7 +1,8 @@
 import { tripFormDates, type TTripDetailsSchema } from "../CreateTrip/createTripZod";
 
-type DateFields = "undecided" | "startDate" | "endDate";
-
-/** The dates to save, or nothing when they weren't touched, so an open form can't undo dates someone else just set. */
-export const changedDates = (values: TTripDetailsSchema, changed: Partial<Record<DateFields, boolean>>) =>
-  changed.undecided || changed.startDate || changed.endDate ? tripFormDates(values) : {};
+/** The dates to save, or nothing when they are what the form opened with, so it can't undo dates someone else just set. */
+export function changedDates(values: TTripDetailsSchema, opened: TTripDetailsSchema) {
+  const dates = tripFormDates(values);
+  const before = tripFormDates(opened);
+  return dates.startDate === before.startDate && dates.endDate === before.endDate ? {} : dates;
+}

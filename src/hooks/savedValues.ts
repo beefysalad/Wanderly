@@ -31,3 +31,15 @@ export function savedValues<T>() {
     fail: settle,
   };
 }
+
+type SavedValues<T> = ReturnType<typeof savedValues<T>>;
+
+const shared = new WeakMap<object, Map<string, unknown>>();
+
+/** One `savedValues` per kind for the whole app (its query client), as a change can outlive the page it was made on. */
+export function sharedSavedValues<T>(owner: object, kind: string): SavedValues<T> {
+  const kinds = shared.get(owner) ?? new Map<string, unknown>();
+  shared.set(owner, kinds);
+  if (!kinds.has(kind)) kinds.set(kind, savedValues<T>());
+  return kinds.get(kind) as SavedValues<T>;
+}
