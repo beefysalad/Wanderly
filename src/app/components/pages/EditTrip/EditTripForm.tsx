@@ -12,8 +12,9 @@ import { Btn } from "../../shared/Kit/Button";
 import { FieldError, FormDock } from "../../shared/Kit/Field";
 import { hasDates } from "../../shared/tripDates";
 import { TripFields } from "../../shared/TripForm/TripFields";
-import { tripDetailsSchema, tripFormDates, type TTripDetailsSchema } from "../CreateTrip/createTripZod";
+import { tripDetailsSchema, type TTripDetailsSchema } from "../CreateTrip/createTripZod";
 import { activitiesOutside, dateInputValue } from "../Trip/tripView";
+import { changedDates } from "./changedDates";
 
 const LISTED = 3;
 
@@ -33,6 +34,7 @@ export function EditTripForm({ groupId, trip }: { groupId: string; trip: Trip })
       endDate: trip.endDate ? dateInputValue(trip.endDate) : "",
     },
   });
+  const { dirtyFields } = form.formState;
   const [startDate, endDate] = useWatch({ control: form.control, name: ["startDate", "endDate"] });
   const outside = activitiesOutside(activities, startDate, endDate);
 
@@ -42,7 +44,7 @@ export function EditTripForm({ groupId, trip }: { groupId: string; trip: Trip })
       await updateTrip.mutateAsync({
         name: values.tripName,
         location: values.location || null,
-        ...tripFormDates(values),
+        ...changedDates(values, dirtyFields),
       });
       toast.success("Trip updated");
       router.push(`/group/${groupId}/trip/${trip.id}`, { transitionTypes: ["nav-back"] });

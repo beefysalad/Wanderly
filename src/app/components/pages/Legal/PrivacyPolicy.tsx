@@ -137,7 +137,8 @@ export function PrivacyPolicy() {
         </li>
         <li>
           When you leave a group or delete your account, your answers and votes on trips that haven&apos;t started are
-          removed. On trips that have, they stay with your name, and so do ideas you added.
+          removed. On trips that have, your answers stay with your name and your votes still count. If you deleted your
+          account, those votes are no longer linked to you. Ideas you added stay with your name on every trip.
         </li>
         <li>
           When you replace or remove a photo, or delete what it belongs to, the stored image is deleted too. Copies can

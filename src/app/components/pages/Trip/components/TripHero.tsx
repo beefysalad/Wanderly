@@ -23,6 +23,8 @@ interface TripHeroProps {
 export function TripHero({ trip, group, view, isMine = false }: TripHeroProps) {
   const { now, stage } = view;
   const { colorScheme, coverImage } = tripPicture(trip, group);
+  // Someone without a name comes as their email, which guests see this page without.
+  const creator = trip.createdBy?.split("@")[0];
   const people = <AvatarStack people={tripPeople(trip, group, now)} />;
   const days = hasDates(trip) ? daysToGo(trip, now) : 0;
 
@@ -51,7 +53,7 @@ export function TripHero({ trip, group, view, isMine = false }: TripHeroProps) {
           <p className='hmeta'>
             <Calendar className='ic' />
             {fullRange(trip, now)}
-            {trip.createdBy && stage !== "locked" ? `, by ${isMine ? "you" : trip.createdBy}` : ""}
+            {creator && stage !== "locked" ? `, by ${isMine ? "you" : creator}` : ""}
             {stage === "locked" ? null : people}
           </p>
         </>

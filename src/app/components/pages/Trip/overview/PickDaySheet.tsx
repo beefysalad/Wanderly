@@ -4,7 +4,7 @@ import { apiErrorMessage } from "@/src/lib/utils/apiErrorMessage";
 import type { TripIdea } from "@/src/shared/types";
 import { BottomSheet } from "../../../shared/Kit/BottomSheet";
 import type { Dated } from "../../../shared/tripDates";
-import { dayKey, tripDays } from "../tripView";
+import { dateInputValue, dayKey, tripDays } from "../tripView";
 
 interface PickDaySheetProps {
   trip: Dated;
@@ -20,7 +20,8 @@ export function PickDaySheet({ trip, idea, open, onClose }: PickDaySheetProps) {
   const pick = async (date: Date) => {
     if (!idea) return;
     try {
-      await planIdea.mutateAsync({ ideaId: idea.id, date: dayKey(date) });
+      // The stored day, which west of UTC isn't the local one.
+      await planIdea.mutateAsync({ ideaId: idea.id, date: dateInputValue(date.toISOString()) });
       const day = date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
       toast.success(`${idea.title} is on ${day}`);
     } catch (error) {

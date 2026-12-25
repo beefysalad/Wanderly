@@ -45,7 +45,7 @@ export function recapStats(trip: Dated, group: Group, expenses: Expense[]): Reca
       .map(([payer, cents]) => ({ name: nameOf(payer), amount: fromCents(cents) })),
     paymentsLeft: expenses.reduce(
       (left, { paidBy, paidMembers = [], splits }) =>
-        left + splits.filter(({ member }) => member !== paidBy && !paidMembers.includes(member)).length,
+        left + splits.filter(({ member, shareAmount }) => shareAmount > 0 && member !== paidBy && !paidMembers.includes(member)).length,
       0,
     ),
   };

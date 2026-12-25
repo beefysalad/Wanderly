@@ -26,6 +26,23 @@ describe("tripDays", () => {
   });
 });
 
+describe("tripDays across a clock change", () => {
+  const stored = (start: string, end: string) =>
+    tripDays(new Date(start), new Date(end)).map((day) => day.toISOString().slice(0, 10));
+
+  inZone("Europe/Berlin", () => {
+    it("keeps the last day when the clocks go back", () => {
+      expect(stored("2026-10-24", "2026-10-26")).toEqual(["2026-10-24", "2026-10-25", "2026-10-26"]);
+    });
+  });
+
+  inZone("America/Los_Angeles", () => {
+    it("keeps every stored day when the clocks go forward", () => {
+      expect(stored("2027-03-13", "2027-03-16")).toEqual(["2027-03-13", "2027-03-14", "2027-03-15", "2027-03-16"]);
+    });
+  });
+});
+
 // Node re-reads TZ when it's assigned, so these run in zones far from UTC on every machine.
 const inZone = (tz: string, run: () => void) => {
   describe(`in ${tz}`, () => {

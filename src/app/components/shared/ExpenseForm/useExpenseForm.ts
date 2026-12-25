@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -37,6 +37,7 @@ export function useExpenseForm({
 }: IUseExpenseFormArgs) {
   const [currentStep, setCurrentStep] = useState(1);
   const [direction, setDirection] = useState(0);
+  const splitChosen = useRef(!!initialData);
 
   const createExpenseMutation = useCreateExpense(tripId, groupId);
   const updateExpenseMutation = useUpdateExpense(tripId, initialData?.id || "", groupId);
@@ -96,6 +97,11 @@ export function useExpenseForm({
     }
 
     if (isValid && currentStep < LAST_STEP) {
+      // Answers can change until the split is on screen; after that, nobody is added or dropped unseen.
+      if (currentStep === 1 && !splitChosen.current) {
+        splitChosen.current = true;
+        form.setValue("splitWith", tripMembers);
+      }
       setDirection(1);
       setCurrentStep((prev) => prev + 1);
     }

@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { withVote } from "@/src/app/components/pages/Trip/overview/ideaCache";
 import api from "@/src/lib/axios";
 import type { TripIdea } from "@/src/shared/types";
 import { queryKeys } from "./queryKeys";
+import { savedValues } from "./savedValues";
 
 interface IdeasResponse {
   ideas: TripIdea[];
@@ -32,11 +34,10 @@ export function useAddIdea(tripId: string) {
 export function useVoteIdea(tripId: string) {
   const queryClient = useQueryClient();
   const mutationKey = ["idea-vote", tripId];
+  const listKey = queryKeys.ideas.list(tripId, "member");
+  const [saved] = useState(() => savedValues<boolean>());
   const patch = (ideaId: string, voted: boolean) =>
-    queryClient.setQueryData<IdeasResponse>(
-      queryKeys.ideas.list(tripId, "member"),
-      (old) => old && { ideas: withVote(old.ideas, ideaId, voted) },
-    );
+    queryClient.setQueryData<IdeasResponse>(listKey, (old) => old && { ideas: withVote(old.ideas, ideaId, voted) });
 
   return useMutation({
     mutationKey,
@@ -46,10 +47,16 @@ export function useVoteIdea(tripId: string) {
       await api.put(`/trips/${tripId}/ideas/${ideaId}/vote`, { voted });
     },
     onMutate: async ({ ideaId, voted }) => {
+      const idea = queryClient.getQueryData<IdeasResponse>(listKey)?.ideas.find(({ id }) => id === ideaId);
+      saved.begin(ideaId, idea?.voted ?? !voted);
       await queryClient.cancelQueries({ queryKey: queryKeys.ideas.trip(tripId) });
       patch(ideaId, voted);
     },
-    onError: (_error, { ideaId, voted }) => patch(ideaId, !voted),
+    onSuccess: (_data, { ideaId, voted }) => saved.save(ideaId, voted),
+    onError: (_error, { ideaId }) => {
+      const last = saved.fail(ideaId);
+      if (last) patch(ideaId, last.value);
+    },
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey }) === 1) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.ideas.trip(tripId) });

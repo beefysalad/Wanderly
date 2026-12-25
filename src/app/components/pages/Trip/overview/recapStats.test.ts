@@ -62,6 +62,15 @@ describe("recapStats", () => {
     expect(paymentsLeft).toBe(1);
   });
 
+  it("doesn't count a share too small to be owed", () => {
+    const splits = [
+      { member: "ana@x.com", shareAmount: 0.01 },
+      { member: "ben@x.com", shareAmount: 0 },
+      { member: "cy@x.com", shareAmount: 0 },
+    ];
+    expect(recapStats(trip(), group, [expense("ana@x.com", 0.01, { splits })]).paymentsLeft).toBe(0);
+  });
+
   it("has no average without spending, or without anyone who went", () => {
     expect(recapStats(trip(), group, [])).toMatchObject({ total: 0, average: null, payers: [], paymentsLeft: 0 });
     const nobody = trip([answer("u1", "no"), answer("u2", "no"), answer("u3", "no")]);

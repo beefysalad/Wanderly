@@ -4,6 +4,7 @@ import { Link2, Receipt, Ticket, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { useGroups } from "@/src/hooks/useGroups";
+import { useNow } from "@/src/hooks/useNow";
 import { cn } from "@/src/lib/utils";
 import { BottomSheet } from "../Kit/BottomSheet";
 import { allTrips, hasDates, undatedTrips, upcomingTrips, type TripWithGroup } from "../tripDates";
@@ -19,10 +20,11 @@ interface Choice {
 /** What Add offers: an expense or activity for the next trip, a new group, or joining one. */
 export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { data } = useGroups();
+  const now = useNow();
   const trip = useMemo<TripWithGroup | undefined>(() => {
     const trips = allTrips(data?.groups ?? []);
-    return upcomingTrips(trips, new Date())[0] ?? undatedTrips(trips)[0];
-  }, [data]);
+    return upcomingTrips(trips, now)[0] ?? undatedTrips(trips)[0];
+  }, [data, now]);
 
   const choices: Choice[] = [
     ...(trip

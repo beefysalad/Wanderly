@@ -28,14 +28,12 @@ const ExpenseForm = ({ trip, group, onSuccess, expense }: ExpenseFormProps) => {
   const members = useMemo(() => group.memberEmails ?? [], [group.memberEmails]);
   const [paidByGuest, setPaidByGuest] = useState(!!expense && !members.includes(expense.paidBy));
   const sortedActivities = useMemo(() => sortActivities(trip.activities ?? []), [trip.activities]);
-  // Read once: someone answering while the form is open shouldn't change who was picked.
-  const [tripMembers] = useState(() => tripMemberEmails(trip, group));
   const { form, currentStep, direction, isSaving, handleNext, handleBack, onSubmit, toggleMember, toggleSelectAll } =
     useExpenseForm({
       tripId: trip.id,
       groupId: group.id,
       members,
-      tripMembers,
+      tripMembers: tripMemberEmails(trip, group),
       userEmail,
       initialData: expense,
       onSuccess,

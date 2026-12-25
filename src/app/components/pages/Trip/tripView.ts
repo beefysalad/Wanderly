@@ -1,13 +1,13 @@
 import { formatTime12Hour } from "@/src/lib/utils/time";
 import type { Activity } from "@/src/shared/types";
 
-/** Every day from start to end, inclusive. */
+/** Every day from start to end, inclusive. Counted in UTC, as dates are stored, so a clock change can't drop one. */
 export function tripDays(start: Date, end: Date): Date[] {
   const days: Date[] = [];
   const current = new Date(start);
   while (current <= end) {
     days.push(new Date(current));
-    current.setDate(current.getDate() + 1);
+    current.setUTCDate(current.getUTCDate() + 1);
   }
   return days;
 }
