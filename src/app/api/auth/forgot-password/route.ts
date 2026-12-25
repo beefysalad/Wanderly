@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { handleApiError } from "@/src/lib/handle-api-error";
 import { withRateLimit } from "@/src/lib/rate-limit";
+import { assertAccountChangesOpen } from "../../admin/config/accountPause";
 import { forgotPasswordSchema } from "./schemas";
 import { forgotPasswordService } from "./services";
 
@@ -12,6 +13,7 @@ import { forgotPasswordService } from "./services";
 async function handler(req: NextRequest) {
   try {
     const { email } = forgotPasswordSchema.parse(await req.json());
+    await assertAccountChangesOpen();
     forgotPasswordService(email);
     return NextResponse.json({ message: "If an account exists, a reset link is on its way" });
   } catch (error) {

@@ -1,0 +1,42 @@
+import { NextRequest } from "next/server";
+import { beforeEach, expect, it, vi } from "vitest";
+import { AppError } from "@/src/lib/errors";
+
+const services = vi.hoisted(() => ({ register: vi.fn(), forgot: vi.fn(), password: vi.fn() }));
+vi.mock("./register/services", () => ({ registerService: services.register }));
+vi.mock("./forgot-password/services", () => ({ forgotPasswordService: services.forgot }));
+vi.mock("../profile/services", () => ({ updatePasswordService: services.password }));
+const mockPause = vi.hoisted(() => vi.fn());
+vi.mock("../admin/config/accountPause", () => ({ assertAccountChangesOpen: mockPause }));
+vi.mock("@/src/lib/turnstile", () => ({ assertHuman: vi.fn() }));
+vi.mock("@/src/lib/rate-limit", () => ({ withRateLimit: (_name: string, handler: unknown) => handler }));
+vi.mock("@/src/lib/auth/with-auth", () => ({
+  withAuth: (handler: (req: NextRequest, auth: object) => unknown) => (req: NextRequest) => handler(req, {}),
+}));
+
+const routes = {
+  register: (await import("./register/route")).POST,
+  forgot: (await import("./forgot-password/route")).POST,
+  password: (await import("../profile/password/route")).PATCH,
+};
+const bodies = {
+  register: { name: "Ana", email: "ana@x.com", password: "password1", turnstileToken: "token" },
+  forgot: { email: "ana@x.com" },
+  password: { currentPassword: "password1", newPassword: "password2" },
+};
+const cases = Object.keys(routes) as (keyof typeof routes)[];
+const call = (name: keyof typeof routes) =>
+  routes[name](new NextRequest("https://x.test/api", { method: "POST", body: JSON.stringify(bodies[name]) }));
+
+beforeEach(() => vi.resetAllMocks());
+
+it.each(cases)("%s changes nothing while paused", async (name) => {
+  mockPause.mockRejectedValue(new AppError("paused", 423));
+  expect((await call(name)).status).toBe(423);
+  expect(services[name]).not.toHaveBeenCalled();
+});
+
+it.each(cases)("%s works when not paused", async (name) => {
+  expect((await call(name)).ok).toBe(true);
+  expect(services[name]).toHaveBeenCalledOnce();
+});
