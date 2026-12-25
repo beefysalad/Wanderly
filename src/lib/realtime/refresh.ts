@@ -19,14 +19,8 @@ export function staleKeys(event: RealtimeEvent): QueryKey[] {
     // Expenses can be linked to an activity and show its title.
     case "activity:created":
     case "activity:updated":
-      return [queryKeys.groups.detail(event.groupId), queryKeys.expenses.trip(event.tripId)];
-    // A budget item loses its link when its activity goes.
     case "activity:deleted":
-      return [
-        queryKeys.groups.detail(event.groupId),
-        queryKeys.expenses.trip(event.tripId),
-        queryKeys.budgets.trip(event.tripId),
-      ];
+      return [queryKeys.groups.detail(event.groupId), queryKeys.expenses.trip(event.tripId)];
     case "expense:created":
     case "expense:updated":
     case "expense:deleted":
@@ -35,8 +29,6 @@ export function staleKeys(event: RealtimeEvent): QueryKey[] {
         queryKeys.paymentLogs.trip(event.tripId),
         queryKeys.groups.detail(event.groupId),
       ];
-    case "budget:changed":
-      return [queryKeys.budgets.trip(event.tripId)];
   }
 }
 
@@ -45,7 +37,6 @@ export const LIVE_KEYS: QueryKey[] = [
   queryKeys.groups.all,
   queryKeys.expenses.all,
   queryKeys.paymentLogs.all,
-  queryKeys.budgets.all,
   queryKeys.notifications.all,
 ];
 
@@ -72,7 +63,6 @@ export function forgetTrip(queryClient: QueryClient, tripId: string) {
   const keys: QueryKey[] = [
     queryKeys.expenses.trip(tripId),
     queryKeys.paymentLogs.trip(tripId),
-    queryKeys.budgets.trip(tripId),
   ];
   for (const queryKey of keys) {
     void queryClient.resetQueries({ queryKey });

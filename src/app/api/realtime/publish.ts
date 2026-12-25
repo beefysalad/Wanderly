@@ -8,9 +8,8 @@ const PUBLISH_TIMEOUT_MS = 5000;
 /** Ably's limit for one batch request. */
 const MAX_CHANNELS = 100;
 
-/** Guests can't read budgets, so they aren't told about them; `group:left` is only for the leaver. */
+/** Meant for one person or for members: `group:left` is only for the leaver. */
 const HIDDEN_FROM_GUESTS = new Set<RealtimeEvent["type"]>([
-  "budget:changed",
   "group:left",
   "notifications:changed",
 ]);

@@ -12,7 +12,7 @@ import { blockingQuery } from "../../shared/StateMessage/loadError";
 import { TripHero } from "../Trip/components/TripHero";
 import { TripPanel } from "../Trip/components/TripPanel";
 import { TripTabs } from "../Trip/components/TripTabs";
-import { GUEST_TABS } from "../Trip/tripTabs";
+import { TRIP_TABS } from "../Trip/tripTabs";
 import { useTripTab } from "../Trip/useTripTab";
 
 const GuestTripComponent = ({ groupId, tripId }: { tripId: string; groupId: string }) => {
@@ -20,7 +20,7 @@ const GuestTripComponent = ({ groupId, tripId }: { tripId: string; groupId: stri
   const groupQuery = useGroupAsGuest(groupId);
   const { data: group, isLoading } = groupQuery;
   const trip = group?.trips?.find((t: Trip) => t.id === tripId) || null;
-  const { activeTab, direction, changeTab } = useTripTab(GUEST_TABS);
+  const { activeTab, direction, changeTab } = useTripTab();
   const [dayIndex, setDayIndex] = useState(0);
 
   useGroupUpdates(groupId);
@@ -52,7 +52,7 @@ const GuestTripComponent = ({ groupId, tripId }: { tripId: string; groupId: stri
       group={group}
       back={back}
       hero={<TripHero trip={trip} group={group} />}
-      below={<TripTabs tabs={GUEST_TABS} activeTab={activeTab} onChange={changeTab} />}
+      below={<TripTabs tabs={TRIP_TABS} activeTab={activeTab} onChange={changeTab} />}
     >
       <TripPanel
         group={group}

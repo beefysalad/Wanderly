@@ -69,7 +69,7 @@ export function TripSheets({ trip, editHref, canDelete, actions, image }: TripSh
       <ConfirmSheet
         open={sheet === "delete"}
         title='Delete this trip?'
-        body="Its plans, expenses and budget go with it, for everyone in the group. It can't be undone."
+        body="Its plans and expenses go with it, for everyone in the group. It can't be undone."
         confirmLabel='Delete trip'
         busy={actions.isDeleting}
         onConfirm={actions.deleteTrip}

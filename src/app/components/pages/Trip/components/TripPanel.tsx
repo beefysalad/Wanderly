@@ -1,6 +1,5 @@
 import { cn } from "@/src/lib/utils";
 import type { Activity, Group, Trip } from "@/src/shared/types";
-import BudgetComponent from "../../Budget";
 import ExpensesComponent from "../../Expenses";
 import type { TabType } from "../tripTabs";
 import { dayKey } from "../tripView";
@@ -20,7 +19,7 @@ interface TripPanelProps {
   /** Leave both out for a guest. */
   onUpdateActivity?: (id: string, updates: Partial<Activity>) => void;
   onToggleDone?: (id: string) => void;
-  /** Someone peeking in with a group code: no adding, ticking, dragging or budget. */
+  /** Someone peeking in with a group code: no adding, ticking or dragging. */
   guest?: boolean;
 }
 
@@ -54,8 +53,6 @@ export function TripPanel({
     switch (activeTab) {
       case "expenses":
         return <ExpensesComponent groupId={group.id} tripId={trip.id} guest={guest} />;
-      case "budget":
-        return guest ? null : <BudgetComponent groupId={group.id} tripId={trip.id} />;
       case "calendar":
         return <CalendarView {...days} scheme={group.colorScheme} onPickDay={onPickDay} />;
       case "schedule":

@@ -9,7 +9,6 @@ export interface DBStats {
   trips: number;
   activities: number;
   expenses: number;
-  budgets: number;
   notifications: number;
   reviews: number;
 }

@@ -25,7 +25,6 @@ export const realtimeEventSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("expense:created"), ...itemEvent }),
   z.strictObject({ type: z.literal("expense:updated"), ...itemEvent }),
   z.strictObject({ type: z.literal("expense:deleted"), ...itemEvent }),
-  z.strictObject({ type: z.literal("budget:changed"), ...itemEvent }),
   z.strictObject({ type: z.literal("notifications:changed") }),
 ]);
 

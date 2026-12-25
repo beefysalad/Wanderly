@@ -1,4 +1,4 @@
-/* Expenses and budget. */
+/* Expenses. */
 :where(.app) .chips {
     display: flex;
     flex-wrap: wrap;
@@ -158,35 +158,6 @@
     grid-column: 1/-1;
     height: 30px;
     background: none
-}
-
-:where(.app) .gauge {
-    background: var(--deep);
-    border-radius: 28px;
-    padding: 20px;
-    display: grid;
-    gap: 18px
-}
-
-:where(.app) .gauge>div {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: end;
-    gap: 8px
-}
-
-:where(.app) .gauge b {
-    font: 700 28px/1 var(--disp);
-    font-variant-numeric: tabular-nums
-}
-
-:where(.app) .gauge .bar {
-    grid-column: 1/-1
-}
-
-:where(.app) .gauge p {
-    font-weight: 600;
-    color: var(--amber)
 }
 
 :where(.app) .sw {
