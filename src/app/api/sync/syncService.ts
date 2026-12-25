@@ -4,6 +4,7 @@ import { AppError, ForbiddenError } from "@/src/lib/errors";
 import { logger } from "@/src/lib/logger";
 import { Prisma } from "@prisma/client";
 import type { DecodedIdToken } from "firebase-admin/auth";
+import { assertAccountChangesOpen } from "../admin/config/accountPause";
 import {
   createUserFromFirebase,
   findUserByEmail,
@@ -67,6 +68,7 @@ async function createOrLinkUser(firebaseId: string, profile: FirebaseProfile, em
   if (isReservedEmail(profile.email)) {
     throw new ForbiddenError("This email address can't be used");
   }
+  await assertAccountChangesOpen();
 
   const emailOwner = await findUserByEmail(profile.email);
   if (!emailOwner) {

@@ -15,8 +15,9 @@ export function PrivacyPolicy() {
       <ul>
         <li>
           <b>Your account.</b> Your name, email address and profile photo if you have one. If you sign up with a
-          password, Google Firebase stores it in protected form, and we can&apos;t read it. If you continue with Google,
-          we get your name, email address and photo from Google.
+          password, Google Firebase and our database store it in protected form, and we can&apos;t read it. If you
+          continue with Google, we get your name, email address and photo from Google. We also keep when you last signed
+          in.
         </li>
         <li>
           <b>Your profile.</b> Anything you choose to add, such as a short bio, your travel style, or how you heard
